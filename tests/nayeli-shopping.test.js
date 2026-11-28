@@ -194,3 +194,37 @@ test('uses basket coverage when asked where the entire purchase is cheaper',()=>
   assert.match(grocery.reply,/1 de 1/);
   assert.ok(grocery.links.some(link=>link.detail?.includes('Salsa de tomate')));
 });
+
+test('scopes category searches to a named retailer instead of treating its name as a product or town',()=>{
+  const opts = {onShoppingPage:true,day:'2026-11-28',shoppingArea:{slug:'caguas',region:'pr'}};
+  const query = 'que especiales en carnes tiene hatillo kash and karry';
+  const answer = replyToShopping(query,[],opts);
+  assert.match(answer.reply,/3 ofertas de Carnes/);
+  assert.equal(answer.links.length,3);
+  assert.ok(answer.links.every(link=>link.label.includes('Hatillo Kash N’ Karry · circular general')));
+  assert.ok(answer.links.some(link=>link.detail.includes('Chuck steak') && link.detail.includes('$3.89')));
+  assert.ok(answer.links.some(link=>link.detail.includes('Pernil') && link.detail.includes('$0.98')));
+  assert.ok(answer.links.some(link=>link.detail.includes('Mollejas') && link.detail.includes('$0.88')));
+  assert.equal(answer.shoppingArea,undefined);
+
+  for (const wording of ['¿Qué carnes en especial tiene Hatillo Cash & Carry?',
+    '¿Qué especiales de carnes tiene el supermercado Hatillo Kash N Karry?','Carnes en oferta en K&K']) {
+    assert.equal(replyToShopping(wording,[],opts).links.filter(link=>link.detail).length,3,wording);
+  }
+  const context = [{role:'user',content:query}];
+  const followup = replyToShopping('¿Y de cerdo?',context,opts);
+  assert.equal(followup.links.length,1);
+  assert.match(followup.links[0].detail,/Pernil/);
+  const branch = replyToShopping('¿Y en Arecibo?',context,opts);
+  assert.ok(branch.links.every(link=>link.label.includes('Hatillo Kash N’ Karry · Arecibo')));
+  const outside = replyToShopping('¿Qué especiales en carnes tiene Hatillo Kash N Karry en Caguas?',[],opts);
+  assert.match(outside.reply,/todavía no tengo una sucursal.*Caguas/);
+  assert.ok(!outside.links.some(link=>link.detail));
+
+  const amigo = replyToShopping('¿Qué especiales de detergentes tiene Amigo?',[],opts);
+  assert.match(amigo.reply,/2 ofertas de Detergentes/);
+  assert.ok(amigo.links.every(link=>link.label.includes('Amigo')));
+  const expired = replyToShopping(query,[],{...opts,day:'2026-12-03'});
+  assert.ok(!expired.links.some(link=>link.detail));
+  assert.match(expired.reply,/no tengo precios vigentes cargados para Hatillo Kash/);
+});

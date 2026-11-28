@@ -1,5 +1,6 @@
 const municipalities = require('../data/pb-municipalities');
 const florida = require('../data/pb-shoppers-fl');
+const {stores} = require('../data/pb-shoppers');
 const {normalize,offerWords,isBasketComparison} = require('../../public/js/pb-nayeli-shopping-language');
 const {categoryFor,searchPublishedShoppers} = require('./nayeli-shopper-search');
 
@@ -14,6 +15,26 @@ const regions = [
   ...[...florida.cities,...florida.counties.map(([slug,label])=>[slug,label])]
     .map(([slug,label])=>({slug,label,region:'fl'})),
 ].sort((a,b)=>b.label.length-a.label.length);
+
+const retailerAliases = stores.flatMap(store=>{
+  const name = normalize(store.name);
+  if (store.id==='hatillo-kash-n-karry') return [
+    {store,pattern:/\b(?:hatillo )?(?:kash|cash)(?: (?:n|and|y))? (?:karry|carry)\b/},
+    {store,pattern:/\b(?:hatillo )?k k\b/},
+  ];
+  // Require a shopping cue for retailer names that are common Spanish words.
+  if (store.id==='amigo' || store.id==='pueblo') return [{
+    store,pattern:new RegExp('(?:^|\\b)(?:(?:en|de|del|tiene|tienen|supermercado) )('+name+')\\b'),
+  }];
+  return [{store,pattern:new RegExp('\\b'+name+'\\b')}];
+});
+
+function shoppingTurn(text) {
+  const retailer = retailerAliases.find(entry=>entry.pattern.test(text));
+  const match = retailer && retailer.pattern.exec(text);
+  const subject = match ? text.replace(match[0],match[1] ? match[0].slice(0,-match[1].length).trimEnd() : '').trim() : text;
+  return {store:retailer?.store,subject,place:findArea(subject)};
+}
 
 function findArea(text) {
   const preferPR = wideRegions[0][1].test(text);
@@ -63,6 +84,7 @@ function offerSubject(text,area) {
     }
   }
   return subject
+    .replace(/ (?:en|de|del|tiene|tienen)(?: (?:el )?supermercado)?$/,'')
     .replace(/\b(?:por favor|porfa|gracias)$/,'').trim()
     .replace(/^(?:y (?:de |del |en )?|(?:dime|dame|regalame|muestra(?:me)?|ensena(?:me)?|busca(?:me)?|ver)\s+)/,'')
     .replace(/^(?:what |which )/,'').replace(/\s+deals? (?:are there|available)$/,'')
@@ -74,40 +96,44 @@ function offerSubject(text,area) {
     .replace(/^(?:donde (?:hay |consigo |encuentro |venden |esta )?|quien tiene |cuanto cuest[an]+ |a como (?:estan? )?|que precio (?:tiene|tienen) |que hay |hay |tienen |busco |necesito comprar |esta(?:n)? (?:en especial|en oferta|de oferta) )/,'')
     .replace(/^(?:en especial|en oferta|de oferta) (?:del? |en )?/,'')
     .replace(/^que /,'')
-    .replace(/ (?:la |lo |los |las )?(?:(?:hay|tienen|estan|esta) )?(?:en especial|en oferta|de oferta|con descuento|rebajad[oa]s?|(?:mas )?(?:barat[oa]s?|economic[oa]s?))$/,'')
+    .replace(/ (?:la |lo |los |las )?(?:(?:hay|tiene|tienen|estan|esta) )?(?:en especial|en oferta|de oferta|con descuento|rebajad[oa]s?|(?:mas )?(?:barat[oa]s?|economic[oa]s?))$/,'')
     .replace(/^(?:algun[ao]?|la|las|el|los|de|del) /,'')
+    .replace(/ (?:en|de|del|tiene|tienen|del supermercado|en el supermercado)$/,'')
     .trim();
 }
 
-function intent(text,area,onShoppingPage) {
+function intent(text,{subject:withoutStore,place,store},onShoppingPage) {
   if (isBasketComparison(text)) return {type:'compare'};
-  const subject = offerSubject(text,area);
+  const subject = offerSubject(withoutStore,place);
   const category = categoryFor(subject);
-  if (category && (onShoppingPage || offerWords.test(text) || directoryQuestion.test(text))) return {type:'category',category};
-  if (directoryQuestion.test(text)) return {type:'directory'};
+  if (category && (onShoppingPage || offerWords.test(text) || directoryQuestion.test(text))) return {type:'category',category,store};
+  if (directoryQuestion.test(text) || store && !subject && offerWords.test(text)) return {type:'directory',store};
   if (onShoppingPage && /^(?:ofertas?|especial(?:es)?|precios?|descuentos?|en oferta|en especial)?$/.test(subject)
     && offerWords.test(text)) return {type:'clarify'};
   if (subject && (offerWords.test(text) || onShoppingPage && shoppingRequest.test(text))
     && (onShoppingPage || /\b(?:ofertas?|especial(?:es)?|descuentos?|deals?)\b/.test(text))
-    && !/\b(?:empleo|trabajo|hoteles?|alquiler|vuelos?)\b/.test(subject)) return {type:'product',subject};
+    && !/\b(?:empleo|trabajo|hoteles?|alquiler|vuelos?)\b/.test(subject)) return {type:'product',subject,store};
   return null;
 }
 
 function replyToShopping(message, history = [], {onShoppingPage = false,day,shoppingItems,shoppingArea} = {}) {
   const text = normalize(message);
-  const location = findArea(text);
+  const turn = shoppingTurn(text);
+  const location = turn.place;
   const past = [...history].reverse().filter(turn=>turn.role==='user').map(turn=>normalize(turn.content));
   const recent = past.map(text=>{
-    const place = findArea(text);
-    return {place,placeOnly:areaOnly(text,place),intent:intent(text,place,onShoppingPage),text};
+    const turn = shoppingTurn(text);
+    return {place:turn.place,placeOnly:areaOnly(turn.subject,turn.place),intent:intent(text,turn,onShoppingPage),text};
   });
   const lastRequest = recent.find(turn=>!turn.placeOnly && !/^(?:ok|okay|gracias|dale|perfecto|esta bien)$/.test(turn.text));
   const area = location || savedArea(shoppingArea) || recent.find(turn=>turn.place && (turn.placeOnly || turn.intent))?.place;
   const continuation = areaOnly(text,location) || /^(?:cerca de mi|por aqui|en mi zona)$/.test(text);
   const previous = continuation && lastRequest?.intent;
-  const current = intent(text,location,onShoppingPage);
-  const categoryFollowup = /^y (?:de |del |en )?/.test(text) && categoryFor(offerSubject(text,location));
-  const request = previous || (categoryFollowup && lastRequest?.intent ? {type:'category',category:categoryFollowup} : current);
+  const current = intent(text,turn,onShoppingPage);
+  const categoryFollowup = /^y (?:de |del |en )?/.test(text) && categoryFor(offerSubject(turn.subject,location));
+  const request = previous || (categoryFollowup && lastRequest?.intent
+    ? {type:'category',category:categoryFollowup,store:turn.store || lastRequest.intent.store}
+    : current);
   const items = onShoppingPage && Array.isArray(shoppingItems) && shoppingItems.length<=100
     ? shoppingItems.filter(item=>typeof item==='string' && item.trim() && item.length<=100) : [];
 
@@ -130,6 +156,23 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
         links:[shopperDirectory(area)]};
     }
     return {reply:pilot+' Los resultados se basan en los precios vigentes que se puedan comparar.',links:[comparisonLink]};
+  }
+  if (request?.store) {
+    const {store} = request;
+    const scopedArea = location?.region==='pr' && location!==puertoRico ? location : null;
+    const circular = {label:'Ver shopper de '+store.name,href:store.url};
+    if (location && location!==puertoRico && (location.region==='fl' || !store.towns.includes(location.slug))) return {
+      reply:'En el directorio de Planeta Boricua todavía no tengo una sucursal de '+store.name+' en '+location.label+'. Puedes revisar el circular general.',
+      links:[circular],
+    };
+    if (request.type==='directory') return {
+      reply:'Aquí tienes el shopper de '+store.name+'. Revisa las fechas y las sucursales en el circular.',
+      links:[circular],
+    };
+    const queryItems = items.length ? items : request.type==='product' ? [request.subject] : [];
+    const {reply,links} = searchPublishedShoppers({items:queryItems,category:queryItems.length ? null : request.category,
+      town:scopedArea?.slug,retailer:store,day});
+    return {reply,links:links.length ? links : [circular],...(scopedArea && {shoppingArea:{slug:scopedArea.slug,region:'pr'}})};
   }
   if (request || items.length) {
     if (!area) return {reply:asksForArea,needsShoppingArea:true};

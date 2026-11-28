@@ -14,6 +14,7 @@ const markets = {
 // listed unit in cents; volume-only offers must not be priced as single units.
 const products = [
   ['Pernil trasero congelado','lb',['pernil','pernil trasero','pernil de cerdo'],{econo:[78,'Límite 1 pernil, en su empaque original'],kash:[98,'Límite 2 perniles por compra']}],
+  ['Chuck steak de res fresco DelPais','lb',['chuck steak','chuck steak de res'],{kash:[389,'Res de Puerto Rico']}],
   ['Huevos medianos','docena',['huevos','huevos medianos'],{econo:[125,'Límite 4 docenas']}],
   ['Chuletas de cerdo, corte de centro','lb',['chuletas','chuletas de cerdo'],{econo:[125,'Límite 5 lb']}],
   ['Carne molida de res','lb',['carne molida','carne molida de res'],{econo:[278,'Límite 5 lb']}],

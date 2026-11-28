@@ -37,6 +37,10 @@ const alcohol = catalog.categories.find(category=>category.id==='alcohol');
 
 function categoryFor(input) {
   const term = normalize(input).replace(/^(?:los|las|el|la) /,'');
+  if (/^(?:carnes?|carnes y aves|carnes? y mariscos)$/.test(term))
+    return {id:'carnes_aves_mariscos',label:'Carnes'};
+  if (/^(?:cerdo|carne de cerdo)$/.test(term)) return {familyIds:['cerdo'],label:'Carne de cerdo'};
+  if (/^(?:res|carne de res)$/.test(term)) return {familyIds:['res'],label:'Carne de res'};
   if (/^(?:detergentes?|detergentes? de (?:ropa|lavanderia|platos)|algo barato para lavar ropa)$/.test(term)) {
     return detergentCategory(term.includes('ropa') || term.includes('lavanderia') ? ['detergente_ropa']
       : term.includes('platos') ? ['detergente_platos','lavavajillas_maquina'] : detergentFamilies);
@@ -80,6 +84,7 @@ function parseItem(input) {
 // These annotations attach categories to existing, verified pilot rows.
 const pilotFamilyByName = new Map([
   ['Pernil trasero congelado','cerdo'],
+  ['Chuck steak de res fresco DelPais','res'],
   ['Huevos medianos','huevos'],
   ['Chuletas de cerdo, corte de centro','cerdo'],
   ['Carne molida de res','res'],
@@ -103,24 +108,29 @@ const pilotFamilyByName = new Map([
 ]);
 
 const active = (edition,day)=>edition.start<=day && day<=edition.end;
-function published(town,day) {
+function published(town,day,retailer) {
   const seen = new Set();
   const rows = [];
   const locations = [...branches,
     {id:'kash-camuy',label:'Hatillo Kash N’ Karry · Camuy',market:'kash'},
     {id:'kash-quebradillas',label:'Hatillo Kash N’ Karry · Quebradillas',market:'kash'},
   ];
-  for (const branch of locations.filter(branch=>!town || branch.id.endsWith('-'+town))) {
+  const usedMarkets = new Set();
+  const marketId = branch=>branch.market==='kash' ? 'hatillo-kash-n-karry' : branch.market;
+  for (const branch of locations.filter(branch=>(!town || branch.id.endsWith('-'+town))
+    && (!retailer || marketId(branch)===retailer.id))) {
     const edition = markets[branch.market];
+    if (retailer && !town && usedMarkets.has(branch.market)) continue;
+    usedMarkets.add(branch.market);
     if (!active(edition,day)) continue;
     seen.add(branch.market==='kash' ? 'Hatillo Kash N’ Karry' : 'Econo');
     for (const [name,unit,aliases,prices] of products) {
       const price = prices[branch.market];
       const family = pilotFamilyByName.get(name);
-      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],label:branch.label,...edition});
+      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],label:retailer && !town ? retailer.name+' · circular general' : branch.label,general:Boolean(retailer && !town),...edition});
     }
   }
-  for (const edition of editions.filter(edition=>(!town || edition.retailer.towns.includes(town)) && active(edition,day))) {
+  for (const edition of editions.filter(edition=>(!town || edition.retailer.towns.includes(town)) && (!retailer || edition.retailer.id===retailer.id) && active(edition,day))) {
     seen.add(edition.retailer.name);
     for (const [name,unit,price,terms,page,family] of edition.rows) {
       rows.push({name,unit,price,terms,family,aliases:[],end:edition.end,source:edition.source,page,
@@ -158,13 +168,13 @@ function indexedOffer(row,uncertain) {
   return {label:'Ver shopper de '+row.label,href:source,detail,...(!uncertain && {shoppingItem:row.name})};
 }
 
-function searchPublishedShoppers({items,category,town,day=dayFormat.format(new Date())}) {
-  const {rows,seen} = published(town,day);
+function searchPublishedShoppers({items,category,town,retailer,day=dayFormat.format(new Date())}) {
+  const {rows,seen} = published(town,day,retailer);
   const pending = stores.filter(store=>(!town || store.towns.includes(town)) && !seen.includes(store.name));
   const coverage = seen.length
     ? 'Circulares con precios cargados: '+seen.join(', ')+'.'
-    : 'Todavía no tengo precios vigentes cargados para '+(town?'este municipio':'Puerto Rico')+'.';
-  const partial = pending.length && seen.length ? (town
+    : 'Todavía no tengo precios vigentes cargados para '+(retailer?.name || (town?'este municipio':'Puerto Rico'))+'.';
+  const partial = !retailer && pending.length && seen.length ? (town
     ? ' Los demás shoppers del municipio siguen disponibles en el directorio.'
     : ' Puedes elegir tu municipio para ver los shoppers de tu zona.') : '';
   if (category) {
