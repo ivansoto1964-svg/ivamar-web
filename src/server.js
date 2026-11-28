@@ -1929,7 +1929,7 @@ async function answerNayeli({message,history,mode = 'general',trip,publicBeta = 
     artisans
   });
   const result = await nayeliOpenAI.reply({message,history,mode,context,publicBeta});
-  const allowedPaths = context.match(/ — \/(?:pueblos|artesanos|blog|lo-mas-reciente|turistiando|agenda-boricua|feria-artesanos|para-artesanos|pb\/add-negocio|recursos|quienes-somos|anunciate-en-pb)[a-z0-9\/-]*(?=\n|$)/g)?.map(entry=>entry.slice(3)) || [];
+  const allowedPaths = context.match(/ — \/(?:pueblos|artesanos|blog|lo-mas-reciente|turistiando|agenda-boricua|feria-artesanos|para-artesanos|pb\/add-negocio|recursos|quienes-somos|anunciate-en-pb|bori-aguzao)[a-z0-9\/-]*(?=\n|$)/g)?.map(entry=>entry.slice(3)) || [];
   const mapPaths = context.match(/ — https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=[A-Za-z0-9%+.*_-]+(?=\n|$)/g)?.map(entry=>entry.slice(3)) || [];
   allowedPaths.push(...mapPaths);
   const links = mode==='general' ? nayeliAffiliateLinks(message) : [];
@@ -2906,6 +2906,10 @@ app.get("/api/blog-feed", async (req, res) => {
 // ==========================================
 // SEO — SITEMAP & ROBOTS
 // ==========================================
+app.get('/bori-aguzao', (req,res) => {
+  res.locals.skipAdSense = true;
+  res.send(require('./views/planetaboricua/bori-aguzao')(req.query.pueblo));
+});
 app.get("/quienes-somos", (req, res) => res.send(quienesSomos));
 app.get("/anunciate-en-pb", (_req, res) => res.send(publicidadPB));
 
@@ -3328,7 +3332,7 @@ app.get("/sitemap.xml", async (req, res) => {
   const townUrls = ['', ...Object.keys(pbTownDirectory)]
     .map(slug => `<url><loc>https://www.masboricuaqueunmofongo.com/pueblos/${slug ? slug + '/' : ''}</loc></url>`).join('');
   res.set('Content-Type','application/xml');
-  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap()}</urlset>`);
+  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap()}</urlset>`);
 });
 
 app.get('/sala-de-prensa', (_req, res) => res.send(salaPrensaPB()));

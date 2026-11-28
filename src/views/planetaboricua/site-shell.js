@@ -13,7 +13,7 @@ function isPublicShellPath(pathname) {
   return current === '/' || /^\/(?:blog|lo-mas-reciente|agenda-boricua|pueblos)(?:\/|$)/.test(current)
     || /^\/turistiando(?:\/viaje-[a-f0-9]{16})?$/.test(current)
     || /^\/(?:tu-negocio|crea-tu-menu)(?:\/en)?$/.test(current)
-    || ['/feria-artesanos','/feria-artesanos/florida','/recursos','/mudarse-de-pr','/regresar-a-pr','/quienes-somos','/anunciate-en-pb','/privacidad-boricua','/terminos-boricua','/afiliados-boricua','/sala-de-prensa','/contacto','/grupos-boricuas','/compartir-evento-boricua'].includes(current)
+    || ['/bori-aguzao','/feria-artesanos','/feria-artesanos/florida','/recursos','/mudarse-de-pr','/regresar-a-pr','/quienes-somos','/anunciate-en-pb','/privacidad-boricua','/terminos-boricua','/afiliados-boricua','/sala-de-prensa','/contacto','/grupos-boricuas','/compartir-evento-boricua'].includes(current)
     || /^\/artesanos\/(?!mi-perfil(?:\/|$)|comunicaciones(?:\/|$))[^/]+$/.test(current);
 }
 
@@ -37,6 +37,7 @@ function renderSiteHeader(pathname, {english = false, newsletter = '#pb-boletin'
   const newsletterItem = [newsletter,'Boletín','Newsletter','newsletter'];
   const homeLink = ['/','Inicio','Home','home'];
   const more = [
+    ['/bori-aguzao','Bori-Aguza’o','Bori-Aguza’o','business'],
     [english ? '/tu-negocio/en' : '/tu-negocio','Tu negocio','Your business','business'],
     ['/quienes-somos','Quiénes somos','About us','about'],
     ['/anunciate-en-pb','Anúnciate en PB','Advertise','ads'],

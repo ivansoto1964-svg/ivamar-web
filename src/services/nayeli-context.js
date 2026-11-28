@@ -103,6 +103,7 @@ const portalSections = [
   ['Nuestros Pueblos, guías de los municipios','/pueblos/'],
   ['Agenda Boricua, actividades y eventos','/agenda-boricua'],
   ['Feria Digital, búsqueda de artesanos y sus perfiles públicos','/feria-artesanos'],
+  ['Bori-Aguza’o, directorio gratis con enlaces oficiales a shoppers por pueblo. Para precios concretos consulta el shopper de la tienda','/bori-aguzao'],
   ['Recursos de PB','/recursos'],
   ['Información sobre Planeta Boricua y sus colaboraciones','/quienes-somos'],
   ['Información para anunciantes de PB','/anunciate-en-pb']

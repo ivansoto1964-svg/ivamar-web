@@ -307,7 +307,7 @@ nav{background:var(--white);border-bottom:3px solid var(--red);padding:0;positio
 .home-creation img{display:block;width:100%;height:190px;object-fit:contain;background:#f5f5f0}
 .home-creation-copy{padding:12px}.home-creation h3{font-family:'Playfair Display',Georgia,serif;font-size:1rem;line-height:1.35;margin:0 0 6px}.home-creation p{font-size:.8rem;line-height:1.5;color:#555}.home-creation small{display:block;font-size:.75rem;color:#666;margin-top:4px}.home-creation span{display:block;font-size:.75rem;color:var(--red);font-weight:700;margin-top:10px}
 .home-register{font-size:.8rem;margin-top:18px}.home-register a{color:var(--blue)}
-.home-resource-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}.home-resource-grid>a{padding:20px;border:1px solid var(--border);border-top:3px solid var(--blue);background:#fff;color:var(--dark);text-decoration:none;border-radius:4px}.home-resource-grid h3{font-family:'Playfair Display',Georgia,serif;font-size:1.1rem;line-height:1.35}.home-resource-grid p{font-size:.85rem;line-height:1.6;color:var(--mid);margin:10px 0}.home-resource-grid span{font-size:.8rem;color:var(--red);font-weight:700}
+.home-resource-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:18px}.home-resource-grid>a{padding:20px;border:1px solid var(--border);border-top:3px solid var(--blue);background:#fff;color:var(--dark);text-decoration:none;border-radius:4px}.home-resource-grid h3{font-family:'Playfair Display',Georgia,serif;font-size:1.1rem;line-height:1.35}.home-resource-grid p{font-size:.85rem;line-height:1.6;color:var(--mid);margin:10px 0}.home-resource-grid span{font-size:.8rem;color:var(--red);font-weight:700}
 .home-sidebar-heading{font-family:'Playfair Display',Georgia,serif;font-size:1.2rem;margin-bottom:8px;color:var(--dark)}
 .hero-sidebar .latest-grid{display:block}
 .hero-sidebar .latest-card{
@@ -328,8 +328,8 @@ nav{background:var(--white);border-bottom:3px solid var(--red);padding:0;positio
 .hero-sidebar .latest-card{background:transparent}
 .hero-inner,.noticias-inner,.agenda-home-inner{max-width:1180px}
 .home-creations a:focus-visible,.home-resources a:focus-visible,.home-travel>summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-@media(max-width:900px){.home-creations-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-resource-grid{grid-template-columns:1fr}}
-@media(max-width:640px){.home-section-inner{padding:0 16px}.home-creations-grid{gap:12px}.home-creation img{height:150px}.home-creation-copy{padding:10px}.home-creation h3{font-size:.9rem}.sec-divider-inner{flex-wrap:wrap;gap:8px}.hero-sidebar{padding-top:16px}.home-creations,.home-resources{padding:24px 0}}
+@media(max-width:900px){.home-creations-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.home-resource-grid{grid-template-columns:1fr}.home-section-inner{padding:0 16px}.home-creations-grid{gap:12px}.home-creation img{height:150px}.home-creation-copy{padding:10px}.home-creation h3{font-size:.9rem}.sec-divider-inner{flex-wrap:wrap;gap:8px}.hero-sidebar{padding-top:16px}.home-creations,.home-resources{padding:24px 0}}
 
 </style>
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1">
@@ -609,6 +609,7 @@ ${renderPBSocialFollow()}
     <div class="home-resource-grid">
       <a href="/mudarse-de-pr"><h3>De Puerto Rico a Estados Unidos</h3><p>Orientación para preparar tu mudanza y comenzar esta etapa.</p><span>Consultar la guía →</span></a>
       <a href="/regresar-a-pr"><h3>Regresar a Puerto Rico</h3><p>Información práctica para organizar tu regreso a la isla.</p><span>Preparar el regreso →</span></a>
+      <a href="/bori-aguzao" data-pb-event="bori_aguzao_open" data-pb-method="portada"><h3>Bori-Aguza’o</h3><p>Consulta los shoppers oficiales de supermercados del norte.</p><span>Ver shoppers →</span></a>
       <a href="/recursos"><h3>Encuentra el recurso que necesitas</h3><p>Explora las guías disponibles para la vida entre PR y USA.</p><span>Explorar recursos →</span></a>
     </div>
   </div>
