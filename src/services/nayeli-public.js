@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {dayKey} = require('./nayeli-usage');
 const {MAX_MESSAGE_CHARS,safeHistory} = require('./nayeli-openai');
+const {replyToShopping} = require('./nayeli-shopping');
 
 const ENDPOINT = '/api/pb-nayeli';
 const hosts = new Set(['www.masboricuaqueunmofongo.com','masboricuaqueunmofongo.com']);
@@ -50,8 +51,10 @@ function router({answer,parseRoute,env = process.env,file = '/data/pb-nayeli-pub
     if (!message || message.length>MAX_MESSAGE_CHARS) return res.status(400).json({ok:false,error:'Escribe una pregunta de hasta 1,200 caracteres.'});
     const trip = parseRoute(message);
     try {
-      if (!reserve(file,Boolean(trip))) return res.status(429).json({ok:false,error:trip?'Por hoy se agotaron las consultas de ruta. Puedes buscar en Google Maps.':'Por hoy se agotaron las consultas de Nayeli. Volvemos mañana.'});
       const history = safeHistory(req.body?.history);
+      const shopping = !trip && replyToShopping(message,history,{onShoppingPage:req.body?.section==='aguzao'});
+      if (shopping) return res.json({ok:true,...shopping});
+      if (!reserve(file,Boolean(trip))) return res.status(429).json({ok:false,error:trip?'Por hoy se agotaron las consultas de ruta. Puedes buscar en Google Maps.':'Por hoy se agotaron las consultas de Nayeli. Volvemos mañana.'});
       const {reply,links,allowedPaths,mapSource} = await answer({message,history,trip,publicBeta:true});
       if (!reply) throw new Error('empty reply');
       res.json({ok:true,reply,links,allowedPaths,mapSource});

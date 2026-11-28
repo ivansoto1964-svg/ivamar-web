@@ -27,7 +27,10 @@
       a.rel = 'noopener';
     }
     if (affiliate) a.rel = (a.rel+' sponsored').trim();
-    a.addEventListener('click',()=>measure('nayeli_result_click'));
+    a.addEventListener('click',()=>{
+      measure('nayeli_result_click');
+      if (url.origin===location.origin && url.pathname===location.pathname && url.hash) dialog.close();
+    });
     container.append(a);
   }
 
@@ -100,7 +103,7 @@
   }
   function addToShoppingList(message) {
     const list = window.pbAguzaoList;
-    const request = message.match(/^(?:nayeli[,:]\s*|por favor[,:]?\s*)*(?:anota|añade|agrega|apunta|pon)\s+([^?¿]{1,400})$/i);
+    const request = message.match(/^(?:nayeli[,:]\s*|por favor[,:]?\s*)*(?:an[oó]ta(?:me)?|añ[aá]de(?:me)?|agr[eé]ga(?:me)?|ap[uú]nta(?:me)?|pon(?:me)?)\s+([^?¿]{1,400})$/i);
     if (!list || !request) return false;
     const phrase = request[1].replace(/[, ]+por favor[.!]*$/i,'').replace(/[.!]+$/,'')
       .replace(/(?:\s+en|\s+a) (?:mi|la) (?:lista|libreta)(?: de (?:la )?compra)?$/i,'');
@@ -113,8 +116,6 @@
     show('assistant',count ? `¡Listo! Añadí ${count} ${count===1?'artículo':'artículos'} a tu libreta.` : 'Esos artículos ya están en tu libreta o alcanzaste el máximo de 100.', {
       links:[{label:'Ver mi lista',href:widget.dataset.nayeli==='aguzao'?'#mi-libreta':'/bori-aguzao#mi-libreta'}]
     });
-    const shortcut = messages.lastElementChild.querySelector('a');
-    shortcut?.addEventListener('click',()=>dialog.close());
     measure('nayeli_shopping_list');
     return true;
   }
@@ -137,7 +138,7 @@
     try {
       const response = await fetch('/api/pb-nayeli',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message,history:history.slice(-6)}),signal:AbortSignal.timeout(25000)
+        body:JSON.stringify({message,history:history.slice(-6),section:widget.dataset.nayeli}),signal:AbortSignal.timeout(25000)
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error);
