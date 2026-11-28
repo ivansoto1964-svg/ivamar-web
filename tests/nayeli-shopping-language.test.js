@@ -197,6 +197,9 @@ const browserCases = [
   [['Anota mi contraseña'],[]],
   [['Anota leche','¿Qué ofertas hay de higiene personal en Caguas?'],['leche'],/ofertas? de Higiene personal/],
   [['Busca especiales para mi lista'],[],/no tiene artículos pendientes/],
+  [['Anota jamon de sandwich, pan, mantequilla, huevos, tocineta','Arecibo','Busca especiales para mi lista',
+    'donde esta mas barato para hacer una compra'],['jamon de sandwich','pan','mantequilla','huevos','tocineta'],
+    /2 de los 5 artículos de tu lista en Arecibo.*compra completa/],
 ];
 test('Chat y guardado de la libreta',async ()=>{
   for (const [entries,items,reply] of browserCases) {

@@ -17,6 +17,14 @@
   const listHeading = /^(?:hazme (?:una|la|mi) (?:lista|libreta) (?:con|de)|(?:mi )?lista (?:de|para la) compra\s*:|compra\s*:)\s*/i;
   const groceryWord = /\b(?:papas?|arroz|pollo|pan(?:es)?|leche|huevos?|queso|cafe|mantequilla|margarina|salsa|lechuga|tocineta|jamon|vino|cervezas?|aceite|detergentes?|habichuelas|carne|pasta|gandules)\b/;
 
+  function isBasketComparison(value) {
+    const text = normalize(value);
+    return /\b(?:compara(?:r|me)?|ahorro|conviene|ruta)\b.*\b(?:compras?|supermercados?|paro)\b/.test(text)
+      || /\bvale la pena\b.*\bparad[ao]\b/.test(text)
+      || /\b(?:mas barat[oa]s?|mas economic[oa]s?|mejor precio)\b.*\b(?:compras?|mi lista|mi libreta)\b/.test(text)
+      || /\b(?:compras?|mi lista|mi libreta)\b.*\b(?:mas barat[oa]s?|mas economic[oa]s?|mejor precio)\b/.test(text);
+  }
+
   function splitItems(value) {
     return value.replace(/(\d),(\d)/g,'$1\u0000$2')
       .split(/[,;\n]|\s+y\s+(?!(?:licores|lata|sal)\b)/i)
@@ -56,7 +64,7 @@
     return {items,area};
   }
 
-  const language = {normalize,offerWords,parseList};
+  const language = {normalize,offerWords,isBasketComparison,parseList};
   if (typeof module==='object' && module.exports) module.exports = language;
   else root.pbNayeliShoppingLanguage = language;
 })(typeof window==='object' ? window : globalThis);

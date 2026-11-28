@@ -173,3 +173,24 @@ test('understands the wording about detergent specials and a Puerto Rico-wide re
     assert.equal(expired.links.length,1);
   }
 });
+
+test('uses basket coverage when asked where the entire purchase is cheaper',()=>{
+  const options = {
+    onShoppingPage:true,day:'2026-11-28',
+    shoppingArea:{slug:'arecibo',region:'pr'},
+    shoppingItems:['huevos','pan','jamon de sandwich','mantequilla','tocineta'],
+  };
+  const answer = replyToShopping('donde esta mas barato para hacer una compra',[
+    {role:'user',content:'Busca especiales para mi lista'},
+  ],options);
+  assert.match(answer.reply,/2 de los 5 artículos de tu lista en Arecibo/);
+  assert.match(answer.reply,/todavía no puedo decirte en qué supermercado sale más barata la compra completa/);
+  assert.doesNotMatch(answer.reply,/No encontré este artículo/);
+  assert.equal(answer.links[0].href,'/bori-aguzao#compara-mi-compra');
+
+  const grocery = replyToShopping('¿Dónde hay salsa de tomate más barata?',[],{
+    ...options,shoppingItems:[],shoppingArea:{slug:'caguas',region:'pr'},
+  });
+  assert.match(grocery.reply,/1 de 1/);
+  assert.ok(grocery.links.some(link=>link.detail?.includes('Salsa de tomate')));
+});

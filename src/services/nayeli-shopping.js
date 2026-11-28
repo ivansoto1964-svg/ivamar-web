@@ -1,6 +1,6 @@
 const municipalities = require('../data/pb-municipalities');
 const florida = require('../data/pb-shoppers-fl');
-const {normalize,offerWords} = require('../../public/js/pb-nayeli-shopping-language');
+const {normalize,offerWords,isBasketComparison} = require('../../public/js/pb-nayeli-shopping-language');
 const {categoryFor,searchPublishedShoppers} = require('./nayeli-shopper-search');
 
 const puertoRico = {slug:'todo-pr',label:'Puerto Rico',region:'pr'};
@@ -49,7 +49,6 @@ function savedArea(area) {
 
 const asksForArea = '¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales? También puedes decir «Puerto Rico» para ver las ofertas cargadas en toda la isla.';
 const directoryQuestion = /\b(?:shoppers?|circulares?|cupones?)\b/;
-const comparisonQuestion = /(?:\b(?:compara(?:r|me)?|ahorro|conviene|ruta)\b.*\b(?:compra|compras|supermercados?|paro)\b|\bvale la pena\b.*\bparad[ao]\b|\bmas barata\b.*\bcompra\b)/;
 const shoppingRequest = /\b(?:que hay|muestra(?:me)?|ensena(?:me)?|busca(?:me)?|ver)\b/;
 
 function offerSubject(text,area) {
@@ -75,13 +74,13 @@ function offerSubject(text,area) {
     .replace(/^(?:donde (?:hay |consigo |encuentro |venden |esta )?|quien tiene |cuanto cuest[an]+ |a como (?:estan? )?|que precio (?:tiene|tienen) |que hay |hay |tienen |busco |necesito comprar |esta(?:n)? (?:en especial|en oferta|de oferta) )/,'')
     .replace(/^(?:en especial|en oferta|de oferta) (?:del? |en )?/,'')
     .replace(/^que /,'')
-    .replace(/ (?:la |lo |los |las )?(?:(?:hay|tienen|estan|esta) )?(?:en especial|en oferta|de oferta|con descuento|rebajad[oa]s?|barat[oa]s?)$/,'')
+    .replace(/ (?:la |lo |los |las )?(?:(?:hay|tienen|estan|esta) )?(?:en especial|en oferta|de oferta|con descuento|rebajad[oa]s?|(?:mas )?(?:barat[oa]s?|economic[oa]s?))$/,'')
     .replace(/^(?:algun[ao]?|la|las|el|los|de|del) /,'')
     .trim();
 }
 
 function intent(text,area,onShoppingPage) {
-  if (comparisonQuestion.test(text)) return {type:'compare'};
+  if (isBasketComparison(text)) return {type:'compare'};
   const subject = offerSubject(text,area);
   const category = categoryFor(subject);
   if (category && (onShoppingPage || offerWords.test(text) || directoryQuestion.test(text))) return {type:'category',category};
@@ -115,11 +114,22 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
   if (request?.type==='clarify' && !items.length) return {
     reply:'¿Qué producto o categoría te interesa? Por ejemplo: huevos, detergente o higiene personal.',
   };
-  if (request?.type==='compare' && !items.length) {
-    return {
-      reply:'En «Compara mi compra» puedes usar los pendientes de tu libreta, elegir tu supermercado de destino y evaluar una parada extra. El piloto usa precios publicados en Hatillo y Arecibo y solo calcula el ahorro con los artículos que tienen precios comparables.',
-      links:[{label:'Comparar mi compra y ver la ruta',href:'/bori-aguzao#compara-mi-compra'}],
-    };
+  if (request?.type==='compare') {
+    const comparisonLink = {label:'Comparar mi compra y ver la ruta',href:'/bori-aguzao#compara-mi-compra'};
+    const pilot = 'En «Compara mi compra» puedes elegir dos sucursales del piloto de Hatillo y Arecibo y ver qué artículos tienen precios comparables.';
+    if (items.length && area?.region==='pr') {
+      const {found} = searchPublishedShoppers({items,town:area===puertoRico ? undefined : area.slug,day});
+      const coverage = 'Encontré precios publicados para '+found+' de los '+items.length+' artículos de tu lista en '+area.label+'. ';
+      const outcome = found<items.length
+        ? 'Con esos datos todavía no puedo decirte en qué supermercado sale más barata la compra completa. '
+        : 'Para saber qué supermercado sale más barato, hacen falta precios de los mismos artículos y presentaciones en ambas sucursales. ';
+      return {reply:coverage+outcome+pilot,links:[comparisonLink]};
+    }
+    if (items.length && area?.region==='fl') {
+      return {reply:'Todavía no tengo precios por producto cargados para '+area.label+' para comparar tu compra completa.',
+        links:[shopperDirectory(area)]};
+    }
+    return {reply:pilot+' Los resultados se basan en los precios vigentes que se puedan comparar.',links:[comparisonLink]};
   }
   if (request || items.length) {
     if (!area) return {reply:asksForArea,needsShoppingArea:true};
@@ -135,9 +145,9 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
         +'Por ahora no tengo precios por producto cargados para '+area.label+'. Aquí puedes abrir los shoppers de tu zona.',
       links:[directory],shoppingArea:locationData,
     };
-    const result = searchPublishedShoppers({items:queryItems,category:queryItems.length ? null : request.category,
+    const {reply,links} = searchPublishedShoppers({items:queryItems,category:queryItems.length ? null : request.category,
       town:area===puertoRico ? undefined : area.slug,day});
-    return {...result,links:[...result.links,directory],shoppingArea:locationData};
+    return {reply,links:[...links,directory],shoppingArea:locationData};
   }
 
   const mentionsGroceries = /\b(?:lista|libreta|nota)\s+(?:de|para)\s+(?:la\s+)?(?:compras?|super(?:mercado)?)\b/.test(text);

@@ -168,7 +168,8 @@
       show('assistant','Dime tu municipio o escribe «Puerto Rico» para seguir con tu lista.');
       return;
     }
-    const addedItems = addToShoppingList(message);
+    const comparesNotebook = onShoppingPage && language.isBasketComparison(text);
+    const addedItems = comparesNotebook ? null : addToShoppingList(message);
     const asksForNotebookPrices = onShoppingPage && /^(?:busca(?:me)?|ver|muestra(?:me)?) (?:los )?(?:especiales|precios|ofertas) (?:para|de) mi (?:lista|libreta)[.!?]*$/i.test(message);
     let shoppingItems;
     if (addedItems) {
@@ -176,9 +177,9 @@
       status.textContent = '';
       if (!onShoppingPage) return;
       shoppingItems = addedItems;
-    } else if (asksForNotebookPrices) {
+    } else if (asksForNotebookPrices || comparesNotebook) {
       shoppingItems = window.pbAguzaoList?.read().filter(item=>!item.checked).map(item=>item.name);
-      if (!shoppingItems?.length) {
+      if (asksForNotebookPrices && !shoppingItems?.length) {
         input.value = '';
         show('user',message);
         show('assistant','Tu libreta no tiene artículos pendientes. Dime qué necesitas comprar para empezar.');

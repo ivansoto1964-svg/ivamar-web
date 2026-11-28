@@ -200,6 +200,7 @@ function searchPublishedShoppers({items,category,town,day=dayFormat.format(new D
       +(missing.length?' No encontré '+(missing.length===1?'este artículo':'estos artículos')+' en especial: '+missing.join(', ')+'.':'')
       +(links.length>30?' Muestro las primeras 30 ofertas.':''),
     links:links.slice(0,30),
+    found,
   };
 }
 
