@@ -178,7 +178,7 @@ function searchPublishedShoppers({items,category,town,day=dayFormat.format(new D
   }
   return {
     reply:'Encontré '+found+' de '+items.length+' artículos con precio verificado en los circulares cargados. '+coverage+partial
-      +(missing.length?' Sin precio vigente confirmado: '+missing.join(', ')+'.':'')
+      +(missing.length?' No encontré '+(missing.length===1?'este artículo':'estos artículos')+' en especial: '+missing.join(', ')+'.':'')
       +(links.length>30?' Muestro las primeras 30 ofertas.':''),
     links:links.slice(0,30),
   };

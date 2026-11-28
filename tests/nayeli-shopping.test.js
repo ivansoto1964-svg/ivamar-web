@@ -16,7 +16,7 @@ test('resolves a town follow-up and sends the filtered directory with no sample 
   const history = [{role:'user',content:question},{role:'assistant',content:'¿Dónde quieres buscar?'}];
   const answer = replyToShopping('estoy en Hatillo puertorico',history,{day:'2026-12-03'});
   assert.equal(answer.links[0].href,'/bori-aguzao?pueblo=hatillo#shoppers');
-  assert.match(answer.reply,/precio vigente confirmado/);
+  assert.match(answer.reply,/No encontré ese artículo en especial/);
   assert.doesNotMatch(answer.reply,/\$/);
   const active = replyToShopping('estoy en Hatillo puertorico',history,{day:'2026-11-28'});
   assert.match(active.links[0].detail,/\$3\.00 por bolsa de 5 lb/);
@@ -111,6 +111,7 @@ test('matches a saved grocery list by family, dates and presentation',()=>{
   assert.equal(replyToShopping('Necesito comprar',[],options).needsShoppingArea,true);
   const arecibo = replyToShopping('Arecibo',[],options);
   assert.match(arecibo.reply,/3 de 7/);
+  assert.match(arecibo.reply,/No encontré estos artículos en especial: lechuga, un pollo, un sixpack de cervezas, un vino cabernet/);
   assert.match(arecibo.reply,/Econo, Hatillo Kash N’ Karry, Pueblo/);
   assert.ok(arecibo.links.some(link=>link.shoppingGroup==='papas de cocinar' && link.detail.includes('$2.50')));
   assert.ok(arecibo.links.some(link=>link.shoppingGroup==='huevos' && link.detail.includes('$1.25')));
@@ -128,9 +129,11 @@ test('matches a saved grocery list by family, dates and presentation',()=>{
 
   const expired = replyToShopping('Arecibo',[],{...options,day:'2026-12-03'});
   assert.match(expired.reply,/0 de 7/);
+  assert.match(expired.reply,/No encontré estos artículos en especial/);
   assert.equal(expired.links.length,1);
   const florida = replyToShopping('Lake Wales',[],options);
   assert.equal(florida.links[0].href,'/bori-aguzao/florida-central?zona=lake-wales#shoppers');
+  assert.match(florida.reply,/No encontré esos artículos en especial/);
   assert.match(florida.reply,/no tengo precios por producto cargados/);
 });
 

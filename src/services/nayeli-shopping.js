@@ -64,7 +64,8 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
     const directory = shopperDirectory(area);
     const locationData = {slug:area.slug,region:area.region};
     if (area.region==='fl') return {
-      reply:'Por ahora no tengo precios por producto cargados para '+area.label+'. Aquí puedes abrir los shoppers de tu zona.',
+      reply:(items.length ? 'No encontré '+(items.length===1?'ese artículo':'esos artículos')+' en especial. ' : '')
+        +'Por ahora no tengo precios por producto cargados para '+area.label+'. Aquí puedes abrir los shoppers de tu zona.',
       links:[directory],shoppingArea:locationData,
     };
     const result = searchPublishedShoppers({items,category:items.length ? null : category,town:area.slug,day});
@@ -84,7 +85,8 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
     return {
       reply:prices.length
         ? 'Encontré esta oferta publicada para '+area.label+'. Confirma que quede en la sucursal antes de salir.'
-        : 'Aquí tienes los shoppers de '+area.label+'. Puedes revisar ahí los especiales de cada tienda. No tengo un precio vigente confirmado para ese artículo. Si quieres guardar algo en tu libreta, dime «Anota» y el nombre del artículo.',
+        : (/\b(?:en especial|de oferta)\b/.test(shopperQuestion) ? 'No encontré ese artículo en especial en los circulares con precios cargados. ' : '')
+          +'Aquí tienes los shoppers de '+area.label+'. Si quieres guardar algo en tu libreta, dime «Anota» y el nombre del artículo.',
       links:[...prices,shopperDirectory(area)],
       shoppingArea:{slug:area.slug,region:area.region},
     };
