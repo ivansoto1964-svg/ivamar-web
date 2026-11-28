@@ -77,6 +77,14 @@ const editions = [
       ['Líquido para fregar Palmolive','envase de 20 oz',229,'Variedades anunciadas',null,'detergente_platos'],
     ],
   },
+  {
+    id:'selectos-2026-11-26',
+    store:'selectos',
+    start:'2026-11-26',
+    end:'2026-12-02',
+    source:'https://selectospr.com/3d-flip-book/shopper-2026-11-26/',
+    rows:[],
+  },
 ].map(edition=>({...edition,retailer:stores.find(store=>store.id===edition.store)}));
 
 module.exports = editions;

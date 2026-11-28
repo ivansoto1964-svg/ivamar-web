@@ -254,3 +254,24 @@ test('uses the weekly shopper prices only during the advertised dates and in cov
   const notebook = replyToShopping('Busca especiales para mi lista en Mr. Special',[],options);
   assert.match(notebook.reply,/2 de 3 artículos/);
 });
+
+
+test('uses the dated Selectos circular without implying that its prices were checked',()=>{
+  const history = [{role:'user',content:'necesito comprar huevos, tocineta, platanos, carne de cerdo y pollo'}];
+  const options = {onShoppingPage:true,day:'2026-11-28',shoppingArea:{slug:'hatillo',region:'pr'}};
+  for (const wording of ['selectos no tiene especiales','¿Y en Selectos?','¿Qué especiales tiene Selectos?']) {
+    const answer = replyToShopping(wording,history,options);
+    assert.match(answer.reply,/Selectos tiene un shopper vigente hasta el 2 de diciembre/);
+    assert.match(answer.reply,/confirmar cuáles de los 5 artículos de tu compra en Hatillo/);
+    assert.equal(answer.links[0].href,'https://selectospr.com/3d-flip-book/shopper-2026-11-26/');
+  }
+  const expired = replyToShopping('selectos no tiene especiales',history,{...options,day:'2026-12-03'});
+  assert.doesNotMatch(expired.reply,/tiene un shopper vigente|no tiene especiales/);
+  assert.equal(expired.links[0].href,'https://selectospr.com/shopper/');
+  const noHistory = replyToShopping('selectos no tiene especiales',[],options);
+  assert.match(noHistory.reply,/Todavía no tengo sus precios por producto cargados/);
+  const differentTopic = [{role:'user',content:'¿Qué especiales de detergente tiene Amigo?'}];
+  const differentShop = replyToShopping('¿Y en Mr. Special en Mayagüez?',differentTopic,{...options,
+    previousShoppingItems:['huevos','tocineta']});
+  assert.match(differentShop.reply,/5 ofertas de Detergentes/);
+});

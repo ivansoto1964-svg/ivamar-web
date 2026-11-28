@@ -149,11 +149,11 @@ async function browserTest(messagesToSend) {
   const widget={dataset:{nayeli:'aguzao'},querySelector:s=>s==='dialog'?dialog:element()};
   const requests=[];
   vm.runInNewContext(fs.readFileSync(root+'/public/js/pb-nayeli.js','utf8'),{
-    window,document:{querySelector:()=>widget,getElementById:()=>({options:[{value:'arecibo',text:'Arecibo'},{value:'caguas',text:'Caguas'}]}),createElement:element},URL,Event,AbortSignal,
+    window,document:{querySelector:()=>widget,getElementById:()=>({options:[{value:'arecibo',text:'Arecibo'},{value:'caguas',text:'Caguas'},{value:'hatillo',text:'Hatillo'}]}),createElement:element},URL,Event,AbortSignal,
     location:new URL('https://www.masboricuaqueunmofongo.com/bori-aguzao'),dispatchEvent(){},
     fetch:async (_url,request)=>{
       const q=JSON.parse(request.body);requests.push(q);
-      const answer=replyToShopping(q.message,q.history,{onShoppingPage:true,day,shoppingArea:q.shoppingArea,shoppingItems:q.shoppingItems});
+      const answer=replyToShopping(q.message,q.history,{onShoppingPage:true,day,shoppingArea:q.shoppingArea,shoppingItems:q.shoppingItems,previousShoppingItems:q.previousShoppingItems});
       return {ok:true,json:async()=>({ok:true,...(answer||{reply:'[Consulta enviada al módulo general]'})})};
     },
   });
@@ -208,4 +208,20 @@ test('Chat y guardado de la libreta',async ()=>{
     assert.deepEqual(data.names,items,title);
     if (reply) assert.match(data.allReplies.at(-1)||'',reply,title);
   }
+});
+
+
+test('keeps the five requested groceries across supermarket follow-ups and explains duplicates',async()=>{
+  const {names,requests,allReplies} = await browserTest([
+    'Anota tocineta y platanos en Hatillo',
+    'necesito comprar huevos, tocineta, platanos, carne de cerdo y pollo',
+    'selectos no tiene especiales',
+    '¿Y en Econo?',
+  ]);
+  assert.deepEqual(names,['tocineta','platanos','huevos','carne de cerdo','pollo']);
+  assert.ok(allReplies.some(line=>/Añadí 3 artículos.*2 ya estaban.*buscar especiales para los 5/.test(line)));
+  assert.ok(allReplies.some(line=>/3 de 5 artículos/.test(line)));
+  assert.ok(allReplies.some(line=>/Selectos tiene un shopper vigente.*confirmar cuáles de los 5 artículos de tu compra en Hatillo/.test(line)));
+  assert.deepEqual(requests.at(-1).previousShoppingItems,['huevos','tocineta','platanos','carne de cerdo','pollo']);
+  assert.ok(allReplies.some(line=>/3 de 5 artículos.*precios cargados: Econo\./.test(line)));
 });

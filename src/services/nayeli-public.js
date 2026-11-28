@@ -55,6 +55,7 @@ function router({answer,parseRoute,env = process.env,file = '/data/pb-nayeli-pub
       const shopping = !trip && replyToShopping(message,history,{
         onShoppingPage:req.body?.section==='aguzao',
         shoppingItems:req.body?.shoppingItems,
+        previousShoppingItems:req.body?.previousShoppingItems,
         shoppingArea:req.body?.shoppingArea,
       });
       if (shopping) return res.json({ok:true,...shopping});

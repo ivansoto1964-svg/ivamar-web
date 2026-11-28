@@ -15,19 +15,30 @@
     try { localStorage.setItem(key,JSON.stringify(items)); } catch {}
   }
 
-  function add(names, note = '') {
+  function addWithDetails(names, note = '') {
     const items = read();
-    let count = 0;
+    const result = {added:0,existing:0,overLimit:0};
     for (const raw of names) {
       const name = raw.trim().replace(/\s+/g,' ').slice(0,100);
-      if (!name || items.length>=100) continue;
-      if (items.some(item=>item.name.toLowerCase()===name.toLowerCase() && item.note===note)) continue;
+      if (!name) continue;
+      if (items.some(item=>item.name.toLowerCase()===name.toLowerCase() && item.note===note)) {
+        result.existing++;
+        continue;
+      }
+      if (items.length>=100) {
+        result.overLimit++;
+        continue;
+      }
       items.push({name,note,checked:false});
-      count++;
+      result.added++;
     }
     write(items);
-    return count;
+    return result;
   }
 
-  window.pbAguzaoList = {read,write,add,key};
+  function add(names, note) {
+    return addWithDetails(names,note).added;
+  }
+
+  window.pbAguzaoList = {read,write,add,addWithDetails,key};
 })();

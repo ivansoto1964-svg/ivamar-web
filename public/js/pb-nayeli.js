@@ -12,6 +12,7 @@
   const history = [];
   let busy = false;
   let pendingShoppingItems = null;
+  let previousShoppingItems;
   const onShoppingPage = widget.dataset.nayeli === 'aguzao';
   const language = window.pbNayeliShoppingLanguage;
   const pageUrl = new URL(location.href);
@@ -147,13 +148,19 @@
     if (!parsed) return null;
     const {items,area} = parsed;
     if (area) shoppingArea = area;
-    const count = list.add(items);
+    const {added,existing,overLimit} = list.addWithDetails(items);
     dispatchEvent(new Event('pb-aguzao-list-updated'));
     show('user',message);
-    show('assistant',count ? `¡Listo! Añadí ${count} ${count===1?'artículo':'artículos'} a tu libreta.` : 'Esos artículos ya están en tu libreta o alcanzaste el máximo de 100.', {
+    const confirmation = [
+      added ? `¡Listo! Añadí ${added} ${added===1?'artículo':'artículos'} a tu libreta.` : '',
+      existing ? `${existing} ya ${existing===1?'estaba':'estaban'} en tu libreta.` : '',
+      overLimit ? `Quedaron sin guardar ${overLimit} por el límite de 100 artículos.` : '',
+      onShoppingPage && (existing || overLimit) ? `Voy a buscar especiales para ${items.length===1?'ese artículo':'los '+items.length+' artículos que me pediste'}.` : '',
+    ].filter(Boolean).join(' ');
+    show('assistant',confirmation, {
       links:[{label:'Ver mi lista',href:widget.dataset.nayeli==='aguzao'?'#mi-libreta':'/bori-aguzao#mi-libreta'}]
     });
-    if (count) measure('nayeli_shopping_list');
+    if (added) measure('nayeli_shopping_list');
     return items;
   }
 
@@ -206,12 +213,13 @@
     try {
       const response = await fetch('/api/pb-nayeli',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message,history:history.slice(-6),section:widget.dataset.nayeli,shoppingItems,shoppingArea}),signal:AbortSignal.timeout(25000)
+        body:JSON.stringify({message,history:history.slice(-6),section:widget.dataset.nayeli,shoppingItems,previousShoppingItems:shoppingItems ? undefined : previousShoppingItems,shoppingArea}),signal:AbortSignal.timeout(25000)
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error);
       show('assistant',result.reply,result);
       if (result.needsShoppingArea && shoppingItems) pendingShoppingItems = shoppingItems;
+      else if (shoppingItems?.length) previousShoppingItems = shoppingItems;
       if (result.shoppingArea) {
         shoppingArea = result.shoppingArea;
         try { window.localStorage?.setItem('pb-nayeli-shopping-area-' + shoppingArea.region,shoppingArea.slug); } catch {}

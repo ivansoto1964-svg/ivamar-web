@@ -72,7 +72,7 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', {demo =
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
   <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=2">
-  <script src="/js/pb-aguzao-list.js?v=1" defer></script><script src="/js/pb-aguzao.js?v=1" defer></script><script src="/js/pb-aguzao-compare.js?v=1" defer></script>
+  <script src="/js/pb-aguzao-list.js?v=2" defer></script><script src="/js/pb-aguzao.js?v=1" defer></script><script src="/js/pb-aguzao-compare.js?v=1" defer></script>
   </head><body><main class="aguzao">
   <nav class="ba-nav" aria-label="Bori-Aguza’o">
     <a class="ba-brand" href="${path}"><span aria-hidden="true">↗</span> Bori-Aguza’o</a>
