@@ -2910,6 +2910,10 @@ app.get('/bori-aguzao', (req,res) => {
   res.locals.skipAdSense = true;
   res.send(require('./views/planetaboricua/bori-aguzao')(req.query.pueblo));
 });
+app.get('/bori-aguzao/florida-central', (req,res) => {
+  res.locals.skipAdSense = true;
+  res.send(require('./views/planetaboricua/bori-aguzao')(req.query.zona, 'fl'));
+});
 app.get("/quienes-somos", (req, res) => res.send(quienesSomos));
 app.get("/anunciate-en-pb", (_req, res) => res.send(publicidadPB));
 
@@ -3332,7 +3336,7 @@ app.get("/sitemap.xml", async (req, res) => {
   const townUrls = ['', ...Object.keys(pbTownDirectory)]
     .map(slug => `<url><loc>https://www.masboricuaqueunmofongo.com/pueblos/${slug ? slug + '/' : ''}</loc></url>`).join('');
   res.set('Content-Type','application/xml');
-  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap()}</urlset>`);
+  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao/florida-central</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap()}</urlset>`);
 });
 
 app.get('/sala-de-prensa', (_req, res) => res.send(salaPrensaPB()));
