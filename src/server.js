@@ -2908,6 +2908,7 @@ app.get("/api/blog-feed", async (req, res) => {
 // ==========================================
 const renderBoriAguzao = require('./views/planetaboricua/bori-aguzao');
 const aguzaoTools = require('./services/pb-aguzao-tools');
+const {comparePurchase} = require('./services/pb-aguzao-compare');
 function sendBoriAguzao(req,res,region) {
   res.locals.skipAdSense = true;
   const area = region==='fl' ? req.query.zona : req.query.pueblo;
@@ -2916,6 +2917,14 @@ function sendBoriAguzao(req,res,region) {
 app.get('/bori-aguzao', (req,res)=>sendBoriAguzao(req,res,'pr'));
 app.get('/bori-aguzao/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));
 app.post('/bori-aguzao/libreta.pdf', pbArtisanMetricsLimiter, aguzaoTools.downloadList);
+app.post('/api/bori-aguzao/comparar', aiLimiter, async (req,res)=>{
+  res.set('Cache-Control','no-store');
+  if (!req.is('application/json')) return res.sendStatus(415);
+  const result = await comparePurchase(req.body || {});
+  if (!result) return res.status(400).json({error:'Verifica los artículos, las sucursales y el máximo de minutos.'});
+  res.json(result);
+});
+
 app.get('/bori-aguzao/demo-qr/:id.png', aguzaoTools.downloadDemoQr);
 app.get("/quienes-somos", (req, res) => res.send(quienesSomos));
 app.get("/anunciate-en-pb", (_req, res) => res.send(publicidadPB));

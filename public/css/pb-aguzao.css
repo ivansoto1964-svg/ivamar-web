@@ -78,3 +78,14 @@ body:has(.aguzao){margin:0;background:#f6f6ed;color:#193127}
 .ba-business form{display:grid;gap:.65rem;margin-top:.65rem}
 @media(max-width:850px){.shoppers-grid,.ba-offers-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.ba-nav{gap:0}.ba-nav>div{width:100%}.ahorro-hero{grid-template-columns:1fr}.ba-hero-copy{padding-bottom:1.1rem}.ba-hero-photo{height:138px;background-size:auto 430%;background-position:right 51%}.ba-hero-photo:before{background:linear-gradient(#14382e,transparent 32%)}.ba-sticker{bottom:.7rem}.shoppers-grid,.ba-offers-grid,.ba-business{grid-template-columns:1fr}.ba-demo-filter{grid-template-columns:1fr 1fr}.ba-demo-filter label:first-child{grid-column:1/-1}}
+.ba-compare{padding:clamp(1rem,3vw,1.55rem);border:1px solid var(--line);border-radius:1rem;background:#edf1e3}
+.ba-compare .ba-demo-filter{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.ba-compare .ba-demo-filter label:first-child{grid-column:auto}
+.ba-compare form button{align-self:end}
+.ba-compare [data-compare-status]{margin-top:.6rem}
+.ba-compare [data-compare-result]:not(:empty){margin-top:.85rem}
+.ba-compare [data-compare-result] p{margin-top:.35rem}
+.ba-compare [data-compare-result] h4{margin-bottom:.35rem}
+.ba-compare [data-compare-result] li{margin-bottom:.5rem}
+.ba-compare-routes{display:flex;flex-wrap:wrap;gap:.55rem 1rem}
+.ba-compare-routes a{display:inline-flex;align-items:center;min-height:44px;font-weight:750}

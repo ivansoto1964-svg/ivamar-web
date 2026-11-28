@@ -1,3 +1,4 @@
+const {branches} = require('../../data/pb-aguzao-prices');
 const { date, places, offers } = require('../../data/pb-aguzao-demo');
 
 function demoOffers({ selected, path }) {
@@ -40,6 +41,27 @@ const notebook = `<section id="mi-libreta" class="ba-section" aria-labelledby="b
   <noscript>Activa JavaScript para guardar tu lista y descargarla.</noscript>
 </section>`;
 
+const branchOptions = selected=>branches.map(branch=>
+  `<option value="${branch.id}" data-market="${branch.market}"${selected===branch.id?' selected':''}>${branch.label}</option>`
+).join('');
+
+const compare = `<section id="compara-mi-compra" class="ba-section ba-compare" aria-labelledby="ba-compare-title">
+  <div class="ba-section-head"><div><p class="ba-kicker">Piloto · Hatillo y Arecibo</p><h2 id="ba-compare-title">Compara mi compra</h2><p>Usa los artículos pendientes de tu libreta para ver si conviene parar en otro supermercado.</p></div>
+  <a class="ba-secondary" href="#mi-libreta">Editar mi libreta</a></div>
+  <form data-compare-form class="ba-demo-filter">
+    <label>Desde dónde sales<select name="origin"><option value="hatillo">Plaza de Hatillo</option><option value="arecibo">Plaza de Arecibo</option></select></label>
+    <label>Supermercado de destino<select name="destination">${branchOptions('kash-arecibo')}</select></label>
+    <label>Parada que quieres evaluar<select name="stop">${branchOptions('econo-hatillo')}</select></label>
+    <label>Máximo de minutos extra<input name="maxMinutes" type="number" min="0" max="30" value="10" required></label>
+    <label>Costo extra estimado en gasolina ($)<input name="extraCost" type="number" min="0" max="30" step=".01" value="0" required></label>
+    <button type="submit" class="ba-primary">Comparar mi lista</button>
+    <button type="button" class="ba-secondary" data-compare-sample>Probar con 3 artículos</button>
+  </form>
+  <p class="ba-results" data-compare-status role="status"></p>
+  <div data-compare-result></div>
+  <noscript>Activa JavaScript para comparar tu compra.</noscript>
+</section>`;
+
 const business = `<section id="comercios" class="ba-business" aria-labelledby="ba-business-title">
   <div><p class="ba-kicker">Para comercios</p><h2 id="ba-business-title">Tu oferta en tu comunidad</h2>
   <p>Recibimos tu shopper, cupón o especial vigente y lo distribuimos donde aplica. Puedes participar desde una barbería hasta una cadena de supermercados.</p>
@@ -58,4 +80,4 @@ const business = `<section id="comercios" class="ba-business" aria-labelledby="b
   </details>
 </section>`;
 
-module.exports = { demoOffers, notebook, business };
+module.exports = { demoOffers, notebook, compare, business };

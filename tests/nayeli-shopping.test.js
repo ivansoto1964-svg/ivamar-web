@@ -14,10 +14,12 @@ test('resolves a town follow-up and sends the filtered directory with no sample 
   const question = 'donde esta las papas para cocinar en especial';
   assert.match(replyToShopping(question).reply,/¿En qué pueblo/);
   const history = [{role:'user',content:question},{role:'assistant',content:'¿Dónde quieres buscar?'}];
-  const answer = replyToShopping('estoy en Hatillo puertorico',history);
+  const answer = replyToShopping('estoy en Hatillo puertorico',history,{day:'2026-12-03'});
   assert.equal(answer.links[0].href,'/bori-aguzao?pueblo=hatillo#shoppers');
-  assert.match(answer.reply,/precios por producto confirmados/);
+  assert.match(answer.reply,/precio vigente confirmado/);
   assert.doesNotMatch(answer.reply,/\$/);
+  const active = replyToShopping('estoy en Hatillo puertorico',history,{day:'2026-11-28'});
+  assert.match(active.links[0].detail,/\$3\.00 por bolsa de 5 lb/);
   assert.equal(replyToShopping('¿Qué hago en Hatillo?',history),null);
 });
 

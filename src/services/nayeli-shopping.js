@@ -1,6 +1,7 @@
 const municipalities = require('../data/pb-municipalities');
 const florida = require('../data/pb-shoppers-fl');
 const {normalize} = require('./nayeli-context');
+const {publishedItemPrices} = require('./pb-aguzao-compare');
 
 const regions = [
   ...municipalities.map(([slug,label])=>({slug,label,region:'pr'})),
@@ -24,8 +25,15 @@ function isOfferQuestion(text) {
     || /\b(?:ofertas?|especiales)\s+(?:de|en|para|cerca)\b/.test(text);
 }
 
-function replyToShopping(message, history = [], {onShoppingPage = false} = {}) {
+function replyToShopping(message, history = [], {onShoppingPage = false,day} = {}) {
   const text = normalize(message);
+  if (/\b(?:compara(?:r|me)?|ahorro|conviene|ruta)\b/.test(text)
+    && /\b(?:compra|compras|supermercados?|lista de compra)\b/.test(text)) {
+    return {
+      reply:'En «Compara mi compra» puedes usar los pendientes de tu libreta, elegir tu supermercado de destino y evaluar una parada extra. El piloto usa precios publicados en Hatillo y Arecibo y solo calcula el ahorro con los artículos que tienen precios comparables.',
+      links:[{label:'Comparar mi compra y ver la ruta',href:'/bori-aguzao#compara-mi-compra'}],
+    };
+  }
   const asksAboutOffers = isOfferQuestion(text);
   const area = findArea(text);
   const lastQuestion = [...history].reverse().find(turn=>turn.role==='user');
@@ -38,12 +46,16 @@ function replyToShopping(message, history = [], {onShoppingPage = false} = {}) {
       .map(turn=>findArea(normalize(turn.content))).find(Boolean);
     if (!location) return {reply:'¿En qué pueblo de Puerto Rico o ciudad de Florida Central y Tampa Bay quieres buscar? Con eso te paso los shoppers de tu zona.'};
     const isFlorida = location.region==='fl';
+    const question = continuesOffer && !asksAboutOffers ? normalize(lastQuestion.content) : text;
+    const prices = isFlorida ? [] : publishedItemPrices(question,location.slug,day);
     const href = isFlorida
       ? '/bori-aguzao/florida-central?zona='+location.slug+'#shoppers'
       : '/bori-aguzao?pueblo='+location.slug+'#shoppers';
     return {
-      reply:'Aquí tienes los shoppers de '+location.label+'. Puedes revisar ahí los especiales de cada tienda. Todavía no tengo precios por producto confirmados. Si quieres guardar algo en tu libreta, dime «Anota» y el nombre del artículo.',
-      links:[{label:'Ver shoppers de '+location.label,href}],
+      reply:prices.length
+        ? 'Encontré esta oferta publicada para '+location.label+'. Confirma que quede en la sucursal antes de salir.'
+        : 'Aquí tienes los shoppers de '+location.label+'. Puedes revisar ahí los especiales de cada tienda. No tengo un precio vigente confirmado para ese artículo. Si quieres guardar algo en tu libreta, dime «Anota» y el nombre del artículo.',
+      links:[...prices,{label:'Ver shoppers de '+location.label,href}],
     };
   }
 

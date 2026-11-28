@@ -1,7 +1,7 @@
 const towns = new Map(require('../../data/pb-municipalities'));
 const {stores,localStores} = require('../../data/pb-shoppers');
 const florida = require('../../data/pb-shoppers-fl');
-const {demoOffers, notebook, business} = require('./aguzao-tools');
+const {demoOffers, notebook, compare, business} = require('./aguzao-tools');
 
 const escape = value => value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const options = [...towns].sort((a,b)=>a[1].localeCompare(b[1],'es-PR'));
@@ -71,8 +71,8 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', {demo =
     : 'Escoge tu municipio. Consulta la vigencia y las condiciones de cada especial en el shopper del supermercado.';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
-  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=1">
-  <script src="/js/pb-aguzao-list.js?v=1" defer></script><script src="/js/pb-aguzao.js?v=1" defer></script>
+  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=2">
+  <script src="/js/pb-aguzao-list.js?v=1" defer></script><script src="/js/pb-aguzao.js?v=1" defer></script><script src="/js/pb-aguzao-compare.js?v=1" defer></script>
   </head><body><main class="aguzao">
   <nav class="ba-nav" aria-label="Bori-Aguza’o">
     <a class="ba-brand" href="${path}"><span aria-hidden="true">↗</span> Bori-Aguza’o</a>
@@ -95,6 +95,7 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', {demo =
   ${directoryCards?`<section class="ba-section"><h2>Comercios locales</h2><p>Consulta sus especiales directamente con el comercio.</p><div class="shoppers-grid">${directoryCards}</div></section>`:''}
   <aside class="ba-nayeli-card"><img src="/img/nayeli-soto-cruz.webp" alt="" width="104" height="104" loading="lazy"><div><h2>Haz tu lista con Nayeli</h2><p>Escríbele «Anota pollo, arroz y leche» y abre tu libreta desde el chat.</p></div><button type="button" class="ba-primary" data-open-nayeli hidden>Hablar con Nayeli</button></aside>
   ${notebook}
+  ${isFlorida ? '' : compare}
   ${business}
   </main></body></html>`;
 };

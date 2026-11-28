@@ -144,4 +144,24 @@ function fallback(trip,links,{searched = false} = {}) {
     links:[...links,{label:`Buscar ${trip.search} en ${trip.destination}`,href:mapSearch(trip.search,trip.destination)}]};
 }
 
-module.exports = { routeRequest, lookupStops };
+async function shoppingRouteTime(origin,destination,stop,{env = process.env,fetcher = fetch} = {}) {
+  const key = String(env.NAYELI_GOOGLE_MAPS_KEY || env.GOOGLE_MAPS_API_KEY || env.GOOGLE_PLACES_KEY || '').trim();
+  if (!key) return null;
+  const route = async intermediate => {
+    const body = {
+      origin:{address:origin},destination:{address:destination},
+      travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE',
+    };
+    if (intermediate) body.intermediates = [{address:intermediate}];
+    const {routes} = await requestJson(fetcher,'https://routes.googleapis.com/directions/v2:computeRoutes',key,'routes.duration',body);
+    return seconds(routes?.[0]?.duration);
+  };
+  try {
+    const [direct,via] = await Promise.all([route(),route(stop)]);
+    return direct===null || via===null ? null : Math.max(0,via-direct);
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { routeRequest, lookupStops, shoppingRouteTime };
