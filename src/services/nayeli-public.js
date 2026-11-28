@@ -52,7 +52,11 @@ function router({answer,parseRoute,env = process.env,file = '/data/pb-nayeli-pub
     const trip = parseRoute(message);
     try {
       const history = safeHistory(req.body?.history);
-      const shopping = !trip && replyToShopping(message,history,{onShoppingPage:req.body?.section==='aguzao'});
+      const shopping = !trip && replyToShopping(message,history,{
+        onShoppingPage:req.body?.section==='aguzao',
+        shoppingItems:req.body?.shoppingItems,
+        shoppingArea:req.body?.shoppingArea,
+      });
       if (shopping) return res.json({ok:true,...shopping});
       if (!reserve(file,Boolean(trip))) return res.status(429).json({ok:false,error:trip?'Por hoy se agotaron las consultas de ruta. Puedes buscar en Google Maps.':'Por hoy se agotaron las consultas de Nayeli. Volvemos mañana.'});
       const {reply,links,allowedPaths,mapSource} = await answer({message,history,trip,publicBeta:true});

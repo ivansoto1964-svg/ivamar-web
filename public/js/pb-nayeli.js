@@ -11,6 +11,18 @@
   const status = dialog.querySelector('.pb-nayeli-status');
   const history = [];
   let busy = false;
+  let pendingShoppingItems = null;
+  const onShoppingPage = widget.dataset.nayeli === 'aguzao';
+  const pageUrl = new URL(location.href);
+  const region = pageUrl.pathname.endsWith('/florida-central') ? 'fl' : 'pr';
+  const areaKey = 'pb-nayeli-shopping-area-' + region;
+  let shoppingArea = null;
+  if (onShoppingPage) {
+    const selected = pageUrl.searchParams.get(region==='fl'?'zona':'pueblo');
+    let remembered;
+    try { remembered = window.localStorage?.getItem(areaKey); } catch {}
+    if (selected || remembered) shoppingArea = {slug:selected || remembered,region};
+  }
 
   function measure(name) {
     if (typeof window.gtag === 'function') window.gtag('event',name,{section:widget.dataset.nayeli});
@@ -63,14 +75,35 @@
       if (result.links?.length) {
         const list = document.createElement('ul');
         list.className = 'pb-nayeli-links';
+        let previousGroup;
         for (const value of result.links) {
           const row = document.createElement('li');
+          if (value.shoppingGroup && value.shoppingGroup!==previousGroup) {
+            const title = document.createElement('strong');
+            title.textContent = value.shoppingGroup;
+            row.append(title,document.createElement('br'));
+          }
+          previousGroup = value.shoppingGroup;
           link(row,value.label,value.href,value.affiliate);
           const detail = [value.detail,value.attribution,value.affiliate?'Enlace de afiliado · PB puede recibir una comisión':''].filter(Boolean).join(' · ');
           if (detail) {
             const small = document.createElement('small');
             small.textContent = detail;
             row.append(small);
+          }
+          if (value.shoppingItem && window.pbAguzaoList) {
+            const add = document.createElement('button');
+            add.type = 'button';
+            add.className = 'pb-nayeli-list-add';
+            add.textContent = 'Añadir a mi lista';
+            add.addEventListener('click',()=>{
+              const added = window.pbAguzaoList.add([value.shoppingItem]);
+              dispatchEvent(new Event('pb-aguzao-list-updated'));
+              if (added) measure('nayeli_shopping_list');
+              add.textContent = added ? 'Añadido a mi lista' : 'Ya está en tu lista o alcanzaste el máximo';
+              add.disabled = true;
+            });
+            row.append(add);
           }
           list.append(row);
         }
@@ -121,36 +154,65 @@
       links:[{label:'Ver mi lista',href:widget.dataset.nayeli==='aguzao'?'#mi-libreta':'/bori-aguzao#mi-libreta'}]
     });
     measure('nayeli_shopping_list');
-    return true;
+    return items;
   }
 
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     const message = input.value.trim();
     if (!message || busy) return;
-    if (addToShoppingList(message)) {
+    const addedItems = addToShoppingList(message);
+    const asksForNotebookPrices = onShoppingPage && /^(?:busca(?:me)?|ver|muestra(?:me)?) (?:los )?(?:especiales|precios|ofertas) (?:para|de) mi (?:lista|libreta)[.!?]*$/i.test(message);
+    let shoppingItems;
+    if (addedItems) {
       input.value = '';
       status.textContent = '';
+      if (!onShoppingPage) return;
+      shoppingItems = addedItems;
+    } else if (asksForNotebookPrices) {
+      shoppingItems = window.pbAguzaoList?.read().filter(item=>!item.checked).map(item=>item.name);
+      if (!shoppingItems?.length) {
+        input.value = '';
+        show('user',message);
+        show('assistant','Tu libreta no tiene artículos pendientes. Dime qué necesitas comprar para empezar.');
+        return;
+      }
+    } else if (pendingShoppingItems && !/[?¿,;\n]/.test(message) && message.length<=75
+      && !/\b(?:busca|busco|dime|necesito|quiero|que|hay|ofertas?|especiales?|shoppers?)\b/i.test(message)) {
+      shoppingItems = pendingShoppingItems;
+    }
+    pendingShoppingItems = null;
+    if (shoppingItems && !shoppingArea && (addedItems || asksForNotebookPrices)) {
+      pendingShoppingItems = shoppingItems;
+      input.value = '';
+      if (!addedItems) show('user',message);
+      show('assistant','¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales?');
       return;
     }
     busy = true;
     submit.disabled = true;
     input.value = '';
     status.textContent = 'Nayeli está buscando…';
-    show('user',message);
+    if (!addedItems) show('user',message);
     measure('nayeli_question');
     try {
       const response = await fetch('/api/pb-nayeli',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message,history:history.slice(-6),section:widget.dataset.nayeli}),signal:AbortSignal.timeout(25000)
+        body:JSON.stringify({message,history:history.slice(-6),section:widget.dataset.nayeli,shoppingItems,shoppingArea}),signal:AbortSignal.timeout(25000)
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error);
       show('assistant',result.reply,result);
+      if (result.needsShoppingArea && shoppingItems) pendingShoppingItems = shoppingItems;
+      if (result.shoppingArea) {
+        shoppingArea = result.shoppingArea;
+        try { window.localStorage?.setItem('pb-nayeli-shopping-area-' + shoppingArea.region,shoppingArea.slug); } catch {}
+      }
       history.push({role:'user',content:message},{role:'assistant',content:result.reply});
       if (history.length>6) history.splice(0,history.length-6);
       status.textContent = '';
     } catch (error) {
+      if (shoppingItems && !shoppingArea) pendingShoppingItems = shoppingItems;
       status.textContent = error instanceof TypeError || error instanceof SyntaxError || error.name==='TimeoutError'
         ? 'No pude conectar. Intenta de nuevo en un ratito.' : error.message;
       if (!input.value) input.value = message;

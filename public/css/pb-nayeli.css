@@ -32,3 +32,6 @@
 .pb-nayeli-chat button:disabled{opacity:.65;cursor:default}
 .pb-nayeli-chat form p,.pb-nayeli-status{margin:.35rem 0 0;font-size:.75rem;color:#445b73}
 @media(max-width:540px){.pb-nayeli-chat{inset:auto 0 0;width:100%;height:min(660px,90dvh);border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+
+.pb-nayeli-links .pb-nayeli-list-add{display:block;margin:.35rem 0 .6rem;min-height:44px;padding:.35rem .65rem;border:1px solid currentColor;border-radius:.45rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.pb-nayeli-links .pb-nayeli-list-add:disabled{opacity:.7;cursor:default}

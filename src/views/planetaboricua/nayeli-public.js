@@ -6,7 +6,7 @@ const sectionFor = pathname => {
   return pathname==='/' ? 'portada' : 'portal';
 };
 const prompts = {
-  aguzao:['Anota pollo, arroz y leche', '¿Dónde veo los shoppers de mi zona?'],
+  aguzao:['Anota pollo, arroz y leche', 'Busca especiales para mi lista', '¿Qué hay en especial de higiene personal?'],
   artesanos:['¿Cómo creo mi perfil gratis?','¿Cómo actualizo mi perfil y descargo el QR?'],
   viajes:['¿Qué puedo hacer en Arecibo?', '¿Dónde paro a comer de Camuy a Isabela?'],
   agenda:['¿Qué hay este fin de semana?', '¿Qué actividades hay hoy en Hatillo?'],
@@ -26,8 +26,8 @@ function withNayeli(html,pathname) {
 <div class="pb-nayeli-scroll" tabindex="0" aria-label="Conversación con Nayeli"><div class="pb-nayeli-welcome"><p>¡Wepa! Soy Nayeli Soto Cruz. Iván Soto me creó para Planeta Boricua. Nací digitalmente en Lake Wales, Florida, y mi corazón es de Hatillo, Puerto Rico. ¿En qué te ayudo?</p><div class="pb-nayeli-examples">${examples}</div></div><div class="pb-nayeli-messages" role="log" aria-live="polite"></div></div>
 <form><label for="pb-nayeli-question">Tu pregunta</label><div><textarea id="pb-nayeli-question" rows="2" maxlength="1200" placeholder="Escribe tu pregunta…" required></textarea><button type="submit">Enviar</button></div><p>Evita compartir datos personales en el chat.</p><span class="pb-nayeli-status" role="status"></span></form>
 </dialog></aside>`;
-  return html.replace('</head>','<link rel="stylesheet" href="/css/pb-nayeli.css?v=1"></head>')
-    .replace('</body>',widget+(section==='aguzao'?'':'<script src="/js/pb-aguzao-list.js?v=1" defer></script>')+'<script src="/js/pb-nayeli.js?v=4" defer></script></body>');
+  return html.replace('</head>','<link rel="stylesheet" href="/css/pb-nayeli.css?v=2"></head>')
+    .replace('</body>',widget+(section==='aguzao'?'':'<script src="/js/pb-aguzao-list.js?v=1" defer></script>')+'<script src="/js/pb-nayeli.js?v=5" defer></script></body>');
 }
 
 module.exports = {withNayeli};

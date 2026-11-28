@@ -2,6 +2,7 @@ const municipalities = require('../data/pb-municipalities');
 const florida = require('../data/pb-shoppers-fl');
 const {normalize} = require('./nayeli-context');
 const {publishedItemPrices} = require('./pb-aguzao-compare');
+const {categoryFor,searchPublishedShoppers} = require('./nayeli-shopper-search');
 
 const regions = [
   ...municipalities.map(([slug,label])=>({slug,label,region:'pr'})),
@@ -25,8 +26,50 @@ function isOfferQuestion(text) {
     || /\b(?:ofertas?|especiales)\s+(?:de|en|para|cerca)\b/.test(text);
 }
 
-function replyToShopping(message, history = [], {onShoppingPage = false,day} = {}) {
+function shopperDirectory(location) {
+  const isFlorida = location.region==='fl';
+  return {label:'Ver shoppers de '+location.label,href:isFlorida
+    ? '/bori-aguzao/florida-central?zona='+location.slug+'#shoppers'
+    : '/bori-aguzao?pueblo='+location.slug+'#shoppers'};
+}
+
+function savedArea(area) {
+  return regions.find(region=>region.slug===area?.slug && region.region===area?.region);
+}
+
+function replyToShopping(message, history = [], {onShoppingPage = false,day,shoppingItems,shoppingArea} = {}) {
   const text = normalize(message);
+  const location = findArea(text);
+  const previousLocation = savedArea(shoppingArea) || [...history].reverse()
+    .filter(turn=>turn.role==='user').map(turn=>findArea(normalize(turn.content))).find(Boolean);
+  const lastQuestion = [...history].reverse().find(turn=>turn.role==='user');
+  const asksAboutOffers = isOfferQuestion(text);
+  const isPlaceReply = location && !/\b(?:que|como|cual|quiero|puedo|busco|necesito|dime|desde|hasta|voy)\b/.test(text)
+    && /^(?:(?:yo )?(?:estoy|vivo|ando) en |(?:en|soy de) )?[^?!.]{1,75}[.!]?$/.test(message.trim());
+  const previousQuestion = normalize(lastQuestion?.content);
+  const continuesOffer = isPlaceReply && (isOfferQuestion(previousQuestion) || (onShoppingPage && categoryFor(previousQuestion)));
+  const shopperQuestion = continuesOffer && !asksAboutOffers ? previousQuestion : text;
+  const categoryRequest = asksAboutOffers || continuesOffer || (onShoppingPage
+    && /\b(?:que hay|muestra(?:me)?|ensena(?:me)?|busca(?:me)?|ver)\b/.test(shopperQuestion));
+  const category = categoryRequest ? categoryFor(shopperQuestion) : null;
+  const requestedItem = onShoppingPage && shopperQuestion.match(
+    /\b(?:donde (?:hay|consigo|encuentro)|hay|busco|tienen|necesito comprar) (.+?) (?:en especial|de oferta)\b/
+  )?.[1];
+  const savedItems = Array.isArray(shoppingItems) && shoppingItems.length<=100
+    ? shoppingItems.filter(item=>typeof item==='string' && item.trim() && item.length<=100) : [];
+  const items = savedItems.length ? savedItems : requestedItem && !category ? [requestedItem] : [];
+  if ((onShoppingPage && items.length) || category) {
+    const area = location || previousLocation;
+    if (!area) return {reply:'¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales?',needsShoppingArea:true};
+    const directory = shopperDirectory(area);
+    const locationData = {slug:area.slug,region:area.region};
+    if (area.region==='fl') return {
+      reply:'Por ahora no tengo precios por producto cargados para '+area.label+'. Aquí puedes abrir los shoppers de tu zona.',
+      links:[directory],shoppingArea:locationData,
+    };
+    const result = searchPublishedShoppers({items,category:items.length ? null : category,town:area.slug,day});
+    return {...result,links:[...result.links,directory],shoppingArea:locationData};
+  }
   if (/\b(?:compara(?:r|me)?|ahorro|conviene|ruta)\b/.test(text)
     && /\b(?:compra|compras|supermercados?|lista de compra)\b/.test(text)) {
     return {
@@ -34,28 +77,16 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day} = {
       links:[{label:'Comparar mi compra y ver la ruta',href:'/bori-aguzao#compara-mi-compra'}],
     };
   }
-  const asksAboutOffers = isOfferQuestion(text);
-  const area = findArea(text);
-  const lastQuestion = [...history].reverse().find(turn=>turn.role==='user');
-  const continuesOffer = area && lastQuestion && isOfferQuestion(normalize(lastQuestion.content))
-    && /^(?:(?:yo )?(?:estoy|vivo|ando) en |(?:en|soy de) )?[^?!.]{1,75}[.!]?$/.test(message.trim())
-    && !/\b(?:que|como|cual|quiero|puedo|busco|necesito|dime|desde|hasta|voy)\b/.test(text);
   if (asksAboutOffers || continuesOffer) {
-    const location = area || [...history].reverse()
-      .filter(turn=>turn.role==='user')
-      .map(turn=>findArea(normalize(turn.content))).find(Boolean);
-    if (!location) return {reply:'¿En qué pueblo de Puerto Rico o ciudad de Florida Central y Tampa Bay quieres buscar? Con eso te paso los shoppers de tu zona.'};
-    const isFlorida = location.region==='fl';
-    const question = continuesOffer && !asksAboutOffers ? normalize(lastQuestion.content) : text;
-    const prices = isFlorida ? [] : publishedItemPrices(question,location.slug,day);
-    const href = isFlorida
-      ? '/bori-aguzao/florida-central?zona='+location.slug+'#shoppers'
-      : '/bori-aguzao?pueblo='+location.slug+'#shoppers';
+    const area = location || previousLocation;
+    if (!area) return {reply:'¿En qué pueblo de Puerto Rico o ciudad de Florida Central y Tampa Bay quieres buscar? Con eso te paso los shoppers de tu zona.'};
+    const prices = area.region==='fl' ? [] : publishedItemPrices(shopperQuestion,area.slug,day);
     return {
       reply:prices.length
-        ? 'Encontré esta oferta publicada para '+location.label+'. Confirma que quede en la sucursal antes de salir.'
-        : 'Aquí tienes los shoppers de '+location.label+'. Puedes revisar ahí los especiales de cada tienda. No tengo un precio vigente confirmado para ese artículo. Si quieres guardar algo en tu libreta, dime «Anota» y el nombre del artículo.',
-      links:[...prices,{label:'Ver shoppers de '+location.label,href}],
+        ? 'Encontré esta oferta publicada para '+area.label+'. Confirma que quede en la sucursal antes de salir.'
+        : 'Aquí tienes los shoppers de '+area.label+'. Puedes revisar ahí los especiales de cada tienda. No tengo un precio vigente confirmado para ese artículo. Si quieres guardar algo en tu libreta, dime «Anota» y el nombre del artículo.',
+      links:[...prices,shopperDirectory(area)],
+      shoppingArea:{slug:area.slug,region:area.region},
     };
   }
 

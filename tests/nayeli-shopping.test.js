@@ -66,15 +66,15 @@ test('adds natural grocery lists from the Bori-Aguza’o chat to the notebook', 
     dataset: {nayeli: 'aguzao'},
     querySelector: selector => selector === 'dialog' ? dialog : element(),
   };
-  let lookups = 0;
+  const lookups = [];
   let updates = 0;
   runInNewContext(script, {
     document: {querySelector: () => widget, createElement: element},
     window, URL, Event, AbortSignal,
     location: new URL('https://www.masboricuaqueunmofongo.com/bori-aguzao'),
     dispatchEvent(event) { if (event.type === 'pb-aguzao-list-updated') updates++; },
-    fetch: async () => {
-      lookups++;
+    fetch: async (_url,request) => {
+      lookups.push(JSON.parse(request.body));
       return {ok: true, json: async () => ({ok: true, reply: 'Busca los shoppers de tu zona.'})};
     },
   });
@@ -86,9 +86,13 @@ test('adds natural grocery lists from the Bori-Aguza’o chat to the notebook', 
   const groceries = 'papas de cocinar, salsa de tomate, lechuga, un pollo, huevos, un sixpack de cervezas, un vino cabernet';
   await send('necesito comprar  ' + groceries);
   assert.equal(JSON.stringify(window.pbAguzaoList.read().map(item => item.name)), JSON.stringify(groceries.split(', ')));
-  assert.equal(messages.children.at(-1).children[0], '¡Listo! Añadí 7 artículos a tu libreta.');
+  assert.equal(messages.children.at(-2).children[0], '¡Listo! Añadí 7 artículos a tu libreta.');
+  assert.match(messages.children.at(-1).textContent, /¿En qué municipio/);
   assert.equal(updates, 1);
-  assert.equal(lookups, 0);
+  assert.equal(lookups.length, 0);
+  await send('Arecibo');
+  assert.deepEqual(lookups[0].shoppingItems,groceries.split(', '));
+  assert.equal(lookups[0].message,'Arecibo');
 
   await send('Anota arroz');
   assert.equal(window.pbAguzaoList.read().length, 8);
@@ -96,5 +100,52 @@ test('adds natural grocery lists from the Bori-Aguza’o chat to the notebook', 
   widget.dataset.nayeli = 'home';
   await send('Necesito comprar pasajes para Arecibo');
   assert.equal(window.pbAguzaoList.read().length, 8);
-  assert.equal(lookups, 2);
+  assert.equal(lookups.length, 3);
+});
+
+test('matches a saved grocery list by family, dates and presentation',()=>{
+  const options = {
+    onShoppingPage:true,day:'2026-11-28',
+    shoppingItems:['papas de cocinar','salsa de tomate','lechuga','un pollo','huevos','un sixpack de cervezas','un vino cabernet'],
+  };
+  assert.equal(replyToShopping('Necesito comprar',[],options).needsShoppingArea,true);
+  const arecibo = replyToShopping('Arecibo',[],options);
+  assert.match(arecibo.reply,/3 de 7/);
+  assert.match(arecibo.reply,/Econo, Hatillo Kash N’ Karry, Pueblo/);
+  assert.ok(arecibo.links.some(link=>link.shoppingGroup==='papas de cocinar' && link.detail.includes('$2.50')));
+  assert.ok(arecibo.links.some(link=>link.shoppingGroup==='huevos' && link.detail.includes('$1.25')));
+  assert.ok(arecibo.links.some(link=>link.shoppingGroup==='salsa de tomate' && link.detail.includes('Confirma que aplique')
+    && link.label.includes('circular general')));
+  assert.ok(!arecibo.links.some(link=>link.shoppingGroup==='un pollo'));
+
+  const caguas = replyToShopping('Caguas',[],options);
+  assert.match(caguas.reply,/2 de 7/);
+  assert.ok(caguas.links.some(link=>link.shoppingGroup==='un sixpack de cervezas' && link.detail.includes('Medalla Light')));
+  assert.ok(!caguas.links.some(link=>link.detail?.includes('Silver Key')));
+  assert.ok(caguas.links.filter(link=>link.shoppingGroup==='un vino cabernet').length>0);
+  assert.ok(caguas.links.filter(link=>link.shoppingGroup==='un vino cabernet')
+    .every(link=>link.detail.startsWith('Cabernet por confirmar') && !link.shoppingItem));
+
+  const expired = replyToShopping('Arecibo',[],{...options,day:'2026-12-03'});
+  assert.match(expired.reply,/0 de 7/);
+  assert.equal(expired.links.length,1);
+  const florida = replyToShopping('Lake Wales',[],options);
+  assert.equal(florida.links[0].href,'/bori-aguzao/florida-central?zona=lake-wales#shoppers');
+  assert.match(florida.reply,/no tengo precios por producto cargados/);
+});
+
+test('filters a category in indexed shopper rows and remembers the selected area',()=>{
+  const opts = {onShoppingPage:true,day:'2026-11-28',shoppingArea:{slug:'caguas',region:'pr'}};
+  const hygiene = replyToShopping('¿Qué hay en especial de higiene personal?',[],opts);
+  assert.match(hygiene.reply,/4 ofertas de Higiene personal/);
+  assert.ok(hygiene.links.some(link=>link.shoppingGroup==='Cuidado bucal' && link.detail.includes('$5.49')));
+  assert.ok(!hygiene.links.some(link=>link.detail?.includes('Arm & Hammer')));
+  const cleaning = replyToShopping('¿Qué hay en especial de detergentes?',[],opts);
+  assert.match(cleaning.reply,/2 ofertas de Detergentes/);
+  assert.ok(cleaning.links.some(link=>link.detail?.includes('158.6 oz')));
+  const single = replyToShopping('¿Dónde hay salsa de tomate en especial?',[],opts);
+  assert.match(single.reply,/1 de 1/);
+  assert.deepEqual(single.shoppingArea,opts.shoppingArea);
+  const frozen = replyToShopping('¿Qué hay en especial de congelados en Hatillo?',[],opts);
+  assert.ok(frozen.links.some(link=>link.detail?.includes('Pechuga de pollo congelada')));
 });

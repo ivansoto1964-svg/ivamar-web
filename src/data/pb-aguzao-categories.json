@@ -1,0 +1,785 @@
+{
+  "version": "1.0",
+  "categories": [
+    {
+      "id": "frutas_vegetales",
+      "label": "Frutas y vegetales",
+      "families": [
+        {
+          "id": "papa_fresca",
+          "label": "Papas frescas",
+          "aliases": [
+            "papas de cocinar",
+            "papas para cocinar",
+            "papas amarillas",
+            "papas rojas",
+            "papas blancas",
+            "patatas"
+          ]
+        },
+        {
+          "id": "viandas",
+          "label": "Viandas y plátanos",
+          "aliases": [
+            "yautia",
+            "malanga",
+            "yuca",
+            "ñame",
+            "batata",
+            "guineos verdes",
+            "platanos verdes"
+          ]
+        },
+        {
+          "id": "lechuga",
+          "label": "Lechuga",
+          "aliases": [
+            "lechuga romana",
+            "lechuga iceberg",
+            "lechuga americana",
+            "lechuga de hoja"
+          ]
+        },
+        {
+          "id": "vegetales_frescos",
+          "label": "Vegetales frescos",
+          "aliases": [
+            "tomate fresco",
+            "tomates",
+            "cebolla",
+            "cebollas",
+            "brocoli",
+            "pimiento",
+            "zanahoria"
+          ]
+        },
+        {
+          "id": "fruta_fresca",
+          "label": "Frutas frescas",
+          "aliases": [
+            "manzana",
+            "peras",
+            "chinas",
+            "naranjas",
+            "guineos",
+            "bananas",
+            "fresas",
+            "aguacate"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carnes_aves_mariscos",
+      "label": "Carnes, aves y mariscos",
+      "families": [
+        {
+          "id": "pollo_entero",
+          "label": "Pollo entero",
+          "aliases": [
+            "pollo entero",
+            "pollo completo",
+            "gallina entera"
+          ]
+        },
+        {
+          "id": "cortes_pollo",
+          "label": "Cortes de pollo",
+          "aliases": [
+            "pechuga de pollo",
+            "muslos de pollo",
+            "caderas de pollo",
+            "alas de pollo",
+            "alitas de pollo",
+            "encuentros de pollo"
+          ]
+        },
+        {
+          "id": "res",
+          "label": "Carne de res",
+          "aliases": [
+            "bistec",
+            "biftec",
+            "carne molida de res",
+            "carne de res para guisar"
+          ]
+        },
+        {
+          "id": "cerdo",
+          "label": "Carne de cerdo",
+          "aliases": [
+            "chuletas de cerdo",
+            "pernil",
+            "carne molida de cerdo",
+            "costillas de cerdo"
+          ]
+        },
+        {
+          "id": "pescado_mariscos_frescos",
+          "label": "Pescado y mariscos frescos",
+          "aliases": [
+            "pescado fresco",
+            "salmon fresco",
+            "mero fresco",
+            "camarones frescos"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charcuteria",
+      "label": "Jamones y embutidos",
+      "families": [
+        {
+          "id": "jamon_sandwich",
+          "label": "Jamón de sándwich",
+          "aliases": [
+            "jamon de sandwich",
+            "jamon para sandwich",
+            "jamon rebanado",
+            "jamon tajado",
+            "deli ham"
+          ]
+        },
+        {
+          "id": "jamon_entero",
+          "label": "Jamón entero o para cocinar",
+          "aliases": [
+            "jamon entero",
+            "jamon para cocinar",
+            "jamon de cocinar",
+            "jamon con hueso"
+          ]
+        },
+        {
+          "id": "tocineta",
+          "label": "Tocineta",
+          "aliases": [
+            "tocineta",
+            "bacon",
+            "panceta curada"
+          ]
+        },
+        {
+          "id": "embutidos",
+          "label": "Embutidos",
+          "aliases": [
+            "salami",
+            "mortadela",
+            "chorizo",
+            "salchichas",
+            "hot dogs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lacteos_huevos",
+      "label": "Lácteos y huevos",
+      "families": [
+        {
+          "id": "huevos",
+          "label": "Huevos",
+          "aliases": [
+            "huevos medianos",
+            "huevos grandes",
+            "huevos jumbo",
+            "docena de huevos",
+            "huevos de gallina"
+          ]
+        },
+        {
+          "id": "leche_animal",
+          "label": "Leche",
+          "aliases": [
+            "leche de vaca",
+            "leche entera",
+            "leche fresca",
+            "leche deslactosada",
+            "leche uht"
+          ]
+        },
+        {
+          "id": "queso",
+          "label": "Queso",
+          "aliases": [
+            "queso blanco",
+            "queso de papa",
+            "queso crema",
+            "queso rebanado"
+          ]
+        },
+        {
+          "id": "yogur",
+          "label": "Yogur",
+          "aliases": [
+            "yogur",
+            "yogurt",
+            "yogur griego"
+          ]
+        },
+        {
+          "id": "mantequilla",
+          "label": "Mantequilla",
+          "aliases": [
+            "mantequilla con sal",
+            "mantequilla sin sal",
+            "butter"
+          ]
+        },
+        {
+          "id": "margarina",
+          "label": "Margarina",
+          "aliases": [
+            "margarina",
+            "margarine"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "panaderia",
+      "label": "Pan y panadería",
+      "families": [
+        {
+          "id": "pan_sandwich",
+          "label": "Pan de sándwich",
+          "aliases": [
+            "pan de sandwich",
+            "pan de molde",
+            "pan rebanado",
+            "pan integral",
+            "sandwich bread"
+          ]
+        },
+        {
+          "id": "pan_fresco",
+          "label": "Pan fresco",
+          "aliases": [
+            "pan sobao",
+            "pan criollo",
+            "pan de agua",
+            "baguette"
+          ]
+        },
+        {
+          "id": "reposteria",
+          "label": "Repostería",
+          "aliases": [
+            "bizcocho",
+            "muffins",
+            "donas",
+            "galletas de panaderia"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "despensa",
+      "label": "Despensa",
+      "families": [
+        {
+          "id": "arroz",
+          "label": "Arroz",
+          "aliases": [
+            "arroz grano mediano",
+            "arroz grano largo",
+            "arroz blanco",
+            "arroz integral",
+            "arroz jazmin"
+          ]
+        },
+        {
+          "id": "salsa_tomate",
+          "label": "Salsa de tomate",
+          "aliases": [
+            "salsa de tomate",
+            "tomato sauce",
+            "salsa de tomate estilo español"
+          ]
+        },
+        {
+          "id": "ketchup",
+          "label": "Kétchup",
+          "aliases": [
+            "ketchup",
+            "catsup",
+            "ketchup de tomate"
+          ]
+        },
+        {
+          "id": "pasta_tomate",
+          "label": "Pasta de tomate",
+          "aliases": [
+            "pasta de tomate",
+            "tomato paste"
+          ]
+        },
+        {
+          "id": "salsa_pasta",
+          "label": "Salsa para pasta",
+          "aliases": [
+            "salsa para pasta",
+            "salsa para espagueti",
+            "marinara"
+          ]
+        },
+        {
+          "id": "granos",
+          "label": "Granos y legumbres",
+          "aliases": [
+            "habichuelas",
+            "gandules",
+            "garbanzos",
+            "lentejas",
+            "frijoles"
+          ]
+        },
+        {
+          "id": "pastas",
+          "label": "Pastas secas",
+          "aliases": [
+            "espagueti",
+            "spaghetti",
+            "macarrones",
+            "penne",
+            "coditos"
+          ]
+        },
+        {
+          "id": "aceite",
+          "label": "Aceites de cocina",
+          "aliases": [
+            "aceite de cocinar",
+            "aceite vegetal",
+            "aceite canola",
+            "aceite de oliva"
+          ]
+        },
+        {
+          "id": "desayuno",
+          "label": "Cereales y avena",
+          "aliases": [
+            "avena",
+            "cereal",
+            "corn flakes"
+          ]
+        },
+        {
+          "id": "cafe",
+          "label": "Café",
+          "aliases": [
+            "cafe molido",
+            "cafe instantaneo",
+            "cafe en grano"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "congelados",
+      "label": "Congelados",
+      "families": [
+        {
+          "id": "papas_congeladas",
+          "label": "Papas congeladas",
+          "aliases": [
+            "papas congeladas",
+            "french fries",
+            "papas fritas congeladas",
+            "papas para freir congeladas"
+          ]
+        },
+        {
+          "id": "vegetales_congelados",
+          "label": "Vegetales congelados",
+          "aliases": [
+            "vegetales congelados",
+            "brocoli congelado",
+            "maiz congelado"
+          ]
+        },
+        {
+          "id": "carnes_mariscos_congelados",
+          "label": "Carnes y mariscos congelados",
+          "aliases": [
+            "pollo congelado",
+            "pechuga congelada",
+            "camarones congelados",
+            "pescado congelado"
+          ]
+        },
+        {
+          "id": "comidas_congeladas",
+          "label": "Comidas congeladas",
+          "aliases": [
+            "pizza congelada",
+            "lasaña congelada",
+            "comida congelada"
+          ]
+        },
+        {
+          "id": "helados",
+          "label": "Helados y mantecados",
+          "aliases": [
+            "helado",
+            "mantecado",
+            "ice cream"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bebidas",
+      "label": "Bebidas sin alcohol",
+      "families": [
+        {
+          "id": "agua",
+          "label": "Agua",
+          "aliases": [
+            "agua embotellada",
+            "agua mineral",
+            "agua con gas"
+          ]
+        },
+        {
+          "id": "refrescos",
+          "label": "Refrescos",
+          "aliases": [
+            "refresco",
+            "soda",
+            "refrescos carbonatados"
+          ]
+        },
+        {
+          "id": "jugos",
+          "label": "Jugos y néctares",
+          "aliases": [
+            "jugo",
+            "nectar",
+            "zumo"
+          ]
+        },
+        {
+          "id": "bebidas_vegetales",
+          "label": "Bebidas vegetales",
+          "aliases": [
+            "leche de avena",
+            "leche de almendra",
+            "leche de soya",
+            "bebida de avena"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "higiene_personal",
+      "label": "Higiene personal",
+      "families": [
+        {
+          "id": "jabon_corporal",
+          "label": "Jabón corporal",
+          "aliases": [
+            "jabon de baño",
+            "jabon corporal",
+            "body wash",
+            "gel de baño"
+          ]
+        },
+        {
+          "id": "cuidado_cabello",
+          "label": "Cuidado del cabello",
+          "aliases": [
+            "shampoo",
+            "champu",
+            "acondicionador"
+          ]
+        },
+        {
+          "id": "cuidado_bucal",
+          "label": "Cuidado bucal",
+          "aliases": [
+            "pasta de dientes",
+            "pasta dental",
+            "cepillo dental",
+            "enjuague bucal"
+          ]
+        },
+        {
+          "id": "desodorante",
+          "label": "Desodorante",
+          "aliases": [
+            "desodorante",
+            "antitranspirante"
+          ]
+        },
+        {
+          "id": "higiene_menstrual",
+          "label": "Higiene menstrual",
+          "aliases": [
+            "toallas sanitarias",
+            "tampones",
+            "protectores diarios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "limpieza_lavanderia",
+      "label": "Limpieza y lavandería",
+      "families": [
+        {
+          "id": "detergente_ropa",
+          "label": "Detergente de ropa",
+          "aliases": [
+            "detergente de lavanderia",
+            "detergente de ropa",
+            "jabon de lavar ropa",
+            "detergente para lavadora",
+            "laundry detergent"
+          ]
+        },
+        {
+          "id": "suavizante",
+          "label": "Suavizante de ropa",
+          "aliases": [
+            "suavizador",
+            "suavizante",
+            "fabric softener"
+          ]
+        },
+        {
+          "id": "detergente_platos",
+          "label": "Detergente de platos",
+          "aliases": [
+            "jabon de fregar",
+            "liquido de fregar",
+            "detergente de platos",
+            "dish soap"
+          ]
+        },
+        {
+          "id": "lavavajillas_maquina",
+          "label": "Detergente para máquina lavavajillas",
+          "aliases": [
+            "detergente para lavavajillas automatico",
+            "dishwasher detergent"
+          ]
+        },
+        {
+          "id": "desinfectante",
+          "label": "Desinfectantes y cloro",
+          "aliases": [
+            "clorox",
+            "blanqueador",
+            "desinfectante de superficie"
+          ]
+        },
+        {
+          "id": "limpiadores",
+          "label": "Limpiadores de superficies",
+          "aliases": [
+            "limpiador multiusos",
+            "limpiador de piso",
+            "limpiador de baño"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "papel_hogar",
+      "label": "Papel y desechables",
+      "families": [
+        {
+          "id": "papel_bano",
+          "label": "Papel de baño",
+          "aliases": [
+            "papel sanitario",
+            "papel higienico",
+            "papel de baño",
+            "toilet paper"
+          ]
+        },
+        {
+          "id": "papel_cocina",
+          "label": "Papel toalla",
+          "aliases": [
+            "papel toalla",
+            "toallas de papel",
+            "paper towels"
+          ]
+        },
+        {
+          "id": "desechables",
+          "label": "Desechables para el hogar",
+          "aliases": [
+            "servilletas",
+            "bolsas de basura",
+            "papel de aluminio"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bebes_mascotas",
+      "label": "Bebés y mascotas",
+      "families": [
+        {
+          "id": "panales",
+          "label": "Pañales y toallitas de bebé",
+          "aliases": [
+            "pañal",
+            "pañales",
+            "toallitas de bebe",
+            "baby wipes"
+          ]
+        },
+        {
+          "id": "comida_bebe",
+          "label": "Comida de bebé",
+          "aliases": [
+            "comida de bebe",
+            "pure de bebe",
+            "formula infantil"
+          ]
+        },
+        {
+          "id": "mascotas",
+          "label": "Alimentos y cuidado de mascotas",
+          "aliases": [
+            "comida de perro",
+            "comida de gato",
+            "arena de gato"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alcohol",
+      "label": "Cervezas, vinos y licores",
+      "families": [
+        {
+          "id": "cerveza",
+          "label": "Cerveza",
+          "aliases": [
+            "cervezas",
+            "sixpack de cerveza",
+            "sixpack de cervezas",
+            "six pack de cerveza",
+            "paquete de cerveza"
+          ]
+        },
+        {
+          "id": "vino",
+          "label": "Vino",
+          "aliases": [
+            "vino tinto",
+            "vino blanco",
+            "vino rosado",
+            "vino espumoso"
+          ]
+        },
+        {
+          "id": "cabernet",
+          "label": "Cabernet Sauvignon",
+          "aliases": [
+            "cabernet",
+            "vino cabernet",
+            "cabernet sauvignon"
+          ]
+        },
+        {
+          "id": "destilados",
+          "label": "Licores y destilados",
+          "aliases": [
+            "ron",
+            "whisky",
+            "whiskey",
+            "vodka",
+            "ginebra",
+            "tequila",
+            "brandy"
+          ]
+        }
+      ]
+    }
+  ],
+  "category_aliases": {
+    "higiene": "higiene_personal",
+    "aseo personal": "higiene_personal",
+    "cuidado personal": "higiene_personal",
+    "limpieza": "limpieza_lavanderia",
+    "lavanderia": "limpieza_lavanderia",
+    "lacteos": "lacteos_huevos",
+    "frutas y verduras": "frutas_vegetales",
+    "charcuteria": "charcuteria",
+    "bebidas alcoholicas": "alcohol"
+  },
+  "ambiguous_terms": [
+    {
+      "term": "pollo",
+      "candidate_families": [
+        "pollo_entero",
+        "cortes_pollo",
+        "carnes_mariscos_congelados"
+      ],
+      "question": "¿Buscas pollo entero o algún corte?"
+    },
+    {
+      "term": "un pollo",
+      "candidate_families": [
+        "pollo_entero"
+      ],
+      "requires_verification": "El arte debe decir entero o mostrarlo inequívocamente. Los cortes pueden aparecer como alternativas."
+    },
+    {
+      "term": "pan",
+      "candidate_families": [
+        "pan_sandwich",
+        "pan_fresco"
+      ],
+      "question": "¿Pan de sándwich, sobao, de agua u otro?"
+    },
+    {
+      "term": "papa",
+      "candidate_families": [
+        "papa_fresca",
+        "papas_congeladas"
+      ],
+      "question": "¿Papas frescas o congeladas?"
+    },
+    {
+      "term": "detergente",
+      "candidate_families": [
+        "detergente_ropa",
+        "detergente_platos",
+        "lavavajillas_maquina"
+      ],
+      "question": "¿Detergente de ropa o de platos?"
+    },
+    {
+      "term": "jabon",
+      "candidate_families": [
+        "jabon_corporal",
+        "detergente_ropa",
+        "detergente_platos"
+      ],
+      "question": "¿Jabón de baño, de ropa o de fregar?"
+    },
+    {
+      "term": "jamon",
+      "candidate_families": [
+        "jamon_sandwich",
+        "jamon_entero"
+      ],
+      "question": "¿Jamón rebanado para sándwich u otro tipo?"
+    },
+    {
+      "term": "licores",
+      "candidate_families": [
+        "destilados"
+      ],
+      "question": "¿Buscas destilados o quieres ver también cervezas y vinos?"
+    }
+  ]
+}
