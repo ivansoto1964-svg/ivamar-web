@@ -1,6 +1,7 @@
 const towns = new Map(require('../../data/pb-municipalities'));
 const {stores,localStores} = require('../../data/pb-shoppers');
 const florida = require('../../data/pb-shoppers-fl');
+const {demoOffers, notebook, business} = require('./aguzao-tools');
 
 const escape = value => value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const options = [...towns].sort((a,b)=>a[1].localeCompare(b[1],'es-PR'));
@@ -19,7 +20,7 @@ function shopperLink(store, url, label, regionPrefix) {
   return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)} de ${escape(store.name)} (abre en otra pestaña)" data-pb-event="bori_aguzao_shopper_open" data-pb-method="${regionPrefix}${store.id}">${escape(label)} ↗</a>`;
 }
 
-module.exports = function renderBoriAguzao(requestedArea, region = 'pr') {
+module.exports = function renderBoriAguzao(requestedArea, region = 'pr', {demo = false, offer = ''} = {}) {
   const isFlorida = region === 'fl';
   const path = isFlorida ? floridaPath : root;
   const cities = isFlorida ? florida.cities : towns;
@@ -68,46 +69,32 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr') {
   const instructions = isFlorida
     ? 'Escoge tu condado o ciudad. Si el supermercado te pide un ZIP o una sucursal, confirma que sea la tuya para ver los especiales de tu área.'
     : 'Escoge tu municipio. Consulta la vigencia y las condiciones de cada especial en el shopper del supermercado.';
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bori-Aguza’o | ${isFlorida?'Shoppers de Florida Central y Tampa Bay':'Shoppers de supermercados'} · Planeta Boricua</title><meta name="description" content="${description}"><link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><style>
-  *{box-sizing:border-box}
-  body{margin:0;background:#f7f8f4;color:#172838;font:1rem/1.5 system-ui,sans-serif}
-  .aguzao{max-width:1120px;margin:auto;padding:1.4rem clamp(1rem,4vw,2rem) 5rem}
-  .ahorro-hero{background:#143D36;color:#fff;padding:clamp(1.5rem,6vw,4rem);border-radius:1.15rem;border-bottom:5px solid #eab75b}
-  .ahorro-hero h1{font:700 clamp(2.6rem,8vw,5rem)/1 Georgia,serif;letter-spacing:-.035em;margin:0 0 .65rem;color:#fff}
-  .ahorro-hero p{font-size:clamp(1rem,2vw,1.2rem);margin:0;color:#e6f1e9}
-  .aguzao-regions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
-  .aguzao-regions a{display:inline-flex;align-items:center;min-height:44px;padding:.45rem .85rem;border:1px solid #a4b7ab;border-radius:.55rem;background:#fff;color:#185147;font-weight:750;text-underline-offset:.2em}
-  .aguzao-regions a[aria-current="page"]{background:#143D36;color:#fff;border-color:#143D36;text-decoration:none}
-  .shoppers-section{padding-top:1.7rem}
-  .aguzao h2{font:700 clamp(1.5rem,4vw,2rem)/1.15 Georgia,serif;margin:0 0 .55rem}
-  .shoppers-section>p{margin:0 0 1rem;color:#42534d}
-  .aguzao-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 1.2rem}
-  .aguzao-filters label{width:100%;font-weight:700}
-  .aguzao-filters select,.aguzao-filters button{padding:.45rem .75rem;min-height:44px;border:1px solid #a4b7ab;border-radius:.55rem;font:inherit;font-weight:700}
-  .aguzao-filters select{min-width:0;max-width:100%;background:#fff;color:#153D34;flex:1 1 12rem}
-  .aguzao-filters button{background:#143D36;color:#fff;border-color:#143D36;cursor:pointer}
-  .aguzao-count{font-size:.9rem}
-  .aguzao-local{margin-top:1.7rem}
-  .aguzao-empty{padding:1rem;background:white;border:1px solid #d0dbd3;border-radius:.8rem}
-  .shoppers-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem}
-  .shopper{background:#fff;border:1px solid #d0dbd3;border-radius:.85rem;padding:1rem;display:flex;flex-direction:column;align-items:flex-start}
-  .shopper h3{line-height:1.18;margin:0 0 .4rem;color:#172838}
-  .shopper p{font-size:.9rem;color:#42534d;margin:0 0 .65rem}
-  .shopper a,.aguzao-invite a{display:inline-flex;align-items:center;min-height:44px;color:#185147;font-weight:750;text-underline-offset:.2em}
-  .shopper a{margin-top:auto}
-  .shopper a+a{margin-top:0}
-  .shopper a.shopper-secondary{margin-top:0;font-size:.85rem;color:#42534d}
-  .shopper p.shopper-note{margin:.35rem 0 0;font-size:.8rem}
-  .aguzao-invite{margin-top:2rem;padding:1.2rem;border-top:2px solid #b8c9be;background:#edf3ed;border-radius:0 0 .85rem .85rem}
-  .aguzao-invite p{margin:0;color:#42534d}
-  .aguzao a:focus-visible{outline:3px solid #9b4b11;outline-offset:3px}
-  @media(max-width:680px){.shoppers-grid{grid-template-columns:1fr}}
-  </style></head><body><main class="aguzao"><section class="ahorro-hero"><h1>Bori-Aguza’o</h1><p>Encuentra los shoppers de supermercado antes de salir a comprar.</p></section>
-  <nav class="aguzao-regions" aria-label="Región de shoppers"><a href="${root}"${isFlorida?'':' aria-current="page"'}>Puerto Rico</a><a href="${floridaPath}"${isFlorida?' aria-current="page"':''}>Florida Central y Tampa Bay</a></nav>
-  <section class="shoppers-section" aria-labelledby="shopper-title"><h2 id="shopper-title">${escape(title)}</h2><p>${instructions}</p>
-  <form class="aguzao-filters" action="${path}" method="get"><label for="aguzao-area">${filterLabel}</label><select id="aguzao-area" name="${filterName}">${selectOptions}</select><button type="submit">Buscar shoppers</button></form>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
+  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=1">
+  <script src="/js/pb-aguzao-list.js?v=1" defer></script><script src="/js/pb-aguzao.js?v=1" defer></script>
+  </head><body><main class="aguzao">
+  <nav class="ba-nav" aria-label="Bori-Aguza’o">
+    <a class="ba-brand" href="${path}"><span aria-hidden="true">↗</span> Bori-Aguza’o</a>
+    <div><a href="#shoppers">Shoppers</a><a href="#mi-libreta">Mi libreta <span data-list-count hidden></span></a><a href="#comercios">Para comercios</a></div>
+  </nav>
+  <section class="ahorro-hero" aria-labelledby="ba-hero-title">
+    <div class="ba-hero-copy"><p class="ba-kicker">Ofertas locales · Planeta Boricua</p>
+    <h1 id="ba-hero-title">Haz la compra<br>con ventaja.</h1>
+    <p>Encuentra los shoppers de tu zona y prepara tu lista con Nayeli.</p>
+    <div class="ba-hero-actions"><a class="ba-primary" href="#shoppers">Buscar shoppers ↓</a><a class="ba-hero-link" href="${path}?vista=2036#ofertas-demo">Explorar la vista 2036 ↗</a></div></div>
+    <div class="ba-hero-photo" aria-hidden="true"><div class="ba-sticker">Compra<br>local.</div></div>
+  </section>
+  ${demo ? demoOffers({selected:offer,path}) : ''}
+  <section id="shoppers" class="shoppers-section ba-section" aria-labelledby="shopper-title">
+  <div class="ba-section-head"><div><p class="ba-kicker">Directorio oficial</p><h2 id="shopper-title">${escape(title)}</h2><p>${instructions}</p></div></div>
+  <nav class="aguzao-regions" aria-label="Región de shoppers"><a href="${root}#shoppers"${isFlorida?'':' aria-current="page"'}>Puerto Rico</a><a href="${floridaPath}#shoppers"${isFlorida?' aria-current="page"':''}>Florida Central y Tampa Bay</a></nav>
+  <form class="aguzao-filters" action="${path}#shoppers" method="get"><label for="aguzao-area">${filterLabel}</label><select id="aguzao-area" name="${filterName}">${selectOptions}</select><button type="submit" class="ba-primary">Buscar</button></form>
   <p class="aguzao-count">${escape(count)}</p>
-  ${cards?`<div class="shoppers-grid">${cards}</div>`:'<p class="aguzao-empty">Todavía no tenemos un enlace oficial a un shopper para este municipio.</p>'}</section>
-  ${directoryCards?`<section class="aguzao-local"><h2>Comercios locales</h2><p>Consulta sus especiales directamente con el comercio.</p><div class="shoppers-grid">${directoryCards}</div></section>`:''}
-  <section class="aguzao-invite"><h2>¿Tu supermercado publica un shopper?</h2><p>Envíanos el enlace oficial y ${isFlorida?'las ciudades':'los pueblos'} donde tienes tiendas. La inclusión en el directorio es gratis.</p><a href="mailto:masboricuaqueunmofongo@gmail.com?subject=Bori-Aguza%27o%20-%20Incluir%20mi%20supermercado" data-pb-event="bori_aguzao_store_inquiry" data-pb-method="email">Incluye tu supermercado →</a></section></main></body></html>`;
+  ${cards?`<div class="shoppers-grid">${cards}</div>`:'<p class="ba-empty">Todavía no tenemos un enlace oficial a un shopper para este municipio.</p>'}</section>
+  ${directoryCards?`<section class="ba-section"><h2>Comercios locales</h2><p>Consulta sus especiales directamente con el comercio.</p><div class="shoppers-grid">${directoryCards}</div></section>`:''}
+  <aside class="ba-nayeli-card"><img src="/img/nayeli-soto-cruz.webp" alt="" width="104" height="104" loading="lazy"><div><h2>Haz tu lista con Nayeli</h2><p>Escríbele «Anota pollo, arroz y leche» y abre tu libreta desde el chat.</p></div><button type="button" class="ba-primary" data-open-nayeli hidden>Hablar con Nayeli</button></aside>
+  ${notebook}
+  ${business}
+  </main></body></html>`;
 };

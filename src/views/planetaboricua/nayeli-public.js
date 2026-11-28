@@ -1,10 +1,12 @@
 const sectionFor = pathname => {
+  if (/^\/bori-aguzao(?:\/|$)/.test(pathname)) return 'aguzao';
   if (/^\/(?:artesanos|feria-artesanos|para-artesanos)(?:\/|$)/.test(pathname)) return 'artesanos';
   if (/^\/(?:turistiando|pueblos)(?:\/|$)/.test(pathname)) return 'viajes';
   if (/^\/agenda-boricua(?:\/|$)/.test(pathname)) return 'agenda';
   return pathname==='/' ? 'portada' : 'portal';
 };
 const prompts = {
+  aguzao:['Anota pollo, arroz y leche', '¿Dónde veo los shoppers de mi zona?'],
   artesanos:['¿Cómo creo mi perfil gratis?','¿Cómo actualizo mi perfil y descargo el QR?'],
   viajes:['¿Qué puedo hacer en Arecibo?', '¿Dónde paro a comer de Camuy a Isabela?'],
   agenda:['¿Qué hay este fin de semana?', '¿Qué actividades hay hoy en Hatillo?'],
@@ -25,7 +27,7 @@ function withNayeli(html,pathname) {
 <form><label for="pb-nayeli-question">Tu pregunta</label><div><textarea id="pb-nayeli-question" rows="2" maxlength="1200" placeholder="Escribe tu pregunta…" required></textarea><button type="submit">Enviar</button></div><p>Evita compartir datos personales en el chat.</p><span class="pb-nayeli-status" role="status"></span></form>
 </dialog></aside>`;
   return html.replace('</head>','<link rel="stylesheet" href="/css/pb-nayeli.css?v=1"></head>')
-    .replace('</body>',widget+'<script src="/js/pb-nayeli.js?v=1" defer></script></body>');
+    .replace('</body>',widget+(section==='aguzao'?'':'<script src="/js/pb-aguzao-list.js?v=1" defer></script>')+'<script src="/js/pb-nayeli.js?v=2" defer></script></body>');
 }
 
 module.exports = {withNayeli};

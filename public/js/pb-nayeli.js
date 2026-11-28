@@ -18,7 +18,7 @@
 
   function link(container,label,href,affiliate) {
     const url = new URL(href,location.href);
-    if (url.protocol!=='https:' || url.username || url.password) return;
+    if ((url.protocol!=='https:' && url.origin!==location.origin) || url.username || url.password) return;
     const a = document.createElement('a');
     a.textContent = label;
     a.href = url.href;
@@ -98,10 +98,36 @@
       input.focus();
     });
   }
+  function addToShoppingList(message) {
+    const list = window.pbAguzaoList;
+    const request = message.match(/^(?:nayeli[,:]\s*|por favor[,:]?\s*)*(?:anota|añade|agrega|apunta|pon)\s+([^?¿]{1,400})$/i);
+    if (!list || !request) return false;
+    const phrase = request[1].replace(/[, ]+por favor[.!]*$/i,'').replace(/[.!]+$/,'')
+      .replace(/(?:\s+en|\s+a) (?:mi|la) (?:lista|libreta)(?: de (?:la )?compra)?$/i,'');
+    if (/\b(?:mi correo|mi contrase[ñn]a|mi tel[eé]fono|mi direcci[oó]n)\b/i.test(phrase)) return false;
+    const items = phrase.split(/[,;\n]|\s+y\s+/i).map(value=>value.trim()).filter(Boolean);
+    if (!items.length || items.length>20) return false;
+    const count = list.add(items);
+    dispatchEvent(new Event('pb-aguzao-list-updated'));
+    show('user',message);
+    show('assistant',count ? `¡Listo! Añadí ${count} ${count===1?'artículo':'artículos'} a tu libreta.` : 'Esos artículos ya están en tu libreta o alcanzaste el máximo de 100.', {
+      links:[{label:'Ver mi lista',href:widget.dataset.nayeli==='aguzao'?'#mi-libreta':'/bori-aguzao#mi-libreta'}]
+    });
+    const shortcut = messages.lastElementChild.querySelector('a');
+    shortcut?.addEventListener('click',()=>dialog.close());
+    measure('nayeli_shopping_list');
+    return true;
+  }
+
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     const message = input.value.trim();
     if (!message || busy) return;
+    if (addToShoppingList(message)) {
+      input.value = '';
+      status.textContent = '';
+      return;
+    }
     busy = true;
     submit.disabled = true;
     input.value = '';

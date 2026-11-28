@@ -1,0 +1,80 @@
+body:has(.aguzao){margin:0;background:#f6f6ed;color:#193127}
+.aguzao{--ink:#193127;--pine:#14382e;--light:#fcfcf6;--line:#d7decc;--lime:#e4f48d;box-sizing:border-box;max-width:1230px;margin:auto;padding:0 clamp(14px,3.5vw,38px) 4rem;font:1rem/1.5 system-ui,sans-serif;color:var(--ink)}
+.aguzao *, .aguzao *::before, .aguzao *::after{box-sizing:border-box}
+.aguzao [hidden]{display:none!important}
+.aguzao section[id]{scroll-margin-top:100px}
+.aguzao h1,.aguzao h2,.aguzao h3,.aguzao p{margin:0;color:inherit}
+.aguzao h2{font:700 clamp(1.7rem,3.8vw,2.55rem)/1.08 Georgia,serif;letter-spacing:-.03em}
+.aguzao a{color:inherit;text-underline-offset:.2em}
+.aguzao button,.aguzao input,.aguzao select{font:inherit}
+.aguzao button,.aguzao summary{cursor:pointer}
+.aguzao button:disabled{opacity:.58;cursor:default}
+.aguzao :focus-visible{outline:3px solid #b05023;outline-offset:3px}
+.ba-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ba-nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;padding:.65rem 0}
+.ba-nav a{display:inline-flex;gap:.35rem;align-items:center;min-height:44px;font-weight:750;text-decoration:none}
+.ba-nav a:hover{text-decoration:underline}
+.ba-brand{font:700 1.28rem Georgia,serif!important;letter-spacing:-.02em}
+.ba-brand span,.ba-nav [data-list-count]{display:inline-grid;place-items:center;border-radius:1rem;background:var(--lime);width:1.7rem;height:1.7rem}
+.ba-nav>div{display:flex;flex-wrap:wrap;gap:0 clamp(.65rem,3vw,1.6rem);font-size:.88rem}
+.ahorro-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:1.1fr .9fr;min-height:360px;background:var(--pine);color:#fff;border-radius:1.35rem;overflow:hidden}
+.ba-hero-copy{z-index:1;align-self:center;padding:clamp(1.45rem,5vw,4.15rem)}
+.ba-kicker{font-weight:800;font-size:.73rem;letter-spacing:.09em;text-transform:uppercase}
+.ba-hero-copy .ba-kicker{color:var(--lime)}
+.ahorro-hero h1{font:700 clamp(2.8rem,6vw,5.35rem)/.98 Georgia,serif;letter-spacing:-.06em;margin:.5rem 0 .85rem}
+.ba-hero-copy>p:not(.ba-kicker){max-width:32ch;color:#e6eee1}
+.ba-hero-actions{display:flex;gap:.55rem 1.1rem;align-items:center;flex-wrap:wrap;margin-top:1.3rem}
+.ba-primary,.ba-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.48rem .9rem;border-radius:.65rem;font-weight:780!important;text-decoration:none;line-height:1.25;border:1px solid transparent;text-align:center}
+.ba-primary{background:var(--pine);color:#fff!important}
+.ba-secondary{background:#fff;color:var(--pine)!important;border-color:#9eae9d}
+.ba-primary:hover,.ba-secondary:hover{filter:brightness(.94)}
+.ba-hero-actions .ba-primary{background:var(--lime);color:var(--ink)!important}
+.ba-hero-link{display:inline-flex;align-items:center;min-height:44px;color:#fff!important;font-size:.88rem}
+.ba-hero-photo{position:relative;min-width:0;background:#b99160 url('/images/editorial/compras-navidenas-puerto-rico-oferta-daco.webp') right 49% / auto max(205%, 790px) no-repeat}
+.ba-hero-photo:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#14382e 0%,transparent 30%)}
+.ba-sticker{position:absolute;right:1.05rem;bottom:1.15rem;padding:.75rem .95rem;background:var(--lime);color:var(--pine);font:italic 700 1.35rem/1 Georgia,serif;border-radius:.35rem;transform:rotate(-6deg)}
+.ba-section{margin-top:2.35rem}
+.ba-section-head{display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;align-items:end;margin-bottom:.8rem}
+.ba-section-head>div{flex:1 1 340px}
+.ba-section-head h2+ p,.ba-business h2+ p{margin-top:.5rem;color:#43594f}
+.ba-section-head .ba-kicker,.ba-business .ba-kicker{margin-bottom:.33rem;color:#536d40}
+.aguzao-regions{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}
+.aguzao-regions a{display:inline-flex;align-items:center;min-height:44px;padding:.35rem .85rem;border:1px solid #aebda9;border-radius:2rem;background:#fff;font-weight:730;text-decoration:none}
+.aguzao-regions a[aria-current="page"]{background:#e4ebd7;border-color:#a6b894}
+.aguzao-filters{display:flex;flex-wrap:wrap;gap:.45rem;max-width:620px;margin-bottom:.7rem}
+.aguzao-filters label{width:100%;font-weight:720}
+.aguzao select,.aguzao input{width:100%;min-width:0;min-height:44px;border:1px solid #aebda9;border-radius:.65rem;padding:.5rem .7rem;background:#fff;color:var(--ink)}
+.aguzao-filters select,.ba-list-form input{flex:1 1 165px;width:auto}
+.aguzao-count,.ba-results{font-size:.88rem;color:#43594f!important}
+.shoppers-grid,.ba-offers-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin-top:.85rem}
+.shopper,.ba-offer{background:var(--light);border:1px solid var(--line);border-radius:1rem;padding:1rem 1.1rem;display:flex;flex-direction:column;align-items:flex-start}
+.shopper h3,.ba-offer h3{font-size:1.13rem;line-height:1.24}
+.shopper p,.ba-offer p{font-size:.88rem;color:#43594f}
+.shopper a,.ba-offer a{display:inline-flex;align-items:center;min-height:44px;font-weight:740}
+.shopper a.shopper-secondary{font-size:.84rem;font-weight:540;min-height:44px}
+.ba-nayeli-card{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;background:#e8eed8;border:1px solid var(--line);padding:1rem 1.25rem;border-radius:1rem;margin-top:2.4rem}
+.ba-nayeli-card img{object-fit:cover;object-position:center 24%;border-radius:50%;height:72px;width:72px}
+.ba-nayeli-card div{flex:1 1 205px}
+.ba-nayeli-card h2{font-size:1.7rem}
+.ba-list-form{display:flex;gap:.5rem;flex-wrap:wrap;max-width:650px}
+.ba-empty{padding:1rem;border:1px dashed #aebda9;border-radius:.65rem;margin-top:.85rem!important;color:#43594f!important}
+.ba-list{padding:0;list-style:none;margin:.65rem 0;max-width:740px}
+.ba-list li{display:grid;grid-template-columns:1.5rem minmax(0,1fr) 2.75rem;align-items:center;gap:.7rem;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.ba-list input[type=checkbox]{min-height:0;width:1.3rem;height:1.3rem;accent-color:var(--pine)}
+.ba-list input[type=text]{border-color:transparent;background:transparent;padding-left:.1rem}
+.ba-list input[type=text]:focus{background:white}
+.ba-list input[type=checkbox]:checked~div input[type=text]{text-decoration:line-through;color:#58685d}
+.ba-list small{display:block;padding-left:.1rem;color:#43594f}
+.ba-list button{color:var(--pine);background:transparent;border:0;font-size:1.3rem;min-height:44px}
+.ba-demo-filter{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.6rem}
+.ba-demo-filter label,.ba-business label{font-size:.88rem;font-weight:750}
+.ba-offer{gap:.4rem}
+.ba-offer .ba-price{font:700 1.65rem/1.2 Georgia,serif;color:var(--pine)}
+.ba-price small{font:500 .82rem system-ui}
+.ba-offer-actions{display:flex;flex-wrap:wrap;align-items:center;gap:0 .66rem;margin-top:auto;padding-top:.45rem;font-size:.82rem}
+.ba-business{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:1.1rem;margin-top:2.45rem;padding:clamp(1rem,3vw,1.6rem);border:1px solid var(--line);background:#eef0e1;border-radius:1rem}
+.ba-business p+p{margin-top:.55rem}
+.ba-business summary{font-weight:750;min-height:44px;padding:.5rem;background:#fff;border-radius:.65rem}
+.ba-business form{display:grid;gap:.65rem;margin-top:.65rem}
+@media(max-width:850px){.shoppers-grid,.ba-offers-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ba-nav{gap:0}.ba-nav>div{width:100%}.ahorro-hero{grid-template-columns:1fr}.ba-hero-copy{padding-bottom:1.1rem}.ba-hero-photo{height:138px;background-size:auto 430%;background-position:right 51%}.ba-hero-photo:before{background:linear-gradient(#14382e,transparent 32%)}.ba-sticker{bottom:.7rem}.shoppers-grid,.ba-offers-grid,.ba-business{grid-template-columns:1fr}.ba-demo-filter{grid-template-columns:1fr 1fr}.ba-demo-filter label:first-child{grid-column:1/-1}}

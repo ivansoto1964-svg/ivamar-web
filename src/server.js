@@ -2906,14 +2906,17 @@ app.get("/api/blog-feed", async (req, res) => {
 // ==========================================
 // SEO — SITEMAP & ROBOTS
 // ==========================================
-app.get('/bori-aguzao', (req,res) => {
+const renderBoriAguzao = require('./views/planetaboricua/bori-aguzao');
+const aguzaoTools = require('./services/pb-aguzao-tools');
+function sendBoriAguzao(req,res,region) {
   res.locals.skipAdSense = true;
-  res.send(require('./views/planetaboricua/bori-aguzao')(req.query.pueblo));
-});
-app.get('/bori-aguzao/florida-central', (req,res) => {
-  res.locals.skipAdSense = true;
-  res.send(require('./views/planetaboricua/bori-aguzao')(req.query.zona, 'fl'));
-});
+  const area = region==='fl' ? req.query.zona : req.query.pueblo;
+  res.send(renderBoriAguzao(area, region, {demo:req.query.vista==='2036',offer:req.query.oferta}));
+}
+app.get('/bori-aguzao', (req,res)=>sendBoriAguzao(req,res,'pr'));
+app.get('/bori-aguzao/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));
+app.post('/bori-aguzao/libreta.pdf', pbArtisanMetricsLimiter, aguzaoTools.downloadList);
+app.get('/bori-aguzao/demo-qr/:id.png', aguzaoTools.downloadDemoQr);
 app.get("/quienes-somos", (req, res) => res.send(quienesSomos));
 app.get("/anunciate-en-pb", (_req, res) => res.send(publicidadPB));
 
