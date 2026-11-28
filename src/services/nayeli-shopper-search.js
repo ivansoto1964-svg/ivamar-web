@@ -96,7 +96,7 @@ function published(town,day) {
     {id:'kash-camuy',label:'Hatillo Kash N’ Karry · Camuy',market:'kash'},
     {id:'kash-quebradillas',label:'Hatillo Kash N’ Karry · Quebradillas',market:'kash'},
   ];
-  for (const branch of locations.filter(branch=>branch.id.endsWith('-'+town))) {
+  for (const branch of locations.filter(branch=>!town || branch.id.endsWith('-'+town))) {
     const edition = markets[branch.market];
     if (!active(edition,day)) continue;
     seen.add(branch.market==='kash' ? 'Hatillo Kash N’ Karry' : 'Econo');
@@ -106,7 +106,7 @@ function published(town,day) {
       if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],label:branch.label,...edition});
     }
   }
-  for (const edition of editions.filter(edition=>edition.retailer.towns.includes(town) && active(edition,day))) {
+  for (const edition of editions.filter(edition=>(!town || edition.retailer.towns.includes(town)) && active(edition,day))) {
     seen.add(edition.retailer.name);
     for (const [name,unit,price,terms,page,family] of edition.rows) {
       rows.push({name,unit,price,terms,family,aliases:[],end:edition.end,source:edition.source,page,
@@ -143,11 +143,13 @@ function indexedOffer(row,uncertain) {
 
 function searchPublishedShoppers({items,category,town,day=dayFormat.format(new Date())}) {
   const {rows,seen} = published(town,day);
-  const pending = stores.filter(store=>store.towns.includes(town) && !seen.includes(store.name));
+  const pending = stores.filter(store=>(!town || store.towns.includes(town)) && !seen.includes(store.name));
   const coverage = seen.length
     ? 'Circulares con precios cargados: '+seen.join(', ')+'.'
-    : 'Todavía no tengo precios vigentes cargados para este municipio.';
-  const partial = pending.length && seen.length ? ' Los demás shoppers del municipio siguen disponibles en el directorio.' : '';
+    : 'Todavía no tengo precios vigentes cargados para '+(town?'este municipio':'Puerto Rico')+'.';
+  const partial = pending.length && seen.length ? (town
+    ? ' Los demás shoppers del municipio siguen disponibles en el directorio.'
+    : ' Puedes elegir tu municipio para ver los shoppers de tu zona.') : '';
   if (category) {
     const categoryRows = rows.filter(row=>category.familyIds?.includes(row.family) || category.id && families.get(row.family)?.category===category.id ||
       category.id==='congelados' && /\bcongelad[oa]s?\b/.test(normalize(row.name)));

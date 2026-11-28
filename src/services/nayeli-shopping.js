@@ -4,6 +4,9 @@ const {normalize} = require('./nayeli-context');
 const {publishedItemPrices} = require('./pb-aguzao-compare');
 const {categoryFor,searchPublishedShoppers} = require('./nayeli-shopper-search');
 
+const puertoRico = {slug:'todo-pr',label:'Puerto Rico',region:'pr'};
+const mentionsPuertoRico = text=>/\b(?:puerto rico|pr)\b/.test(text);
+
 const regions = [
   ...municipalities.map(([slug,label])=>({slug,label,region:'pr'})),
   ...[...florida.cities,...florida.counties.map(([slug,label])=>[slug,label])]
@@ -11,7 +14,7 @@ const regions = [
 ].sort((a,b)=>b.label.length-a.label.length);
 
 function findArea(text) {
-  const preferPR = /\b(?:puerto rico|pr)\b/.test(text);
+  const preferPR = mentionsPuertoRico(text);
   const preferFL = /\b(?:florida|fl)\b/.test(text) && !preferPR;
   return regions.find(({slug,label,region})=>{
     if ((preferPR && region!=='pr') || (preferFL && region!=='fl')) return false;
@@ -23,10 +26,11 @@ function findArea(text) {
 
 function isOfferQuestion(text) {
   return /\b(?:shoppers?|circulares?|cupones?|en especial|de oferta)\b/.test(text)
-    || /\b(?:ofertas?|especiales)\s+(?:de|en|para|cerca)\b/.test(text);
+    || /\b(?:ofertas?|especiales)\s+(?:de|en|para|cerca|hay|tienen|consigo)\b/.test(text);
 }
 
 function shopperDirectory(location) {
+  if (location===puertoRico) return {label:'Ver shoppers por municipio',href:'/bori-aguzao#shoppers'};
   const isFlorida = location.region==='fl';
   return {label:'Ver shoppers de '+location.label,href:isFlorida
     ? '/bori-aguzao/florida-central?zona='+location.slug+'#shoppers'
@@ -34,6 +38,7 @@ function shopperDirectory(location) {
 }
 
 function savedArea(area) {
+  if (area?.slug===puertoRico.slug && area.region==='pr') return puertoRico;
   return regions.find(region=>region.slug===area?.slug && region.region===area?.region);
 }
 
@@ -44,7 +49,8 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
     .filter(turn=>turn.role==='user').map(turn=>findArea(normalize(turn.content))).find(Boolean);
   const lastQuestion = [...history].reverse().find(turn=>turn.role==='user');
   const asksAboutOffers = isOfferQuestion(text);
-  const isPlaceReply = location && !/\b(?:que|como|cual|quiero|puedo|busco|necesito|dime|desde|hasta|voy)\b/.test(text)
+  const isRegionReply = /^(?:(?:estoy |vivo )?en |soy de )?(?:puerto rico|pr)(?: completo| entero)?$/.test(text);
+  const isPlaceReply = (location || isRegionReply) && !/\b(?:que|como|cual|quiero|puedo|busco|necesito|dime|desde|hasta|voy)\b/.test(text)
     && /^(?:(?:yo )?(?:estoy|vivo|ando) en |(?:en|soy de) )?[^?!.]{1,75}[.!]?$/.test(message.trim());
   const previousQuestion = normalize(lastQuestion?.content);
   const continuesOffer = isPlaceReply && (isOfferQuestion(previousQuestion) || (onShoppingPage && categoryFor(previousQuestion)));
@@ -59,8 +65,8 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
     ? shoppingItems.filter(item=>typeof item==='string' && item.trim() && item.length<=100) : [];
   const items = savedItems.length ? savedItems : requestedItem && !category ? [requestedItem] : [];
   if ((onShoppingPage && items.length) || category) {
-    const area = location || previousLocation;
-    if (!area) return {reply:'¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales?',needsShoppingArea:true};
+    const area = location || (mentionsPuertoRico(text) ? puertoRico : previousLocation);
+    if (!area) return {reply:'¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales? También puedes decir «Puerto Rico» para ver las ofertas cargadas en toda la isla.',needsShoppingArea:true};
     const directory = shopperDirectory(area);
     const locationData = {slug:area.slug,region:area.region};
     if (area.region==='fl') return {
@@ -68,7 +74,7 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
         +'Por ahora no tengo precios por producto cargados para '+area.label+'. Aquí puedes abrir los shoppers de tu zona.',
       links:[directory],shoppingArea:locationData,
     };
-    const result = searchPublishedShoppers({items,category:items.length ? null : category,town:area.slug,day});
+    const result = searchPublishedShoppers({items,category:items.length ? null : category,town:area===puertoRico ? undefined : area.slug,day});
     return {...result,links:[...result.links,directory],shoppingArea:locationData};
   }
   if (/\b(?:compara(?:r|me)?|ahorro|conviene|ruta)\b/.test(text)

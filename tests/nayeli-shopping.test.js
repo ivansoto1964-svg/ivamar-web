@@ -152,3 +152,24 @@ test('filters a category in indexed shopper rows and remembers the selected area
   const frozen = replyToShopping('¿Qué hay en especial de congelados en Hatillo?',[],opts);
   assert.ok(frozen.links.some(link=>link.detail?.includes('Pechuga de pollo congelada')));
 });
+
+test('understands the wording about detergent specials and a Puerto Rico-wide reply',()=>{
+  const question = 'que especiales hay en detergentes';
+  for (const onShoppingPage of [true,false]) {
+    const options = {onShoppingPage,day:'2026-11-28'};
+    const first = replyToShopping(question,[],options);
+    assert.equal(first.needsShoppingArea,true);
+    assert.match(first.reply,/También puedes decir «Puerto Rico»/);
+    const history = [{role:'user',content:question},{role:'assistant',content:first.reply}];
+    const followup = replyToShopping('en puerto rico',history,options);
+    assert.match(followup.reply,/Encontré 2 ofertas de Detergentes/);
+    assert.ok(followup.links.some(link=>link.detail?.includes('$9.99')));
+    assert.ok(followup.links.some(link=>link.detail?.includes('$12.99')));
+    assert.equal(followup.links.at(-1).href,'/bori-aguzao#shoppers');
+    assert.deepEqual(followup.shoppingArea,{slug:'todo-pr',region:'pr'});
+    assert.equal(replyToShopping('que especiales hay en detergentes en Puerto Rico',[],options).reply,followup.reply);
+    const expired = replyToShopping('en puerto rico',history,{...options,day:'2026-12-03'});
+    assert.match(expired.reply,/No encontré ofertas verificadas/);
+    assert.equal(expired.links.length,1);
+  }
+});
