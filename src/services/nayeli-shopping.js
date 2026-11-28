@@ -93,7 +93,7 @@ function offerSubject(text,area) {
     .replace(/^shoppers? (?:de |del |para )/,'')
     .replace(/^cuales son los chavos que me ahorro en /,'')
     .replace(/^(?:que |cuales? )?(?:ofertas?|especiales|descuentos?)(?: hay)? (?:del? |en |para )?/,'')
-    .replace(/^(?:donde (?:hay |consigo |encuentro |venden |esta )?|quien tiene |cuanto cuest[an]+ |a como (?:estan? )?|que precio (?:tiene|tienen) |que hay |hay |tienen |busco |necesito comprar |esta(?:n)? (?:en especial|en oferta|de oferta) )/,'')
+    .replace(/^(?:donde (?:hay |consigo |encuentro |venden |esta )?|quien tiene |cuanto cuest[an]+ |a como (?:estan? )?|que precio (?:tiene|tienen) |que hay |hay |tienen? |busco |necesito comprar |esta(?:n)? (?:en especial|en oferta|de oferta) )/,'')
     .replace(/^(?:en especial|en oferta|de oferta) (?:del? |en )?/,'')
     .replace(/^que /,'')
     .replace(/ (?:la |lo |los |las )?(?:(?:hay|tiene|tienen|estan|esta) )?(?:en especial|en oferta|de oferta|con descuento|rebajad[oa]s?|(?:mas )?(?:barat[oa]s?|economic[oa]s?))$/,'')
@@ -169,7 +169,8 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
       reply:'Aquí tienes el shopper de '+store.name+'. Revisa las fechas y las sucursales en el circular.',
       links:[circular],
     };
-    const queryItems = items.length ? items : request.type==='product' ? [request.subject] : [];
+    const asksForNotebook = /^(?:mi|la) (?:lista|libreta)(?: de (?:la )?compra)?$/.test(request.subject);
+    const queryItems = asksForNotebook ? items : request.type==='product' ? [request.subject] : [];
     const {reply,links} = searchPublishedShoppers({items:queryItems,category:queryItems.length ? null : request.category,
       town:scopedArea?.slug,retailer:store,day});
     return {reply,links:links.length ? links : [circular],...(scopedArea && {shoppingArea:{slug:scopedArea.slug,region:'pr'}})};

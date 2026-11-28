@@ -44,6 +44,39 @@ const editions = [
       ['Pan Club Holsum','paquete de 24 oz',329,'Variedades anunciadas',null,'pan_sandwich'],
     ],
   },
+  {
+    id:'hatillo-kash-n-karry-2026-11-27',
+    store:'hatillo-kash-n-karry',
+    start:'2026-11-27',
+    end:'2026-12-02',
+    source:'https://pr-shoppers.com/shopper/Hatillo-Kash-N-Karry?id=7048',
+    rows:[
+      ['Salsa de tomate Criada','lata de 8 oz',38,'Variedades anunciadas',null,'salsa_tomate'],
+      ['Salchichas de pollo Carmela','lata de 5 oz',78,'',null,'embutidos'],
+    ],
+  },
+  {
+    id:'mr-special-2026-11-19',
+    store:'mr-special',
+    start:'2026-11-19',
+    end:'2026-12-02',
+    source:'https://cdn.shoppersdepuertorico.com/shopper-mr-special-2026-11-19.pdf',
+    rows:[
+      ['Mantequilla en barra Brookfield','paquete de 16 oz',499,'Original o sin sal',null,'mantequilla'],
+      ['Tocineta ahumada Gwaltney','paquete de 12 oz',399,'Hardwood Smoked',null,'tocineta'],
+      ['Queso crema Brookfield','barra de 8 oz',125,'Original o reducido en grasa. Anunciado también a 4 por $5.00',1,'queso'],
+      ['Queso media luna Brookfield','paquete de 6 oz',166,'Variedades anunciadas. Anunciado también a 3 por $4.98',null,'queso'],
+      ['Queso media luna Brookfield','paquete de 8 oz',200,'Variedades anunciadas. Anunciado también a 2 por $4.00',null,'queso'],
+      ['Papas congeladas para freír Mity Fresh','paquete de 14 oz',125,'Anunciadas también a 4 por $5.00',null,'papas_congeladas'],
+      ['Vegetales congelados Mity Fresh','paquete de 16 oz',250,'Variedades anunciadas. Anunciados también a 2 por $5.00',null,'vegetales_congelados'],
+      ['Mazorcas de maíz congeladas Mity Fresh','paquete de 4 u 8',429,'',null,'vegetales_congelados'],
+      ['Detergente de ropa Ace Simply','envase de 129 oz',1000,'Variedades anunciadas. Anunciado también a 2 por $20.00',null,'detergente_ropa'],
+      ['Detergente de ropa Arm & Hammer','envase de 96.2 oz o 106 oz',949,'Variedades anunciadas',null,'detergente_ropa'],
+      ['Detergente de ropa Gain Flings','paquete de 31 cápsulas',799,'Variedades anunciadas',null,'detergente_ropa'],
+      ['Detergente de ropa Ariel o Ace','envase de 73 a 84 oz',1000,'Variedades anunciadas. Anunciado también a 2 por $20.00',null,'detergente_ropa'],
+      ['Líquido para fregar Palmolive','envase de 20 oz',229,'Variedades anunciadas',null,'detergente_platos'],
+    ],
+  },
 ].map(edition=>({...edition,retailer:stores.find(store=>store.id===edition.store)}));
 
 module.exports = editions;

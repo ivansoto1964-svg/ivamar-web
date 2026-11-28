@@ -172,7 +172,7 @@ function searchPublishedShoppers({items,category,town,retailer,day=dayFormat.for
   const {rows,seen} = published(town,day,retailer);
   const pending = stores.filter(store=>(!town || store.towns.includes(town)) && !seen.includes(store.name));
   const coverage = seen.length
-    ? 'Circulares con precios cargados: '+seen.join(', ')+'.'
+    ? 'Circulares con precios cargados: '+seen.join(', ')+'. La búsqueda cubre los renglones verificados de esos circulares.'
     : 'Todavía no tengo precios vigentes cargados para '+(retailer?.name || (town?'este municipio':'Puerto Rico'))+'.';
   const partial = !retailer && pending.length && seen.length ? (town
     ? ' Los demás shoppers del municipio siguen disponibles en el directorio.'

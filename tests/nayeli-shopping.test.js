@@ -162,7 +162,7 @@ test('understands the wording about detergent specials and a Puerto Rico-wide re
     assert.match(first.reply,/También puedes decir «Puerto Rico»/);
     const history = [{role:'user',content:question},{role:'assistant',content:first.reply}];
     const followup = replyToShopping('en puerto rico',history,options);
-    assert.match(followup.reply,/Encontré 2 ofertas de Detergentes/);
+    assert.match(followup.reply,/Encontré 7 ofertas de Detergentes/);
     assert.ok(followup.links.some(link=>link.detail?.includes('$9.99')));
     assert.ok(followup.links.some(link=>link.detail?.includes('$12.99')));
     assert.equal(followup.links.at(-1).href,'/bori-aguzao#shoppers');
@@ -227,4 +227,30 @@ test('scopes category searches to a named retailer instead of treating its name 
   const expired = replyToShopping(query,[],{...opts,day:'2026-12-03'});
   assert.ok(!expired.links.some(link=>link.detail));
   assert.match(expired.reply,/no tengo precios vigentes cargados para Hatillo Kash/);
+});
+
+test('uses the weekly shopper prices only during the advertised dates and in covered towns',()=>{
+  const options = {onShoppingPage:true,day:'2026-12-02',shoppingArea:{slug:'mayaguez',region:'pr'},
+    shoppingItems:['mantequilla','tocineta','lechuga']};
+  const query = 'Busca especiales para mi lista';
+  const results = replyToShopping(query,[],options);
+  assert.match(results.reply,/2 de 3 artículos/);
+  assert.match(results.reply,/No encontré este artículo en especial: lechuga/);
+  const butter = results.links.find(link=>link.shoppingGroup==='mantequilla');
+  assert.match(butter.detail,/Brookfield · \$4\.99 por paquete de 16 oz · hasta 2 de diciembre/);
+  assert.match(butter.label,/Mr\. Special · circular general/);
+  assert.match(butter.href,/shopper-mr-special-2026-11-19\.pdf$/);
+  for (const day of ['2026-11-18','2026-12-03']) {
+    assert.doesNotMatch(replyToShopping(query,[],{...options,day}).reply,/2 de 3/);
+  }
+  const elsewhere = replyToShopping(query,[],{...options,shoppingArea:{slug:'arecibo',region:'pr'}});
+  assert.ok(!elsewhere.links.some(link=>link.label.includes('Mr. Special')));
+  const kash = replyToShopping('¿Tiene salsa de tomate Hatillo Kash N Karry en especial?',[],{
+    ...options,shoppingArea:{slug:'hatillo',region:'pr'},
+  });
+  assert.ok(kash.links.some(link=>link.detail?.includes('Criada · $0.38') && link.href.endsWith('id=7048')));
+  const detergents = replyToShopping('¿Qué especiales de detergentes tiene Mr. Special?',[],options);
+  assert.match(detergents.reply,/5 ofertas de Detergentes/);
+  const notebook = replyToShopping('Busca especiales para mi lista en Mr. Special',[],options);
+  assert.match(notebook.reply,/2 de 3 artículos/);
 });
