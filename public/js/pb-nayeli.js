@@ -104,8 +104,12 @@
   function addToShoppingList(message) {
     const list = window.pbAguzaoList;
     const request = message.match(/^(?:nayeli[,:]\s*|por favor[,:]?\s*)*(?:an[oó]ta(?:me)?|añ[aá]de(?:me)?|agr[eé]ga(?:me)?|ap[uú]nta(?:me)?|pon(?:me)?)\s+([^?¿]{1,400})$/i);
-    if (!list || !request) return false;
-    const phrase = request[1].replace(/[, ]+por favor[.!]*$/i,'').replace(/[.!]+$/,'')
+    const purchase = widget.dataset.nayeli === 'aguzao'
+      ? message.match(/^(?:nayeli[,:]\s*|por favor[,:]?\s*)*(?:necesito|quiero|tengo que|voy a) comprar\s*:?\s+([^?¿]{1,400})$/i)
+      : null;
+    if (!list || (!request && !purchase)) return false;
+    if (!request && /\b(?:d[oó]nde|cu[aá]nto cuesta|en especial|de oferta|shoppers?|precios?)\b/i.test(purchase[1])) return false;
+    const phrase = (request || purchase)[1].replace(/[, ]+por favor[.!]*$/i,'').replace(/[.!]+$/,'')
       .replace(/(?:\s+en|\s+a) (?:mi|la) (?:lista|libreta)(?: de (?:la )?compra)?$/i,'');
     if (/\b(?:mi correo|mi contrase[ñn]a|mi tel[eé]fono|mi direcci[oó]n)\b/i.test(phrase)) return false;
     const items = phrase.split(/[,;\n]|\s+y\s+/i).map(value=>value.trim()).filter(Boolean);
