@@ -609,7 +609,7 @@ ${renderPBSocialFollow()}
     <div class="home-resource-grid">
       <a href="/mudarse-de-pr"><h3>De Puerto Rico a Estados Unidos</h3><p>Orientación para preparar tu mudanza y comenzar esta etapa.</p><span>Consultar la guía →</span></a>
       <a href="/regresar-a-pr"><h3>Regresar a Puerto Rico</h3><p>Información práctica para organizar tu regreso a la isla.</p><span>Preparar el regreso →</span></a>
-      <a href="/bori-aguzao" data-pb-event="bori_aguzao_open" data-pb-method="portada"><h3>Bori-Aguza’o</h3><p>Consulta los shoppers oficiales de supermercados del norte.</p><span>Ver shoppers →</span></a>
+      <a href="/bori-aguzao" data-pb-event="bori_aguzao_open" data-pb-method="portada"><h3>Bori-Aguza’o</h3><p>Consulta los shoppers de supermercados por pueblo en Puerto Rico.</p><span>Ver shoppers →</span></a>
       <a href="/recursos"><h3>Encuentra el recurso que necesitas</h3><p>Explora las guías disponibles para la vida entre PR y USA.</p><span>Explorar recursos →</span></a>
     </div>
   </div>
