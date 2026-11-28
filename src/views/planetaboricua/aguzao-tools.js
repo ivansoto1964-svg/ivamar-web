@@ -63,9 +63,9 @@ const compare = `<section id="compara-mi-compra" class="ba-section ba-compare" a
 </section>`;
 
 const business = `<section id="comercios" class="ba-business" aria-labelledby="ba-business-title">
-  <div><p class="ba-kicker">Para comercios</p><h2 id="ba-business-title">Tu oferta en tu comunidad</h2>
-  <p>Recibimos tu shopper, cupón o especial vigente y lo distribuimos donde aplica. Puedes participar desde una barbería hasta una cadena de supermercados.</p>
-  <p>La ficha básica es gratis. La distribución cuesta <strong>$10 al mes por sucursal incluida.</strong></p></div>
+  <div><p class="ba-kicker">Para comercios</p><h2 id="ba-business-title">Publica tus ofertas locales</h2>
+  <p>Envía tu shopper, cupón o especial vigente. Tu oferta aparece en Bori-Aguza’o en las zonas de las sucursales donde aplica.</p>
+  <p>La ficha básica es gratis. La publicación de ofertas cuesta <strong>$10 al mes por cada sucursal que incluyas.</strong></p></div>
   <details><summary>Enviar una oferta</summary>
     <form data-business-form>
       <label>Negocio<input name="business" required maxlength="100"></label>
