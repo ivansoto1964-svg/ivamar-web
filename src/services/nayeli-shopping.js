@@ -1,12 +1,14 @@
 const municipalities = require('../data/pb-municipalities');
 const florida = require('../data/pb-shoppers-fl');
-const {normalize} = require('./nayeli-context');
-const {publishedItemPrices} = require('./pb-aguzao-compare');
+const {normalize,offerWords} = require('../../public/js/pb-nayeli-shopping-language');
 const {categoryFor,searchPublishedShoppers} = require('./nayeli-shopper-search');
 
 const puertoRico = {slug:'todo-pr',label:'Puerto Rico',region:'pr'};
-const mentionsPuertoRico = text=>/\b(?:puerto rico|pr)\b/.test(text);
-
+const floridaRegion = {slug:'todo-fl',label:'Florida Central y Tampa Bay',region:'fl'};
+const wideRegions = [
+  [puertoRico,/\b(?:puerto rico|pr|la isla)\b/],
+  [floridaRegion,/\b(?:florida central(?: y tampa bay)?|central florida)\b/],
+];
 const regions = [
   ...municipalities.map(([slug,label])=>({slug,label,region:'pr'})),
   ...[...florida.cities,...florida.counties.map(([slug,label])=>[slug,label])]
@@ -14,88 +16,128 @@ const regions = [
 ].sort((a,b)=>b.label.length-a.label.length);
 
 function findArea(text) {
-  const preferPR = mentionsPuertoRico(text);
+  const preferPR = wideRegions[0][1].test(text);
   const preferFL = /\b(?:florida|fl)\b/.test(text) && !preferPR;
   return regions.find(({slug,label,region})=>{
     if ((preferPR && region!=='pr') || (preferFL && region!=='fl')) return false;
     if (slug==='florida' && !preferPR) return false;
     if (slug==='lake' || slug==='orange') return text.includes('condado de '+normalize(label));
     return (' '+text+' ').includes(' '+normalize(label)+' ');
-  });
+  }) || wideRegions.find(([,pattern])=>pattern.test(text))?.[0];
 }
 
-function isOfferQuestion(text) {
-  return /\b(?:shoppers?|circulares?|cupones?|en especial|de oferta)\b/.test(text)
-    || /\b(?:ofertas?|especiales)\s+(?:de|en|para|cerca|hay|tienen|consigo)\b/.test(text);
+function areaOnly(text,area) {
+  if (!area) return false;
+  const clean = text.replace(/(?: gracias| por favor| porfa)$/,'')
+    .replace(/^(?:y )?(?:aca )?(?:(?:estoy|vivo|ando) )?(?:en |soy de )?(?:todo )?/,'')
+    .replace(/ (?:tambien|completo|entero)$/,'');
+  if (area===puertoRico) return /^(?:puerto rico|pr|la isla)$/.test(clean);
+  if (area===floridaRegion) return /^(?:florida central(?: y tampa bay)?|central florida)$/.test(clean);
+  const label = normalize(area.label);
+  return clean===label || clean===label+' pr' || clean===label+' puerto rico' || clean===label+' fl';
 }
 
-function shopperDirectory(location) {
-  if (location===puertoRico) return {label:'Ver shoppers por municipio',href:'/bori-aguzao#shoppers'};
-  const isFlorida = location.region==='fl';
-  return {label:'Ver shoppers de '+location.label,href:isFlorida
-    ? '/bori-aguzao/florida-central?zona='+location.slug+'#shoppers'
-    : '/bori-aguzao?pueblo='+location.slug+'#shoppers'};
+function shopperDirectory(area) {
+  const site = area.region==='fl' ? '/bori-aguzao/florida-central' : '/bori-aguzao';
+  const scope = area===puertoRico || area===floridaRegion ? '' : (area.region==='fl'?'?zona=':'?pueblo=')+area.slug;
+  return {label:scope?'Ver shoppers de '+area.label:'Ver shoppers por municipio',href:site+scope+'#shoppers'};
 }
 
 function savedArea(area) {
-  if (area?.slug===puertoRico.slug && area.region==='pr') return puertoRico;
-  return regions.find(region=>region.slug===area?.slug && region.region===area?.region);
+  return [puertoRico,floridaRegion,...regions].find(region=>region.slug===area?.slug && region.region===area?.region);
+}
+
+const asksForArea = '¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales? También puedes decir «Puerto Rico» para ver las ofertas cargadas en toda la isla.';
+const directoryQuestion = /\b(?:shoppers?|circulares?|cupones?)\b/;
+const comparisonQuestion = /(?:\b(?:compara(?:r|me)?|ahorro|conviene|ruta)\b.*\b(?:compra|compras|supermercados?|paro)\b|\bvale la pena\b.*\bparad[ao]\b|\bmas barata\b.*\bcompra\b)/;
+const shoppingRequest = /\b(?:que hay|muestra(?:me)?|ensena(?:me)?|busca(?:me)?|ver)\b/;
+
+function offerSubject(text,area) {
+  let subject = text;
+  if (area) {
+    const labels = area===puertoRico ? ['todo puerto rico','puerto rico','la isla','pr']
+      : area===floridaRegion ? ['florida central y tampa bay','florida central','central florida'] : [normalize(area.label)];
+    for (const label of labels) {
+      if (subject.startsWith('en '+label+' ')) subject = subject.slice(label.length+4);
+      const tail = new RegExp('(?: en | cerca de )'+label+'(?: pr| puerto rico| fl)?$');
+      subject = subject.replace(tail,'');
+    }
+  }
+  return subject
+    .replace(/\b(?:por favor|porfa|gracias)$/,'').trim()
+    .replace(/^(?:y (?:de |del |en )?|(?:dime|dame|regalame|muestra(?:me)?|ensena(?:me)?|busca(?:me)?|ver)\s+)/,'')
+    .replace(/^(?:what |which )/,'').replace(/\s+deals? (?:are there|available)$/,'')
+    .replace(/^lo que hay (?:de |en )?/,'')
+    .replace(/^(?:hay |los |las )(?=(?:ofertas?|especiales|descuentos?) )/,'')
+    .replace(/^shoppers? (?:de |del |para )/,'')
+    .replace(/^cuales son los chavos que me ahorro en /,'')
+    .replace(/^(?:que |cuales? )?(?:ofertas?|especiales|descuentos?)(?: hay)? (?:del? |en |para )?/,'')
+    .replace(/^(?:donde (?:hay |consigo |encuentro |venden |esta )?|quien tiene |cuanto cuest[an]+ |a como (?:estan? )?|que precio (?:tiene|tienen) |que hay |hay |tienen |busco |necesito comprar |esta(?:n)? (?:en especial|en oferta|de oferta) )/,'')
+    .replace(/^(?:en especial|en oferta|de oferta) (?:del? |en )?/,'')
+    .replace(/^que /,'')
+    .replace(/ (?:la |lo |los |las )?(?:(?:hay|tienen|estan|esta) )?(?:en especial|en oferta|de oferta|con descuento|rebajad[oa]s?|barat[oa]s?)$/,'')
+    .replace(/^(?:algun[ao]?|la|las|el|los|de|del) /,'')
+    .trim();
+}
+
+function intent(text,area,onShoppingPage) {
+  if (comparisonQuestion.test(text)) return {type:'compare'};
+  const subject = offerSubject(text,area);
+  const category = categoryFor(subject);
+  if (category && (onShoppingPage || offerWords.test(text) || directoryQuestion.test(text))) return {type:'category',category};
+  if (directoryQuestion.test(text)) return {type:'directory'};
+  if (onShoppingPage && /^(?:ofertas?|especial(?:es)?|precios?|descuentos?|en oferta|en especial)?$/.test(subject)
+    && offerWords.test(text)) return {type:'clarify'};
+  if (subject && (offerWords.test(text) || onShoppingPage && shoppingRequest.test(text))
+    && (onShoppingPage || /\b(?:ofertas?|especial(?:es)?|descuentos?|deals?)\b/.test(text))
+    && !/\b(?:empleo|trabajo|hoteles?|alquiler|vuelos?)\b/.test(subject)) return {type:'product',subject};
+  return null;
 }
 
 function replyToShopping(message, history = [], {onShoppingPage = false,day,shoppingItems,shoppingArea} = {}) {
   const text = normalize(message);
   const location = findArea(text);
-  const previousLocation = savedArea(shoppingArea) || [...history].reverse()
-    .filter(turn=>turn.role==='user').map(turn=>findArea(normalize(turn.content))).find(Boolean);
-  const lastQuestion = [...history].reverse().find(turn=>turn.role==='user');
-  const asksAboutOffers = isOfferQuestion(text);
-  const isRegionReply = /^(?:(?:estoy |vivo )?en |soy de )?(?:puerto rico|pr)(?: completo| entero)?$/.test(text);
-  const isPlaceReply = (location || isRegionReply) && !/\b(?:que|como|cual|quiero|puedo|busco|necesito|dime|desde|hasta|voy)\b/.test(text)
-    && /^(?:(?:yo )?(?:estoy|vivo|ando) en |(?:en|soy de) )?[^?!.]{1,75}[.!]?$/.test(message.trim());
-  const previousQuestion = normalize(lastQuestion?.content);
-  const continuesOffer = isPlaceReply && (isOfferQuestion(previousQuestion) || (onShoppingPage && categoryFor(previousQuestion)));
-  const shopperQuestion = continuesOffer && !asksAboutOffers ? previousQuestion : text;
-  const categoryRequest = asksAboutOffers || continuesOffer || (onShoppingPage
-    && /\b(?:que hay|muestra(?:me)?|ensena(?:me)?|busca(?:me)?|ver)\b/.test(shopperQuestion));
-  const category = categoryRequest ? categoryFor(shopperQuestion) : null;
-  const requestedItem = onShoppingPage && shopperQuestion.match(
-    /\b(?:donde (?:hay|consigo|encuentro)|hay|busco|tienen|necesito comprar) (.+?) (?:en especial|de oferta)\b/
-  )?.[1];
-  const savedItems = Array.isArray(shoppingItems) && shoppingItems.length<=100
+  const past = [...history].reverse().filter(turn=>turn.role==='user').map(turn=>normalize(turn.content));
+  const recent = past.map(text=>{
+    const place = findArea(text);
+    return {place,placeOnly:areaOnly(text,place),intent:intent(text,place,onShoppingPage),text};
+  });
+  const lastRequest = recent.find(turn=>!turn.placeOnly && !/^(?:ok|okay|gracias|dale|perfecto|esta bien)$/.test(turn.text));
+  const area = location || savedArea(shoppingArea) || recent.find(turn=>turn.place && (turn.placeOnly || turn.intent))?.place;
+  const continuation = areaOnly(text,location) || /^(?:cerca de mi|por aqui|en mi zona)$/.test(text);
+  const previous = continuation && lastRequest?.intent;
+  const current = intent(text,location,onShoppingPage);
+  const categoryFollowup = /^y (?:de |del |en )?/.test(text) && categoryFor(offerSubject(text,location));
+  const request = previous || (categoryFollowup && lastRequest?.intent ? {type:'category',category:categoryFollowup} : current);
+  const items = onShoppingPage && Array.isArray(shoppingItems) && shoppingItems.length<=100
     ? shoppingItems.filter(item=>typeof item==='string' && item.trim() && item.length<=100) : [];
-  const items = savedItems.length ? savedItems : requestedItem && !category ? [requestedItem] : [];
-  if ((onShoppingPage && items.length) || category) {
-    const area = location || (mentionsPuertoRico(text) ? puertoRico : previousLocation);
-    if (!area) return {reply:'¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales? También puedes decir «Puerto Rico» para ver las ofertas cargadas en toda la isla.',needsShoppingArea:true};
-    const directory = shopperDirectory(area);
-    const locationData = {slug:area.slug,region:area.region};
-    if (area.region==='fl') return {
-      reply:(items.length ? 'No encontré '+(items.length===1?'ese artículo':'esos artículos')+' en especial. ' : '')
-        +'Por ahora no tengo precios por producto cargados para '+area.label+'. Aquí puedes abrir los shoppers de tu zona.',
-      links:[directory],shoppingArea:locationData,
-    };
-    const result = searchPublishedShoppers({items,category:items.length ? null : category,town:area===puertoRico ? undefined : area.slug,day});
-    return {...result,links:[...result.links,directory],shoppingArea:locationData};
-  }
-  if (/\b(?:compara(?:r|me)?|ahorro|conviene|ruta)\b/.test(text)
-    && /\b(?:compra|compras|supermercados?|lista de compra)\b/.test(text)) {
+
+  if (request?.type==='clarify' && !items.length) return {
+    reply:'¿Qué producto o categoría te interesa? Por ejemplo: huevos, detergente o higiene personal.',
+  };
+  if (request?.type==='compare' && !items.length) {
     return {
       reply:'En «Compara mi compra» puedes usar los pendientes de tu libreta, elegir tu supermercado de destino y evaluar una parada extra. El piloto usa precios publicados en Hatillo y Arecibo y solo calcula el ahorro con los artículos que tienen precios comparables.',
       links:[{label:'Comparar mi compra y ver la ruta',href:'/bori-aguzao#compara-mi-compra'}],
     };
   }
-  if (asksAboutOffers || continuesOffer) {
-    const area = location || previousLocation;
-    if (!area) return {reply:'¿En qué pueblo de Puerto Rico o ciudad de Florida Central y Tampa Bay quieres buscar? Con eso te paso los shoppers de tu zona.'};
-    const prices = area.region==='fl' ? [] : publishedItemPrices(shopperQuestion,area.slug,day);
-    return {
-      reply:prices.length
-        ? 'Encontré esta oferta publicada para '+area.label+'. Confirma que quede en la sucursal antes de salir.'
-        : (/\b(?:en especial|de oferta)\b/.test(shopperQuestion) ? 'No encontré ese artículo en especial en los circulares con precios cargados. ' : '')
-          +'Aquí tienes los shoppers de '+area.label+'. Si quieres guardar algo en tu libreta, dime «Anota» y el nombre del artículo.',
-      links:[...prices,shopperDirectory(area)],
-      shoppingArea:{slug:area.slug,region:area.region},
+  if (request || items.length) {
+    if (!area) return {reply:asksForArea,needsShoppingArea:true};
+    const directory = shopperDirectory(area);
+    const locationData = {slug:area.slug,region:area.region};
+    if (!items.length && request.type==='directory') return {
+      reply:'Aquí tienes los shoppers de '+area.label+'. Puedes revisar los especiales en cada circular.',
+      links:[directory],shoppingArea:locationData,
     };
+    const queryItems = items.length ? items : request.type==='product' ? [request.subject] : [];
+    if (area.region==='fl') return {
+      reply:(queryItems.length ? 'No encontré '+(queryItems.length===1?'ese artículo':'esos artículos')+' en especial. ' : '')
+        +'Por ahora no tengo precios por producto cargados para '+area.label+'. Aquí puedes abrir los shoppers de tu zona.',
+      links:[directory],shoppingArea:locationData,
+    };
+    const result = searchPublishedShoppers({items:queryItems,category:queryItems.length ? null : request.category,
+      town:area===puertoRico ? undefined : area.slug,day});
+    return {...result,links:[...result.links,directory],shoppingArea:locationData};
   }
 
   const mentionsGroceries = /\b(?:lista|libreta|nota)\s+(?:de|para)\s+(?:la\s+)?(?:compras?|super(?:mercado)?)\b/.test(text);
@@ -110,4 +152,4 @@ function replyToShopping(message, history = [], {onShoppingPage = false,day,shop
   return null;
 }
 
-module.exports = { replyToShopping };
+module.exports = {replyToShopping};

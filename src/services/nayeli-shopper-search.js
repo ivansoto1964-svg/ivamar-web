@@ -6,8 +6,7 @@ const {branches,markets,products} = require('../data/pb-aguzao-prices');
 const dayFormat = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'});
 const dateFormat = new Intl.DateTimeFormat('es-PR',{day:'numeric',month:'long',timeZone:'UTC'});
 const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
-const normalize = text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
-  .replace(/[^a-z0-9.]+/g,' ').replace(/\s+/g,' ').trim().replace(/\.$/,'');
+const {normalize} = require('../../public/js/pb-nayeli-shopping-language');
 const contains = (text,term)=>(' '+text+' ').includes(' '+term+' ');
 const matchesTerms = (text,terms)=>terms.every(term=>contains(text,term));
 const singular = word=>word.replace(/(?:es)$/,(suffix,offset)=>/[rnl]$/.test(word.slice(0,offset)) ? '' : suffix).replace(/s$/,'');
@@ -28,19 +27,36 @@ const generic = new Map([
   ['papas','papa_fresca'],['arroz','arroz'],['huevos','huevos'],['lechuga','lechuga'],
   ['panes','pan_sandwich'],['mantequilla','mantequilla'],['cerveza','cerveza'],['vino','vino'],
   ['tocineta','tocineta'],['jabon de fregar','detergente_platos'],
+  ['salsa','salsa_tomate'],['leche','leche_animal'],['papa','papa_fresca'],
+  ['detergente','detergente_ropa'],['detergentes','detergente_ropa'],
 ].map(([term,id])=>[canonical(term),id]));
 
-function categoryFor(text) {
-  const term = normalize(text);
-  if (/\bdetergentes?\b/.test(term)) {
-    const selected = term.includes('ropa') ? ['detergente_ropa']
-      : term.includes('platos') ? ['detergente_platos','lavavajillas_maquina']
-      : ['detergente_ropa','detergente_platos','lavavajillas_maquina'];
-    return {label:'Detergentes',familyIds:selected};
+const detergentFamilies = ['detergente_ropa','detergente_platos','lavavajillas_maquina'];
+const detergentCategory = familyIds=>({label:'Detergentes',familyIds});
+const alcohol = catalog.categories.find(category=>category.id==='alcohol');
+
+function categoryFor(input) {
+  const term = normalize(input).replace(/^(?:los|las|el|la) /,'');
+  if (/^(?:detergentes?|detergentes? de (?:ropa|lavanderia|platos)|algo barato para lavar ropa)$/.test(term)) {
+    return detergentCategory(term.includes('ropa') || term.includes('lavanderia') ? ['detergente_ropa']
+      : term.includes('platos') ? ['detergente_platos','lavavajillas_maquina'] : detergentFamilies);
   }
-  if (/\b(?:bebidas alcoholicas|licores?|destilados)\b/.test(term)) return catalog.categories.find(category=>category.id==='alcohol');
-  const id = categoryTerms.find(([name])=>contains(term,name))?.[1];
+  if (/^(?:licores?|destilados|vinos y cervezas|cervezas y vinos|bebidas alcoholicas)$/.test(term)) return alcohol;
+  if (/^(?:freezer|nevera|refrigerados)$/.test(term)) {
+    return catalog.categories.find(category=>category.id===(term==='freezer'?'congelados':'lacteos_huevos'));
+  }
+  const id = categoryTerms.find(([name])=>term===name)?.[1];
   return catalog.categories.find(category=>category.id===id);
+}
+
+function packageInfo(text) {
+  const declared = text.match(/\b(\d+)\s*(latas?|botellas?|rollos?|barras?|huevos|unidades)\b/);
+  if (declared) return {count:Number(declared[1]),type:singular(declared[2])};
+  const packageCount = text.match(/\b(?:paquete|caja|pack) de (\d+)\b(?!\s*(?:a \d|lbs?|libras?|oz|onzas?|ml|g|kg|litros?)\b)/);
+  if (packageCount) return {count:Number(packageCount[1]),type:null};
+  if (/\bsixpacks?\b/.test(text)) return {count:6,type:null};
+  if (/\bdocenas?\b/.test(text)) return {count:12,type:'huevo'};
+  return null;
 }
 
 function parseItem(input) {
@@ -48,16 +64,16 @@ function parseItem(input) {
   const term = canonical(typed.replace(leadingDetail,''));
   const exactAmbiguity = ambiguity.get(canonical(typed)) || ambiguity.get(term);
   const phrase = phrases.find(entry=>contains(term,entry.text));
-  const familyIds = exactAmbiguity || (phrase ? [phrase.family] : generic.has(term) ? [generic.get(term)] : []);
-  const pack = /\b(?:sixpacks?|six packs?|6 (?:latas|botellas))\b/.test(typed) ? 6
-    : /\b(?:docenas?|12 huevos)\b/.test(typed) ? 12 : null;
-  const size = typed.match(/\b(\d+(?:\.\d+)?)\s*(lb|lbs|libras?|oz|onzas?|ml|g|kg|litros?)\b/);
+  const base = term.split(' ')[0];
+  const familyIds = exactAmbiguity || (phrase ? [phrase.family] : generic.has(term) ? [generic.get(term)]
+    : base==='detergente' ? detergentFamilies : generic.has(base) && (base!=='salsa' || term==='salsa casera') ? [generic.get(base)] : []);
+  const pack = packageInfo(typed);
+  const size = typed.match(/\b(\d+(?:\.\d+)?)\s*(lbs?|libras?|oz|onzas?|ml|g|kg|litros?)\b/);
   const state = typed.match(/\b(fresc[oa]s?|congelad[oa]s?)\b/)?.[1].startsWith('congelad') ? 'congelad'
     : /\bfresc[oa]s?\b/.test(typed) ? 'fresc' : '';
-  // Preserve explicit product qualifiers after the family phrase, such as a
-  // variety, size grade or brand. Units/state are checked separately.
-  const remainder = (phrase ? term.replace(phrase.text,' ') : familyIds.length ? '' : term)
-    .split(' ').filter(word=>word && !ignoredWords.has(word) && !/^(?:\d|lb|libra|oz|onza|ml$|g$|kg$|litro|fresc|congelad|six|pack|lata|botella|docena)/.test(word));
+  const consumed = phrase?.text || (exactAmbiguity || generic.has(term) ? term : familyIds.length ? base : '');
+  const remainder = (consumed ? term.replace(consumed,' ') : term).split(' ')
+    .filter(word=>word && !ignoredWords.has(word) && !/^(?:\d|lb|libra|oz|onza|ml$|g$|kg$|litro|fresc|congelad|six|pack|lata|botella|docena)/.test(word));
   return {familyIds,term,pack,size,state,remainder};
 }
 
@@ -86,8 +102,6 @@ const pilotFamilyByName = new Map([
   ['Blanqueador','desinfectante'],
 ]);
 
-const packSize = text=>/\bsixpack\b/.test(text) ? 6 : /\bdocena\b/.test(text) ? 12
-  : Number(text.match(/\b(\d+)\s+(?:latas|botellas|rollos|barras)\b/)?.[1]) || null;
 const active = (edition,day)=>edition.start<=day && day<=edition.end;
 function published(town,day) {
   const seen = new Set();
@@ -119,16 +133,19 @@ function published(town,day) {
 function matchOffer(row,item) {
   const term = canonical([row.name,row.unit,row.terms,...row.aliases].filter(Boolean).join(' '));
   const raw = normalize([row.name,row.unit,row.terms].filter(Boolean).join(' '));
-  if (item.familyIds.includes('cabernet') && row.family==='vino' && contains(raw,'variedades anunciadas')) return 'confirm';
-  if (item.familyIds.length ? !item.familyIds.includes(row.family) : !contains(term,item.term)) return '';
-  if (item.pack && item.pack!==packSize(raw)) return '';
+  const isUnconfirmedCabernet = item.familyIds.includes('cabernet') && row.family==='vino' && contains(raw,'variedades anunciadas');
+  if (!isUnconfirmedCabernet && (item.familyIds.length ? !item.familyIds.includes(row.family) : !contains(term,item.term))) return '';
+  if (item.pack) {
+    const offered = packageInfo(raw) || packageInfo(normalize(row.unit));
+    if (!offered || item.pack.count!==offered.count || item.pack.type && item.pack.type!==offered.type) return '';
+  }
   if (item.state && !raw.split(' ').some(word=>word.startsWith(item.state))) return '';
   if (item.size) {
     const [,amount,unit] = item.size;
     const canonicalUnit = ({lbs:'lb',libra:'lb',libras:'lb',onza:'oz',onzas:'oz'})[unit] || unit;
     if (!contains(raw,amount+' '+canonicalUnit)) return '';
   }
-  return matchesTerms(term,item.remainder) ? 'verified' : '';
+  return matchesTerms(term,item.remainder) ? (isUnconfirmedCabernet ? 'confirm' : 'verified') : '';
 }
 
 function indexedOffer(row,uncertain) {

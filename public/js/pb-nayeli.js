@@ -13,9 +13,15 @@
   let busy = false;
   let pendingShoppingItems = null;
   const onShoppingPage = widget.dataset.nayeli === 'aguzao';
+  const language = window.pbNayeliShoppingLanguage;
   const pageUrl = new URL(location.href);
   const region = pageUrl.pathname.endsWith('/florida-central') ? 'fl' : 'pr';
   const areaKey = 'pb-nayeli-shopping-area-' + region;
+  const places = onShoppingPage ? Array.from(document.getElementById('aguzao-area')?.options || [])
+    .filter(option=>option.value)
+    .map(option=>({label:option.text,area:{slug:option.value,region}})) : [];
+  places.push({label:'Puerto Rico',area:{slug:'todo-pr',region:'pr'}},
+    {label:'Florida Central',area:{slug:'todo-fl',region:'fl'}});
   let shoppingArea = null;
   if (onShoppingPage) {
     const selected = pageUrl.searchParams.get(region==='fl'?'zona':'pueblo');
@@ -136,24 +142,18 @@
   }
   function addToShoppingList(message) {
     const list = window.pbAguzaoList;
-    const request = message.match(/^(?:nayeli[,:]\s*|por favor[,:]?\s*)*(?:an[oó]ta(?:me)?|añ[aá]de(?:me)?|agr[eé]ga(?:me)?|ap[uú]nta(?:me)?|pon(?:me)?)\s+([^?¿]{1,400})$/i);
-    const purchase = widget.dataset.nayeli === 'aguzao'
-      ? message.match(/^(?:nayeli[,:]\s*|por favor[,:]?\s*)*(?:necesito|quiero|tengo que|voy a) comprar\s*:?\s+([^?¿]{1,400})$/i)
-      : null;
-    if (!list || (!request && !purchase)) return false;
-    if (!request && /\b(?:d[oó]nde|cu[aá]nto cuesta|en especial|de oferta|shoppers?|precios?)\b/i.test(purchase[1])) return false;
-    const phrase = (request || purchase)[1].replace(/[, ]+por favor[.!]*$/i,'').replace(/[.!]+$/,'')
-      .replace(/(?:\s+en|\s+a) (?:mi|la) (?:lista|libreta)(?: de (?:la )?compra)?$/i,'');
-    if (/\b(?:mi correo|mi contrase[ñn]a|mi tel[eé]fono|mi direcci[oó]n)\b/i.test(phrase)) return false;
-    const items = phrase.split(/[,;\n]|\s+y\s+/i).map(value=>value.trim()).filter(Boolean);
-    if (!items.length || items.length>20) return false;
+    if (!list) return null;
+    const parsed = language.parseList(message,{onShoppingPage,places});
+    if (!parsed) return null;
+    const {items,area} = parsed;
+    if (area) shoppingArea = area;
     const count = list.add(items);
     dispatchEvent(new Event('pb-aguzao-list-updated'));
     show('user',message);
     show('assistant',count ? `¡Listo! Añadí ${count} ${count===1?'artículo':'artículos'} a tu libreta.` : 'Esos artículos ya están en tu libreta o alcanzaste el máximo de 100.', {
       links:[{label:'Ver mi lista',href:widget.dataset.nayeli==='aguzao'?'#mi-libreta':'/bori-aguzao#mi-libreta'}]
     });
-    measure('nayeli_shopping_list');
+    if (count) measure('nayeli_shopping_list');
     return items;
   }
 
@@ -161,6 +161,13 @@
     event.preventDefault();
     const message = input.value.trim();
     if (!message || busy) return;
+    const text = language.normalize(message);
+    if (pendingShoppingItems && /^(?:ok|okay|gracias|dale|perfecto|esta bien)$/.test(text)) {
+      input.value = '';
+      show('user',message);
+      show('assistant','Dime tu municipio o escribe «Puerto Rico» para seguir con tu lista.');
+      return;
+    }
     const addedItems = addToShoppingList(message);
     const asksForNotebookPrices = onShoppingPage && /^(?:busca(?:me)?|ver|muestra(?:me)?) (?:los )?(?:especiales|precios|ofertas) (?:para|de) mi (?:lista|libreta)[.!?]*$/i.test(message);
     let shoppingItems;
@@ -177,8 +184,8 @@
         show('assistant','Tu libreta no tiene artículos pendientes. Dime qué necesitas comprar para empezar.');
         return;
       }
-    } else if (pendingShoppingItems && !/[?¿,;\n]/.test(message) && message.length<=75
-      && !/\b(?:busca|busco|dime|necesito|quiero|que|hay|ofertas?|especiales?|shoppers?)\b/i.test(message)) {
+    } else if (pendingShoppingItems && !/[,;\n]/.test(message) && message.length<=75
+      && !/\b(?:busca|busco|dime|necesito|quiero|que|hay|ofertas?|especiales?|shoppers?)\b/.test(text)) {
       shoppingItems = pendingShoppingItems;
     }
     pendingShoppingItems = null;
@@ -186,7 +193,7 @@
       pendingShoppingItems = shoppingItems;
       input.value = '';
       if (!addedItems) show('user',message);
-      show('assistant','¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales?');
+      show('assistant','¿En qué municipio de Puerto Rico o ciudad de Florida quieres buscar esos especiales? También puedes decir «Puerto Rico».');
       return;
     }
     busy = true;

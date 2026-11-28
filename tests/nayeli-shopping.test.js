@@ -12,11 +12,11 @@ test('recognizes the notebook on the shopping page without changing unrelated li
 
 test('resolves a town follow-up and sends the filtered directory with no sample prices',()=>{
   const question = 'donde esta las papas para cocinar en especial';
-  assert.match(replyToShopping(question).reply,/¿En qué pueblo/);
+  assert.match(replyToShopping(question).reply,/¿En qué municipio/);
   const history = [{role:'user',content:question},{role:'assistant',content:'¿Dónde quieres buscar?'}];
   const answer = replyToShopping('estoy en Hatillo puertorico',history,{day:'2026-12-03'});
   assert.equal(answer.links[0].href,'/bori-aguzao?pueblo=hatillo#shoppers');
-  assert.match(answer.reply,/No encontré ese artículo en especial/);
+  assert.match(answer.reply,/No encontré este artículo en especial/);
   assert.doesNotMatch(answer.reply,/\$/);
   const active = replyToShopping('estoy en Hatillo puertorico',history,{day:'2026-11-28'});
   assert.match(active.links[0].detail,/\$3\.00 por bolsa de 5 lb/);
@@ -36,7 +36,7 @@ test('adds natural grocery lists from the Bori-Aguza’o chat to the notebook', 
   const {runInNewContext} = require('node:vm');
   const script = readFileSync(join(__dirname, '../public/js/pb-nayeli.js'), 'utf8');
   const stored = new Map();
-  const window = {};
+  const window = {pbNayeliShoppingLanguage:require('../public/js/pb-nayeli-shopping-language')};
   runInNewContext(readFileSync(join(__dirname, '../public/js/pb-aguzao-list.js'), 'utf8'), {
     window,
     localStorage: {
@@ -69,7 +69,7 @@ test('adds natural grocery lists from the Bori-Aguza’o chat to the notebook', 
   const lookups = [];
   let updates = 0;
   runInNewContext(script, {
-    document: {querySelector: () => widget, createElement: element},
+    document: {querySelector: () => widget, getElementById:()=>null, createElement: element},
     window, URL, Event, AbortSignal,
     location: new URL('https://www.masboricuaqueunmofongo.com/bori-aguzao'),
     dispatchEvent(event) { if (event.type === 'pb-aguzao-list-updated') updates++; },
