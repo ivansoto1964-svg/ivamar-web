@@ -1,7 +1,7 @@
 const towns = new Map(require('../../data/pb-municipalities'));
 const {stores,localStores} = require('../../data/pb-shoppers');
 const florida = require('../../data/pb-shoppers-fl');
-const {demoOffers, notebook, compare, business} = require('./aguzao-tools');
+const {notebook, compare, business} = require('./aguzao-tools');
 
 const escape = value => value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const options = [...towns].sort((a,b)=>a[1].localeCompare(b[1],'es-PR'));
@@ -20,7 +20,7 @@ function shopperLink(store, url, label, regionPrefix) {
   return `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer" aria-label="${escape(label)} de ${escape(store.name)} (abre en otra pestaña)" data-pb-event="bori_aguzao_shopper_open" data-pb-method="${regionPrefix}${store.id}">${escape(label)} ↗</a>`;
 }
 
-module.exports = function renderBoriAguzao(requestedArea, region = 'pr', {demo = false, offer = ''} = {}) {
+module.exports = function renderBoriAguzao(requestedArea, region = 'pr') {
   const isFlorida = region === 'fl';
   const path = isFlorida ? floridaPath : root;
   const cities = isFlorida ? florida.cities : towns;
@@ -82,10 +82,9 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', {demo =
     <div class="ba-hero-copy"><p class="ba-kicker">Ofertas locales · Planeta Boricua</p>
     <h1 id="ba-hero-title">Haz la compra<br>con ventaja.</h1>
     <p>Encuentra los shoppers de tu zona y prepara tu lista con Nayeli.</p>
-    <div class="ba-hero-actions"><a class="ba-primary" href="#shoppers">Buscar shoppers ↓</a><a class="ba-hero-link" href="${path}?vista=2036#ofertas-demo">Explorar la vista 2036 ↗</a></div></div>
+    <div class="ba-hero-actions"><a class="ba-primary" href="#shoppers">Buscar shoppers ↓</a></div></div>
     <div class="ba-hero-photo" aria-hidden="true"><div class="ba-sticker">Compra<br>local.</div></div>
   </section>
-  ${demo ? demoOffers({selected:offer,path}) : ''}
   <section id="shoppers" class="shoppers-section ba-section" aria-labelledby="shopper-title">
   <div class="ba-section-head"><div><p class="ba-kicker">Directorio oficial</p><h2 id="shopper-title">${escape(title)}</h2><p>${instructions}</p></div></div>
   <nav class="aguzao-regions" aria-label="Región de shoppers"><a href="${root}#shoppers"${isFlorida?'':' aria-current="page"'}>Puerto Rico</a><a href="${floridaPath}#shoppers"${isFlorida?' aria-current="page"':''}>Florida Central y Tampa Bay</a></nav>

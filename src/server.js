@@ -2912,7 +2912,7 @@ const {comparePurchase} = require('./services/pb-aguzao-compare');
 function sendBoriAguzao(req,res,region) {
   res.locals.skipAdSense = true;
   const area = region==='fl' ? req.query.zona : req.query.pueblo;
-  res.send(renderBoriAguzao(area, region, {demo:req.query.vista==='2036',offer:req.query.oferta}));
+  res.send(renderBoriAguzao(area, region));
 }
 app.get('/bori-aguzao', (req,res)=>sendBoriAguzao(req,res,'pr'));
 app.get('/bori-aguzao/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));
@@ -2925,7 +2925,6 @@ app.post('/api/bori-aguzao/comparar', aiLimiter, async (req,res)=>{
   res.json(result);
 });
 
-app.get('/bori-aguzao/demo-qr/:id.png', aguzaoTools.downloadDemoQr);
 app.get("/quienes-somos", (req, res) => res.send(quienesSomos));
 app.get("/anunciate-en-pb", (_req, res) => res.send(publicidadPB));
 
