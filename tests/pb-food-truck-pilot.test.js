@@ -7,6 +7,8 @@ const { join } = require('node:path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const Stripe = require('stripe');
+const sharp = require('sharp');
+const QRCode = require('qrcode');
 const mount = require('../src/services/pb-food-trucks');
 
 test('pilot gates signup and handles signed payment, renewal and risk events', async t => {
@@ -66,6 +68,26 @@ test('pilot gates signup and handles signed payment, renewal and risk events', a
   const manage = origin+'/crea-tu-menu/panel/resenas';
   const form = await (await fetch(manage,{headers:{Cookie}})).text();
   const csrf = form.match(/name="csrf" value="([^"]+)"/)[1];
+  const editor=origin+'/crea-tu-menu/panel';
+  const ownerPost=(suffix,fields)=>fetch(editor+suffix,{method:'POST',headers:{Cookie,Origin:origin},body:new URLSearchParams({csrf,...fields}),redirect:'manual'});
+  assert.equal((await ownerPost('',{name:record.name,city:record.city,state:record.state,whatsapp:'7875550123',description:'Comida criolla',instagram:'https://www.instagram.com/fogonpb/'})).status,303);
+  const photo=await sharp({create:{width:24,height:24,channels:4,background:{r:10,g:20,b:30,alpha:0.5}}}).png().toBuffer();
+  assert.equal((await ownerPost('/logo',{photo:photo.toString('base64')})).status,303);
+  assert.equal(await status('/logo'),200);
+  const ownerPage=await (await fetch(editor,{headers:{Cookie}})).text();
+  assert.match(ownerPage,/Copiar enlace[\s\S]+Descargar QR/);
+  const qr=await fetch(origin+'/donde-comer/truck/qr');
+  assert.deepEqual(Buffer.from(await qr.arrayBuffer()),await QRCode.toBuffer(origin+'/donde-comer/truck',{width:640}));
+  assert.match(await (await fetch(origin+'/donde-comer/truck')).text(),/Logo de Fogón Piloto[\s\S]+Comida criolla[\s\S]+instagram.com\/fogonpb/);
+
+  assert.equal((await ownerPost('/plato/nuevo',{name:'Mofongo',price:'12',category:'Platos',available:'on'})).status,303);
+  const menuUrl=origin+'/donde-comer/truck';
+  assert.match(await (await fetch(menuUrl)).text(),/Mofongo[\s\S]+Pedir para recoger por WhatsApp/);
+  assert.equal((await ownerPost('/pedidos',{mode:'pausar'})).status,303);
+  const closed = await (await fetch(menuUrl)).text();
+  assert.match(closed,/Cocina cerrada[\s\S]+Mofongo/);
+  assert.doesNotMatch(closed,/id="cart-send"/);
+  await ownerPost('/pedidos',{mode:'abrir'});
   const invitation = await fetch(manage,{method:'POST',headers:{Cookie,Origin:origin},body:new URLSearchParams({csrf})});
   const link = (await invitation.text()).match(/value="([^"]+\/resenas-pb\/[a-f0-9]+)"/)[1];
   assert.match(await (await fetch(link)).text(),/5 cucharitas de 5/);

@@ -3,6 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const QRCode = require('qrcode');
 const servicePages = require('./pb-service-pages');
+const pageTypes = Object.values(servicePages.routes);
+const accessType = query => query === 'servicios' ? servicePages.routes.service : query === 'tienda' ? servicePages.routes.shop : null;
+const editorFor = type => type?.editor || panel;
+const accessFor = type => type?.access || access;
 const sharp = require('sharp');
 
 const base = '/crea-tu-menu';
@@ -155,7 +159,7 @@ function field(label, name, value = '', type = 'text', required = false) {
 }
 
 const profileFields = [
-  ['Dueño','owner',100],['Food truck','name',100],['Teléfono','phone',35],['WhatsApp con código de país','whatsapp',35],
+  ['Dueño','owner',100],['Nombre del negocio','name',100],['Sobre tu negocio','description',2000],['Teléfono','phone',35],['WhatsApp con código de país','whatsapp',35],
   ['Estado o territorio','state',60],['Ciudad o municipio','city',80],['Dirección habitual','address',180],['Horario','hours',180],
   ['Dirección temporal','temporaryAddress',180],['Fin de la ubicación temporal (fecha y hora con zona)','temporaryUntil',40]
 ];
@@ -193,15 +197,18 @@ function renderSocialLinks(links) {
 }
 
 function renderMenu(truck, preview = false, palette = truck.palette, photo = '', offer = '', previewActions = '') {
+  const accepting = !truck.ordersPaused;
   const items = truck.items.map(item => `<article class="card"><small>${esc(item.category)}</small><h2>${esc(item.name)}</h2><p>${esc(item.description)}</p><strong>${money(item.cents)}</strong> ${accepting ? `<button type="button" data-add="${item.id}" ${item.available?'':'disabled'}>${item.available?'Añadir':'Agotado'}</button>` : item.available ? '' : '<span>Agotado</span>'}</article>`).join('');
   const data = JSON.stringify({name:truck.name, whatsapp:preview?'':truck.whatsapp, items:truck.items}).replaceAll('<','\\u003c');
+  const logoUrl = preview ? panel+'/logo' : menuPath(truck)+'/logo';
+  const identity = `${truck.logo ? `<img class="service-logo" src="${logoUrl}" alt="Logo de ${esc(truck.name)}">` : ''}${truck.description ? `<p class="special-description">${esc(truck.description)}</p>` : ''}`;
   const where = [address(truck), truck.city, truck.state].filter(Boolean).join(', ');
   const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(where);
   const contact = !preview && truck.whatsapp ? `<a class="action" href="https://wa.me/${esc(truck.whatsapp)}">${accepting ? 'Escribir por WhatsApp' : 'Consultar por WhatsApp'}</a>` : '';
   const menuPhoto = photo ? `<section><h2>Foto del menú</h2><a href="${photo}"><img class="menu-photo" src="${photo}" alt="Menú de ${esc(truck.name || 'este negocio')}" /></a></section>` : '';
   const cart = items && accepting ? `<section class="card"><h2>Tu pedido</h2><ul id="cart-lines"></ul><p id="cart-total" aria-live="polite"></p><label>Método de pago<select id="cart-payment">${(truck.payments || []).map(method=>`<option>${esc(method)}</option>`).join('')}</select></label><label>Recogido<select id="cart-pickup"><option value="pronto">Lo antes posible</option><option value="hora">Solicitar una hora</option></select></label><div id="cart-time-field" hidden><label>Hora aproximada en el negocio<input type="time" id="cart-time"></label></div><button id="cart-send" disabled>Pedir para recoger por WhatsApp</button><p>${preview?'Vista privada del menú.':'El negocio confirma el total y el recogido.'}</p></section><script id="pb-menu-data" type="application/json">${data}</script><script src="/js/pb-food-truck-cart.js" defer></script>` : '';
   const special = currentSpecial(truck);
-  return page(truck.name || 'Vista previa del menú', `${previewActions}${kitchenStatus(truck)}<p>${esc(where)}</p><p>${esc(truck.hours)}</p><nav aria-label="Contacto y ubicación">${where ? `<a href="${esc(maps)}">Ver en Google Maps</a>` : ''}${contact}${renderSocialLinks(truck.social)}</nav>${special ? renderSpecial(special) : ''}${offer}${menuPhoto}${items ? `<div class="grid">${items}</div>` : menuPhoto ? '' : '<p>Aún no hay platos en este menú.</p>'}${cart}`,palette);
+  return page(truck.name || 'Vista previa del menú', `${previewActions}${identity}${kitchenStatus(truck)}<p>${esc(where)}</p><p>${esc(truck.hours)}</p><nav aria-label="Contacto y ubicación">${where ? `<a href="${esc(maps)}">Ver en Google Maps</a>` : ''}${contact}${renderSocialLinks(truck.social)}</nav>${special ? renderSpecial(special) : ''}${offer}${menuPhoto}${items ? `<div class="grid">${items}</div>` : menuPhoto ? '' : '<p>Aún no hay platos en este menú.</p>'}${cart}`,palette);
 }
 
 module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing,rawBody,webhookRouter=app,inviteEmail,openDraftRegistration=false,demoAccess=false,serviceCheckoutEnabled=false,requireAdmin,requireAdminCsrf}) {
@@ -231,7 +238,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     privatePage(res);
     const value = req.cookies[cookie];
     req.truck = typeof value==='string' && Object.values(read()).find(truck=>truck.session===hash(value) && truck.sessionUntil>Date.now());
-    if (!req.truck) return res.redirect(303,req.path.startsWith(servicePages.editor) ? servicePages.access : access);
+    if (!req.truck) return res.redirect(303,accessFor(pageTypes.find(type=>req.path.startsWith(type.editor))));
     if (req.method==='POST' && (!sameOrigin(req) || req.body.csrf!==req.truck.csrf)) return res.sendStatus(403);
     next();
   }
@@ -257,12 +264,14 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
   }
 
   const reviews = require('./pb-business-reviews')(app,{origin,owner,update,read,edit,csrf,clean,esc,page,limiter,privatePage,sameOrigin});
-  const {parseDraft} = servicePages.mountServicePages(app,{file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:checkoutReady && serviceCheckoutEnabled,requireAdmin,requireAdminCsrf});
+  const pageOptions = {file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:checkoutReady && serviceCheckoutEnabled,requireAdmin,requireAdminCsrf};
+  const editors = Object.fromEntries(Object.keys(servicePages.routes).map(type=>[type,servicePages.mountServicePages(app,pageOptions,type)]));
   require('./pb-food-sales')(app,{panel,page,esc,owner,csrf,update});
   const publicOffer = require('./pb-food-coupons')(app,{panel,menuPath,directory,origin,page,esc,read,edit,owner,csrf,update,privatePage,sameOrigin,limiter});
 
   app.get(access,(req,res)=>{
-    const title = req.query.tipo === 'servicios' ? 'Crea o abre tu página de servicios' : 'Crea o abre tu menú';
+    const type = accessType(req.query.tipo);
+    const title = {service:'Crea o abre tu página de servicios',shop:'Crea o abre tu catálogo'}[type?.profile] || 'Crea o abre tu menú';
     privatePage(res).send(page(title,`<form class="card" method="post">${field('Correo electrónico','email','','email',true)}<button>Enviar enlace de acceso</button></form>`));
   });
   app.post(access,limiter,async(req,res)=>{
@@ -270,23 +279,24 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     if(!sameOrigin(req)) return res.sendStatus(403);
     const email=clean(req.body?.email,254).toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.sendStatus(400);
-    const accessPath=req.query.tipo === 'servicios' ? servicePages.access : access;
+    const type = accessType(req.query.tipo);
+    const accessPath = accessFor(type);
     const confirmation = () => res.send(page('Revisa tu correo',`<p>Busca el mensaje de Planeta Boricua. Si no lo ves, revisa el correo no deseado. El enlace dura 20 minutos.</p><p><a href="${accessPath}">Corregir el correo o pedir otro enlace</a></p>`));
     if (!openDraftRegistration && !canJoin(email) && !Object.values(read()).some(truck=>truck.email===email && truck.subscription)) return confirmation();
-    const serviceLogin = req.query.tipo === 'servicios';
-    const intake = serviceLogin ? parseDraft(req.body) : null;
+    const intake = type ? editors[type.profile].parseDraft(req.body) : null;
+    const intakeKey = type?.profile+'Intake';
     const secret=token();
     const requested = edit(records=>{
       let truck=Object.values(records).find(item=>item.email===email);
       if (openDraftRegistration && truck?.loginRequestedAt > Date.now()-60_000) return false;
       if(!truck){const id=randomUUID();truck=records[id]={id,email,items:[]};}
-      if (serviceLogin && intake && !truck.service) truck.serviceIntake = intake;
-      Object.assign(truck,{login:hash(secret),loginKind:serviceLogin?'services':'food',loginUntil:Date.now()+20*60_000,loginRequestedAt:Date.now()});
+      if (intake && !truck[type.profile]) truck[intakeKey] = intake;
+      Object.assign(truck,{login:hash(secret),loginKind:type?.loginKind || 'food',loginUntil:Date.now()+20*60_000,loginRequestedAt:Date.now()});
       return true;
     });
     if (!requested) return confirmation();
     try {
-      await sendLink(email,origin+access+'/'+secret+(req.query.tipo === 'servicios' ? '?tipo=servicios' : ''));
+      await sendLink(email,origin+access+'/'+secret+(type ? '?tipo='+req.query.tipo : ''));
     } catch (error) {
       edit(records=>{
         const truck=Object.values(records).find(item=>item.email===email);
@@ -303,29 +313,32 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
   app.get(access+'/:token',(req,res)=>{
     privatePage(res);
     if(!/^[0-9a-f]{64}$/.test(req.params.token)) return res.sendStatus(404);
-    const label = req.query.tipo === 'servicios' ? 'Entrar a Servicios' : 'Entrar a mi menú';
+    const type = accessType(req.query.tipo);
+    const label = {service:'Entrar a Servicios',shop:'Entrar a mi catálogo'}[type?.profile] || 'Entrar a mi menú';
     res.send(page('Confirma tu acceso',`<form method="post"><button>${label}</button></form>`));
   });
   app.post(access+'/:token',limiter,(req,res)=>{
     privatePage(res);
     if(!sameOrigin(req)) return res.sendStatus(403);
     const session=token();
-    const serviceLogin=req.query.tipo === 'servicios';
+    const type = accessType(req.query.tipo);
+    const loginKind = type?.loginKind || 'food';
     const valid=edit(records=>{
       const truck=Object.values(records).find(item=>item.login===hash(req.params.token) && item.loginUntil>Date.now());
-      if(!truck || (truck.loginKind && truck.loginKind!==(serviceLogin?'services':'food'))) return false;
+      if(!truck || (truck.loginKind || 'food')!==loginKind) return false;
       delete truck.login;
       delete truck.loginKind;
-      if (serviceLogin) {
-        if (truck.serviceIntake && !truck.service) truck.service=truck.serviceIntake;
-        delete truck.serviceIntake;
+      if (type) {
+        const key = type.profile+'Intake';
+        if (truck[key] && !truck[type.profile]) truck[type.profile] = truck[key];
+        delete truck[key];
       }
       Object.assign(truck,{session:hash(session),sessionUntil:Date.now()+8*3_600_000,csrf:token()});
       return true;
     });
-    if(!valid) return res.status(400).send(page('Enlace vencido o ya usado',`<a href="${req.query.tipo === 'servicios' ? servicePages.access : access}">Solicitar otro</a>`));
+    if(!valid) return res.status(400).send(page('Enlace vencido o ya usado',`<a href="${accessFor(type)}">Solicitar otro</a>`));
     res.cookie(cookie,session,{httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:'),path:base,maxAge:8*3_600_000});
-    res.redirect(303,req.query.tipo === 'servicios' ? servicePages.editor+'?estado=acceso' : panel);
+    res.redirect(303,editorFor(type)+(type ? '?estado=acceso' : ''));
   });
 
   const photoFile = truck => path.join(file + '.photos', truck.id + '.webp');
@@ -363,7 +376,10 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     if (truck.active) {
       const url = menuPath(truck);
       return `<p>Tu menú está publicado.</p><a class="action" href="${url}">Ver mi menú público</a>
-        <a class="action" href="${url}/qr">Descargar QR</a>`;
+        <label>Enlace para compartir<input type="url" readonly data-service-link value="${esc(origin+url)}"></label>
+        <button type="button" class="secondary-action" data-service-copy>Copiar enlace</button>
+        <a class="action" href="${url}/qr">Descargar QR</a><p role="status" data-service-copy-status></p>
+        <script src="/js/pb-service-onboarding.js" defer></script>`;
     }
 
     if (canActivate(truck)) {
@@ -388,7 +404,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     const items=truck.items.map(item=>`<li><a href="${panel}/plato/${item.id}">${esc(item.name)}</a> · ${money(item.cents)} ${item.available?'':'· Agotado'}</li>`).join('');
     const basics = profileFields.filter(([, key]) => ['name','whatsapp','city'].includes(key))
       .map(([label,key]) => field(key === 'whatsapp' ? 'WhatsApp' : label,key,truck[key],key === 'whatsapp' ? 'tel' : 'text',true)).join('');
-    const details = profileFields.filter(([, key]) => !['name','whatsapp','city'].includes(key))
+    const details = profileFields.filter(([, key]) => !['name','whatsapp','city','description'].includes(key))
       .map(([label,key]) => field(label,key,key === 'state' ? truck[key] || 'Puerto Rico' : truck[key],key === 'phone' ? 'tel' : 'text')).join('');
     return page('Administra tu menú', `
       <nav aria-label="Accesos rápidos"><a href="#cocina">Cocina</a><a href="#especial">Especiales</a><a href="${panel}/cupones">Cupones</a><a href="${panel}/ventas">Ventas</a><a href="#menu">Mi menú</a><a href="${panel}/vista-previa">Vista previa</a><a href="#publicar">Publicar y compartir</a><a href="#ubicacion">Ubicación y redes</a></nav>
@@ -404,12 +420,21 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
       ${reviews.foodOwner(truck)}
       ${specialEditor(truck,specialDraft,specialError)}
       <form class="card" method="post" id="ubicacion">${csrf(truck)}<h2>Mi negocio</h2>${basics}
-        <details ${error ? 'open' : ''}><summary>Horario, ubicación, redes y estilo</summary>${details}
+        <label>Sobre tu negocio (opcional)<textarea name="description" rows="4" maxlength="2000">${esc(truck.description)}</textarea></label>
+        <details ${error ? 'open' : ''}><summary>Horario, ubicación y estilo</summary>${details}
         <fieldset><legend>Estilo de mi menú</legend>${colors}</fieldset>
-        <fieldset><legend>Redes sociales</legend>${social}</fieldset>
         <fieldset><legend>Métodos de pago de los pedidos</legend>${payments}</fieldset></details>
+        <fieldset><legend>Redes sociales (opcional)</legend>${social}</fieldset>
         <button>Guardar perfil</button>
       </form>
+      <section class="card" id="logo"><h2>Logo de tu negocio</h2>
+        ${truck.logo ? `<img class="service-logo" src="${panel}/logo" alt="Logo actual">` : ''}
+        <form method="post" action="${panel}/logo" data-menu-photo data-service-image="logo">${csrf(truck)}
+          <label>${truck.logo ? 'Reemplazar logo' : 'Subir logo'}<input type="file" accept="image/jpeg,image/png,image/webp" required></label>
+          <input type="hidden" name="photo"><button>Guardar logo</button><p role="status" data-photo-status></p>
+        </form>
+        ${truck.logo ? `<form method="post" action="${panel}/logo/retirar">${csrf(truck)}<button class="secondary-action">Quitar logo</button></form>` : ''}
+      </section>
       <section class="card" id="menu"><h2>Mi menú</h2>
         ${photoExists ? `<img class="menu-thumbnail" src="${panel}/foto" alt="Foto actual del menú">` : ''}
         <form method="post" action="${panel}/foto" data-menu-photo>${csrf(truck)}
@@ -486,8 +511,22 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     res.set('Cache-Control','no-store').type('webp').sendFile(path.resolve(photoFile(truck)));
   }
 
+  const logoFile = truck => path.resolve(file+'.photos',truck.id+'-logo.webp');
+  const sendLogo = (truck,res) => truck.logo
+    ? res.set('Cache-Control','no-store').type('webp').sendFile(logoFile(truck))
+    : res.sendStatus(404);
+  app.get(panel+'/logo',owner,(req,res)=>sendLogo(req.truck,res));
+  app.get(directory+'/:id/logo',(req,res)=>{
+    const truck = read()[req.params.id];
+    return truck?.active ? sendLogo(truck,res) : res.sendStatus(404);
+  });
+  app.post(panel+'/logo/retirar',owner,(req,res)=>{
+    update(req,truck=>{delete truck.logo;});
+    res.redirect(303,panel+'#logo');
+  });
   app.get(panel+'/foto',owner,(req,res)=>sendPhoto(req.truck,res));
-  app.post(panel+'/foto',owner,async(req,res)=>{
+  app.post([panel+'/foto',panel+'/logo'],owner,async(req,res)=>{
+    const logo = req.path.endsWith('/logo');
     const encoded = clean(req.body.photo, 2_000_001);
     if (!encoded || encoded.length > 2_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
       return res.status(400).send(ownerPanel(req.truck, 'Escoge una imagen más pequeña y vuelve a subirla.'));
@@ -497,11 +536,11 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
       const source = sharp(Buffer.from(encoded,'base64'), {limitInputPixels:6_000_000});
       const {format} = await source.metadata();
       if (!['jpeg','png','webp'].includes(format)) throw new Error('Formato no admitido');
-      image = await source.rotate().resize({width:1800,height:2200,fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer();
+      image = await source.rotate().resize({width:logo ? 600 : 1800,height:logo ? 600 : 2200,fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer();
     } catch {
       return res.status(400).send(ownerPanel(req.truck, 'No pudimos abrir la imagen. Prueba con una foto o captura JPG, PNG o WebP.'));
     }
-    const target = photoFile(req.truck);
+    const target = logo ? logoFile(req.truck) : photoFile(req.truck);
     const temporary = target + '.' + randomUUID() + '.tmp';
     await fs.promises.mkdir(path.dirname(target), {recursive:true});
     try {
@@ -510,7 +549,8 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     } finally {
       await fs.promises.rm(temporary,{force:true});
     }
-    res.redirect(303,panel+'#menu');
+    if (logo) update(req,truck=>{truck.logo=true;});
+    res.redirect(303,panel+(logo ? '#logo' : '#menu'));
   });
   app.get(panel+'/vista-previa',owner,(req,res)=>{
     const truck = req.truck;
@@ -542,20 +582,22 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     res.redirect(303,req.body.next === '1' ? panel+'/plato/nuevo' : panel+'#menu');
   });
 
-  for (const [editor, isService] of [[panel,false],[servicePages.editor,true]]) {
+  for (const type of [null,...pageTypes]) {
+    const editor = editorFor(type);
+    const title = type?.profile==='shop' ? 'catálogo' : 'página de servicios';
     app.post(editor+'/activar',owner,async(req,res)=>{
       const truck=req.truck;
-      const state=isService ? truck.serviceBilling || {} : truck;
-      const eligible=isService
-        ? checkoutReady && serviceCheckoutEnabled && !truck.demo && !truck.serviceCourtesy && !state.subscription && !state.hold && servicePages.complete(truck.service)
+      const state=type ? truck[type.billing] || {} : truck;
+      const eligible=type
+        ? checkoutReady && serviceCheckoutEnabled && !truck.demo && !truck[type.courtesy] && !state.subscription && !state.hold && servicePages.complete(truck[type.profile])
         : canActivate(truck);
       if (!eligible) return res.sendStatus(409);
-      const key=isService ? 'estado' : 'publicacion';
-      if (isService && !update(req,record=>{
-        const current=record.serviceBilling || {};
-        if (record.serviceCourtesy || current.subscription || current.hold ||
+      const key=type ? 'estado' : 'publicacion';
+      if (type && !update(req,record=>{
+        const current=record[type.billing] || {};
+        if (record[type.courtesy] || current.subscription || current.hold ||
             (current.checkoutPendingAt && current.checkoutPendingAt>Date.now()-60_000)) return false;
-        record.serviceBilling={...current,checkoutPendingAt:Date.now()};
+        record[type.billing]={...current,checkoutPendingAt:Date.now()};
         return true;
       })) return res.redirect(303,editor+'?estado=confirmando');
       try {
@@ -563,36 +605,43 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
         let session=state.checkout && await stripe.checkout.sessions.retrieve(state.checkout);
         if(session?.status==='complete') return res.redirect(303,editor+'?'+key+'=confirmando');
         if(session?.status!=='open'){
-          const metadata=isService ? {pbServicePage:truck.id} : {pbFoodTruck:truck.id};
+          const metadata=type ? {[type.profile==='shop' ? 'pbShopPage' : 'pbServicePage']:truck.id} : {pbFoodTruck:truck.id};
           session=await stripe.checkout.sessions.create({
             mode:'subscription',customer_email:truck.email,locale:'es',client_reference_id:truck.id,
             integration_identifier:'pb-food-hzrmyqvk',
             ...(billing.taxMode === 'automatic' ? {automatic_tax:{enabled:true},billing_address_collection:'required'} : {}),
-            ...(isService ? {custom_text:{submit:{message:'Activa tu página de servicios de Planeta Boricua. Incluye los primeros 30 días.'}}} : {}),
+            ...(type ? {custom_text:{submit:{message:`Activa tu ${title} de Planeta Boricua. Incluye los primeros 30 días.`}}} : {}),
             line_items:[{price:billing.setup,quantity:1},{price:billing.monthly,quantity:1}],
             subscription_data:{trial_period_days:30,metadata},metadata,
             success_url:origin+editor+'?'+key+'=confirmando',cancel_url:origin+editor+'?'+key+'=cancelada'
-          },{idempotencyKey:(isService?'pb-service-':'pb-food-')+truck.id+'-'+(state.checkout || 'initial')});
+          },{idempotencyKey:('pb-'+(type?.profile || 'food')+'-')+truck.id+'-'+(state.checkout || 'initial')});
           update(req,record=>{
-            if (isService) record.serviceBilling={...record.serviceBilling,checkout:session.id};
+            if (type) record[type.billing]={...record[type.billing],checkout:session.id};
             else record.checkout=session.id;
           });
         }
         return res.redirect(303,session.url);
       } catch (error) {
-        if (!isService) throw error;
-        console.error('[PB servicios activación]',error.code || error.name);
+        if (!type) throw error;
+        console.error('[PB activación]',type.profile,error.code || error.name);
         return res.redirect(303,editor+'?estado=pago-no-disponible');
       } finally {
-        if (isService) update(req,record=>{delete record.serviceBilling.checkoutPendingAt;});
+        if (type) update(req,record=>{delete record[type.billing].checkoutPendingAt;});
       }
     });
     app.post(editor+'/facturacion',owner,async(req,res)=>{
-      const customer=isService ? req.truck.serviceBilling?.customer : req.truck.customer;
+      const customer=type ? req.truck[type.billing]?.customer : req.truck.customer;
       if(!billingReady || !customer) return res.sendStatus(409);
       const session=await stripe.billingPortal.sessions.create({customer,return_url:origin+editor,configuration:billing.portal || undefined});
       res.redirect(303,session.url);
     });
+  }
+  function matchProfile(records, matches) {
+    for (const type of pageTypes) {
+      const account = records.find(record=>matches(record,type));
+      if (account) return {type,account};
+    }
+    return null;
   }
   const riskEvents = ['charge.dispute.created','charge.refunded','radar.early_fraud_warning.created'];
   const checkoutEvents = ['checkout.session.completed','checkout.session.async_payment_succeeded'];
@@ -610,10 +659,10 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
       // Checkout creates a dedicated Stripe Customer for each new food truck.
       const charge=event.type==='charge.refunded' ? object : await stripe.charges.retrieve(stripeId(object.charge));
       const customerId=stripeId(charge.customer);
-      const service=customerId && records.find(record=>record.serviceBilling?.customer===customerId);
-      if (service) {
+      const profile = customerId && matchProfile(records,(record,type)=>record[type.billing]?.customer===customerId);
+      if (profile) {
         edit(list=>{
-          const state=list[service.id].serviceBilling;
+          const state=list[profile.account.id][profile.type.billing];
           state.hold={event:event.id,type:event.type};
         });
         return res.sendStatus(200);
@@ -635,10 +684,10 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     const invoice=invoiceEvents.includes(event.type);
     const subscriptionId=checkout ? stripeId(object.subscription) : subscription ? object.id : invoice ? invoiceSubscription(object) : null;
     if (!subscriptionId) return res.sendStatus(200);
-    const service=checkout
-      ? records.find(record=>record.serviceBilling?.checkout===object.id)
-      : records.find(record=>record.serviceBilling?.subscription===subscriptionId);
-    const truck=service || (checkout
+    const profile = matchProfile(records,(record,type)=>checkout
+      ? record[type.billing]?.checkout===object.id
+      : record[type.billing]?.subscription===subscriptionId);
+    const truck=profile?.account || (checkout
       ? records.find(record=>record.checkout===object.id)
       : records.find(record=>record.subscription===subscriptionId));
     if (!truck || (checkout && object.payment_status!=='paid')) return res.sendStatus(200);
@@ -651,12 +700,13 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     edit(list=>{
       const record=list[truck.id];
       const active=['active','trialing'].includes(current.status);
-      if (service) {
-        const state=record.serviceBilling;
+      if (profile) {
+        const {type} = profile;
+        const state=record[type.billing];
         if (state.subscription && state.subscription!==current.id) return;
         if (checkout && state.checkout!==object.id) return;
-        if (checkout && !state.subscription && servicePages.complete(record.service)) {
-          record.servicePublished={...record.service};
+        if (checkout && !state.subscription && servicePages.complete(record[type.profile])) {
+          record[type.published]={...record[type.profile]};
         }
         Object.assign(state,{subscription:current.id,customer,active,trialEnd:current.trial_end || state.trialEnd || null});
         return;
@@ -703,6 +753,6 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
   app.get(directory+'/:id/qr',async(req,res)=>{
     const truck=read()[req.params.id];
     if(!truck?.active) return res.sendStatus(404);
-    res.attachment('menu-pb.png').type('png').send(await QRCode.toBuffer(origin+directory+'/'+truck.id,{width:640}));
+    res.set('Cache-Control','no-store').attachment('menu-pb.png').type('png').send(await QRCode.toBuffer(origin+directory+'/'+truck.id,{width:640}));
   });
 };
