@@ -1,7 +1,6 @@
 const { editorialSections } = require('./editorial-sections');
 const { navIcon } = require('./nav-icons');
 const { withGetYourGuide } = require('./getyourguide');
-const { withBusinessPromo } = require('./business-promo');
 const { renderSubscriberForm } = require('./subscriber-form');
 
 function normalizePath(pathname) {
@@ -38,7 +37,6 @@ function renderSiteHeader(pathname, {english = false, newsletter = '#pb-boletin'
   const homeLink = ['/','Inicio','Home','home'];
   const more = [
     ['/bori-aguzao','Bori-Aguza’o','Bori-Aguza’o','business'],
-    [english ? '/tu-negocio/en' : '/tu-negocio','Tu negocio','Your business','business'],
     ['/quienes-somos','Quiénes somos','About us','about'],
     ['/anunciate-en-pb','Anúnciate en PB','Advertise','ads'],
     ['/contacto','Contacto','Contact','contact'],
@@ -48,7 +46,6 @@ function renderSiteHeader(pathname, {english = false, newsletter = '#pb-boletin'
     if (href === '/') return home;
     if (href === '/feria-artesanos') return current === href || current.startsWith(href+'/') || current.startsWith('/artesanos/');
     if (href === '/recursos') return ['/recursos','/mudarse-de-pr','/regresar-a-pr'].includes(current);
-    if (href.startsWith('/tu-negocio')) return /^\/(?:tu-negocio|crea-tu-menu)(?:\/en)?$/.test(current);
     return current === href || current.startsWith(href+'/');
   };
   const render = ([href,es,en,icon]) => `<a href="${href}"${active(href)?' aria-current="page"':''}>${navIcon(icon)}<span class="pb-nav-label">${t(es,en)}</span></a>`;
@@ -93,7 +90,6 @@ function withPBSiteShell(html, pathname) {
   } else {
     result = result.replace(/<body\b[^>]*>/i, body => body + header);
   }
-  result = withBusinessPromo(result, current);
   result = withGetYourGuide(result, current);
   // The former static index was cached as immutable for a year.
   result = result.replace(/href=(["'])\/pueblos\/?\1/g, 'href=$1/pueblos/?v=2$1');
