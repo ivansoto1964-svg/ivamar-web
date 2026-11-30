@@ -1,0 +1,130 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { mkdtempSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const express = require('express');
+const Stripe = require('stripe');
+const QRCode = require('qrcode');
+const mount = require('../src/services/pb-food-trucks');
+
+test('service owner previews, recovers access, pays, publishes and downloads QR with existing routes', async t => {
+  const folder = mkdtempSync(join(tmpdir(),'pb-service-'));
+  const file = join(folder,'accounts.json');
+  const app = express(), webhookRouter = express.Router();
+  app.use(webhookRouter);
+  app.use(require('cookie-parser')(),express.urlencoded({extended:false}));
+  const server = app.listen(0,'127.0.0.1');
+  t.after(()=>{server.close();rmSync(folder,{recursive:true,force:true});});
+  await new Promise(resolve=>server.once('listening',resolve));
+  const origin = 'http://127.0.0.1:'+server.address().port;
+  const sent = [];
+  const session = {id:'cs_servicios',status:'open',url:'https://checkout.stripe.com/c/pay/test'};
+  const subscription = {id:'sub_servicios',customer:'cus_servicios',status:'trialing',trial_end:Math.floor(Date.now()/1000)+2592000,items:{data:[{price:'monthly'}]}};
+  let checkoutRequest;
+  const stripe = {
+    webhooks:Stripe.webhooks,
+    accounts:{retrieve:async()=>({id:'acct_test',charges_enabled:true})},
+    prices:{retrieve:async id=>({active:true,currency:'usd',livemode:false,unit_amount:id==='setup'?4900:999,type:id==='setup'?'one_time':'recurring',recurring:{interval:'month',interval_count:1}})},
+    checkout:{sessions:{create:async(data,options)=>{checkoutRequest={data,options};return session;},retrieve:async()=>session}},
+    subscriptions:{retrieve:async()=>subscription},
+    billingPortal:{sessions:{create:async()=>({url:'https://billing.stripe.com/test'})}}
+  };
+  mount(app,{file,origin,openDraftRegistration:true,serviceCheckoutEnabled:true,stripe,webhookRouter,
+    rawBody:express.raw({type:'application/json'}),limiter:(_req,_res,next)=>next(),
+    billing:{setup:'setup',monthly:'monthly',webhook:'fixture',live:false,account:'acct_test'},
+    sendLink:async(email,url)=>sent.push({email,url}),
+    requireAdmin:(req,res,next)=>{
+      if (req.get('x-admin-test')!=='yes') return res.sendStatus(401);
+      req.pbAdminSession={csrf:'admin-fixture'};
+      return next();
+    },
+    requireAdminCsrf:(req,res,next)=>req.body.csrf==='admin-fixture'?next():res.sendStatus(403)
+  });
+  const editor='/crea-tu-menu/servicios';
+  const access='/crea-tu-menu/acceso?tipo=servicios';
+  const post=(url,data,headers={})=>fetch(new URL(url,origin),{method:'POST',headers:{Origin:origin,...headers},body:new URLSearchParams(data),redirect:'manual'});
+  const get=(url,headers={})=>fetch(new URL(url,origin),{headers,redirect:'manual'});
+  const record=email=>Object.values(JSON.parse(readFileSync(file))).find(account=>account.email===email);
+  async function signIn(message){
+    const response=await post(message.url,{});
+    assert.equal(response.status,303);
+    assert.equal(response.headers.get('location'),editor+'?estado=acceso');
+    const Cookie=response.headers.get('set-cookie').split(';')[0];
+    const html=await (await get(editor,{Cookie})).text();
+    return {Cookie,html,csrf:html.match(/name="csrf" value="([^"]+)"/)[1]};
+  }
+  async function webhook(type,object,valid=true){
+    const payload=JSON.stringify({id:'evt_'+type,type,livemode:false,data:{object}});
+    const signature=Stripe.webhooks.generateTestHeaderString({payload,secret:valid?'fixture':'bad'});
+    return fetch(origin+'/crea-tu-menu/stripe-webhook',{method:'POST',headers:{'content-type':'application/json','stripe-signature':signature},body:payload});
+  }
+
+  const business={name:'Taller de prueba',area:'Hatillo',work:'Pintura y sellado',contactType:'phone',whatsapp:'7875550123'};
+  const preview=await post(editor+'/empezar',business);
+  assert.equal(preview.status,200);
+  assert.match(await preview.text(),/Taller de prueba[\s\S]+Guardar y enviarme el enlace/);
+  assert.equal(sent.length,0);
+  assert.equal((await post(editor+'/empezar',{...business,contactType:'booking',whatsapp:'javascript:alert(1)'})).status,400);
+  assert.equal((await post(access,{...business,email:'negocio@example.com'})).status,200);
+  const first=sent[0];
+  const records=JSON.parse(readFileSync(file));
+  records[record(first.email).id].loginUntil=0;
+  records[record(first.email).id].loginRequestedAt=0;
+  writeFileSync(file,JSON.stringify(records));
+  const expired=await post(first.url,{});
+  assert.equal(expired.status,400);
+  assert.match(await expired.text(),/href="\/crea-tu-menu\/acceso\?tipo=servicios"/);
+  await post(access,{email:first.email});
+  const owner=await signIn(sent[1]);
+  assert.match(owner.html,/Taller de prueba/);
+  assert.match(owner.html,/\$49 al publicar[\s\S]+\$9\.99 al mes/);
+  assert.equal((await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie})).status,409);
+
+  const checkout=await post(editor+'/activar',{csrf:owner.csrf},{Cookie:owner.Cookie});
+  assert.equal(checkout.headers.get('location'),session.url);
+  assert.deepEqual(checkoutRequest.data.line_items,[{price:'setup',quantity:1},{price:'monthly',quantity:1}]);
+  assert.equal(checkoutRequest.data.subscription_data.trial_period_days,30);
+  assert.match(checkoutRequest.options.idempotencyKey,/^pb-service-/);
+  const url='/servicios-pb/'+record(first.email).id;
+  const payment={id:session.id,subscription:subscription.id,customer:subscription.customer,payment_status:'paid'};
+  assert.equal((await webhook('checkout.session.completed',payment,false)).status,400);
+  await webhook('checkout.session.completed',{...payment,payment_status:'unpaid'});
+  assert.equal((await get(url)).status,404);
+  assert.match(await (await get(editor+'?estado=cancelada',{Cookie:owner.Cookie})).text(),/Tu borrador sigue guardado/);
+  await webhook('checkout.session.completed',payment);
+  await webhook('checkout.session.completed',payment);
+  assert.match(await (await get(url)).text(),/href="tel:\+17875550123"/);
+  assert.equal(record(first.email).active,undefined);
+  const qr=await get(url+'/qr');
+  assert.equal(qr.headers.get('content-type'),'image/png');
+  assert.deepEqual(Buffer.from(await qr.arrayBuffer()),await QRCode.toBuffer(origin+url,{width:640}));
+  assert.match(await (await get(editor+'?estado=confirmando',{Cookie:owner.Cookie})).text(),/Tu página está publicada[\s\S]+Copiar enlace[\s\S]+Descargar QR/);
+  assert.equal((await post(editor,{...business,work:'Pintura y jardinería',csrf:owner.csrf},{Cookie:owner.Cookie})).status,303);
+  assert.match(await (await get(url)).text(),/Pintura y sellado/);
+  await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie});
+  assert.match(await (await get(url)).text(),/Pintura y jardinería/);
+  assert.equal((await post(editor+'/facturacion',{csrf:owner.csrf},{Cookie:owner.Cookie})).headers.get('location'),'https://billing.stripe.com/test');
+  subscription.status='past_due';
+  await webhook('invoice.payment_failed',{customer:subscription.customer,subscription:subscription.id});
+  assert.equal((await get(url+'/qr')).status,404);
+  subscription.status='active';
+  await webhook('invoice.paid',{customer:subscription.customer,subscription:subscription.id});
+  assert.equal((await get(url+'/qr')).status,200);
+
+  const courtesyEmail='cortesia@example.com';
+  await post(access,{...business,name:'Perfil de cortesía',email:courtesyEmail});
+  const courtesy=await signIn(sent.at(-1));
+  const grant={csrf:'admin-fixture',email:courtesyEmail,action:'grant'};
+  assert.equal((await post('/pb-control/servicios',grant)).status,401);
+  assert.equal((await post('/pb-control/servicios',{...grant,csrf:'wrong'},{'X-Admin-Test':'yes'})).status,403);
+  assert.match(await (await post('/pb-control/servicios',grant,{'X-Admin-Test':'yes'})).text(),/Cortesía concedida/);
+  const courtesyUrl='/servicios-pb/'+record(courtesyEmail).id;
+  assert.equal((await get(courtesyUrl)).status,404);
+  assert.equal((await post(editor+'/publicar',{csrf:courtesy.csrf},{Cookie:courtesy.Cookie})).status,303);
+  assert.equal((await get(courtesyUrl)).status,200);
+  assert.match(await (await post('/pb-control/servicios',{...grant,action:'revoke'},{'X-Admin-Test':'yes'})).text(),/Cortesía retirada/);
+  assert.equal((await get(courtesyUrl)).status,404);
+});
