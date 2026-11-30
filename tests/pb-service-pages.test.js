@@ -8,6 +8,7 @@ const { join } = require('node:path');
 const express = require('express');
 const Stripe = require('stripe');
 const QRCode = require('qrcode');
+const sharp = require('sharp');
 const mount = require('../src/services/pb-food-trucks');
 
 test('service owner previews, recovers access, pays, publishes and downloads QR with existing routes', async t => {
@@ -62,7 +63,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
     return fetch(origin+'/crea-tu-menu/stripe-webhook',{method:'POST',headers:{'content-type':'application/json','stripe-signature':signature},body:payload});
   }
 
-  const business={name:'Taller de prueba',area:'Hatillo',work:'Pintura y sellado',contactType:'phone',whatsapp:'7875550123'};
+  const business={name:'Taller de prueba',area:'Hatillo',work:'Pintura y sellado',description:'Trabajamos en el norte de Puerto Rico.',contactType:'phone',whatsapp:'7875550123'};
   const preview=await post(editor+'/empezar',business);
   assert.equal(preview.status,200);
   assert.match(await preview.text(),/Taller de prueba[\s\S]+Guardar y enviarme el enlace/);
@@ -83,6 +84,30 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.match(owner.html,/\$49 al publicar[\s\S]+\$9\.99 al mes/);
   assert.equal((await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie})).status,409);
 
+  assert.match(owner.html,/Logo de tu negocio[\s\S]+Galería de trabajos/);
+  const media = await sharp({create:{width:24,height:24,channels:4,background:{r:25,g:50,b:75,alpha:0.5}}}).png().toBuffer();
+  const ownerHeaders = {Cookie:owner.Cookie};
+  const upload = (kind, caption = '') => post(editor+'/foto',{kind,caption,photo:media.toString('base64'),csrf:owner.csrf},ownerHeaders);
+  assert.equal((await post(editor+'/foto',{kind:'logo',photo:'invalid',csrf:owner.csrf},ownerHeaders)).status,400);
+  assert.equal((await upload('legacy')).status,303);
+  const existing = record(first.email).service.gallery[0].id;
+  const withLegacyPhoto = JSON.parse(readFileSync(file));
+  const legacyProfile = withLegacyPhoto[record(first.email).id].service;
+  delete legacyProfile.gallery;
+  legacyProfile.photo = existing;
+  writeFileSync(file,JSON.stringify(withLegacyPhoto));
+  assert.equal((await get(editor+'/trabajos/'+existing,ownerHeaders)).status,200);
+  assert.equal((await upload('logo')).status,303);
+  assert.equal((await upload('work','Techo sellado en Hatillo')).status,303);
+  const logo = await get(editor+'/logo',ownerHeaders);
+  assert.equal(logo.status,200);
+  assert.equal((await sharp(Buffer.from(await logo.arrayBuffer())).metadata()).hasAlpha,true);
+  assert.equal((await get(editor+'/logo')).status,303);
+  const galleryIds = record(first.email).service.gallery.map(work=>work.id);
+  assert.equal(galleryIds.length,2);
+  assert.equal(galleryIds[0],existing);
+  assert.match(await (await get(editor+'/vista-previa',ownerHeaders)).text(),/Logo de Taller de prueba[\s\S]+Sobre el negocio[\s\S]+Trabajos realizados[\s\S]+Techo sellado en Hatillo/);
+
   const checkout=await post(editor+'/activar',{csrf:owner.csrf},{Cookie:owner.Cookie});
   assert.equal(checkout.headers.get('location'),session.url);
   assert.deepEqual(checkoutRequest.data.line_items,[{price:'setup',quantity:1},{price:'monthly',quantity:1}]);
@@ -97,6 +122,12 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   await webhook('checkout.session.completed',payment);
   await webhook('checkout.session.completed',payment);
   assert.match(await (await get(url)).text(),/href="tel:\+17875550123"/);
+  assert.equal((await get(url+'/logo')).status,200);
+  assert.equal((await get(url+'/foto')).status,200);
+  assert.equal((await get(url+'/trabajos/'+galleryIds[1])).status,200);
+  assert.equal((await post(editor+'/foto/retirar',{kind:'work',id:galleryIds[1],csrf:owner.csrf},ownerHeaders)).status,303);
+  assert.equal((await get(editor+'/trabajos/'+galleryIds[1],ownerHeaders)).status,404);
+  assert.equal((await get(url+'/trabajos/'+galleryIds[1])).status,200);
   assert.equal(record(first.email).active,undefined);
   const qr=await get(url+'/qr');
   assert.equal(qr.headers.get('content-type'),'image/png');
@@ -106,6 +137,8 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.match(await (await get(url)).text(),/Pintura y sellado/);
   await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie});
   assert.match(await (await get(url)).text(),/Pintura y jardinería/);
+  assert.equal((await get(url+'/trabajos/'+galleryIds[1])).status,404);
+  assert.equal((await get(url+'/trabajos/'+galleryIds[0])).status,200);
   assert.equal((await post(editor+'/facturacion',{csrf:owner.csrf},{Cookie:owner.Cookie})).headers.get('location'),'https://billing.stripe.com/test');
   subscription.status='past_due';
   await webhook('invoice.payment_failed',{customer:subscription.customer,subscription:subscription.id});

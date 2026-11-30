@@ -37,3 +37,10 @@ textarea{display:block;width:100%;border:1px solid #bdb0ab;border-radius:.55rem;
 .kitchen-open{color:#17633e;background:#e9f8ef}
 .kitchen-closed{color:#8d241c;background:#ffede9}
 small.kitchen-closed{display:inline-block;padding:.12rem .4rem;border-radius:.25rem}
+.service-logo{display:block;width:clamp(5rem,20vw,9rem);height:auto;max-height:9rem;object-fit:contain;object-position:left center;border-radius:.55rem;margin-block:1rem}
+.service-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
+.service-gallery:empty{display:none}
+.service-gallery figure{min-width:0;margin:0}
+.service-gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--bg);border-radius:.65rem}
+.service-gallery figcaption{margin:.55rem 0;overflow-wrap:anywhere}
+.service-gallery form{margin-top:.55rem}

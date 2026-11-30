@@ -11,6 +11,9 @@ const publicBase = '/servicios-pb';
 const access = '/crea-tu-menu/acceso?tipo=servicios';
 const start = editor + '/empezar';
 const admin = '/pb-control/servicios';
+const galleryLimit = 6;
+const gallery = profile => profile?.gallery ?? (profile?.photo ? [{id:profile.photo,caption:''}] : []);
+const images = profile => [profile?.logo,...gallery(profile).map(work=>work.id)].filter(Boolean);
 const complete = profile => Boolean(profile?.name && profile.area && profile.work &&
   (profile.contactType === 'booking' ? bookingUrl(profile.whatsapp) : /^[1-9]\d{7,14}$/.test(profile.whatsapp || '')));
 const entitlement = account => Boolean(account.serviceCourtesy || (account.serviceBilling?.active && !account.serviceBilling?.hold));
@@ -35,13 +38,14 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     const info = {
       name:clean(body.name,100),area:clean(body.area,200),work:clean(body.work,1000),
       category:body.category==='mechanic' && contactType==='whatsapp' ? 'mechanic' : 'service',
-      hours:clean(body.hours,160),contactType,whatsapp:contact
+      description:clean(body.description,2000),hours:clean(body.hours,160),contactType,whatsapp:contact
     };
     return complete(info) ? info : null;
   }
   const basics = info => `
     ${field('Nombre del negocio','name',info.name,'text',true)}
     ${field('Pueblos o zonas que cubres','area',info.area,'text',true)}
+    <label>Sobre tu negocio (opcional)<textarea name="description" rows="4" maxlength="2000" placeholder="Cuenta quién eres y qué distingue tu trabajo.">${esc(info.description)}</textarea></label>
     <label>¿Qué servicios ofreces?<textarea name="work" rows="4" maxlength="1000" required>${esc(info.work)}</textarea></label>
     <label>¿Cómo te contactan?<select name="contactType">
       ${[['whatsapp','WhatsApp'],['phone','Llamada'],['booking','Enlace de citas']].map(([value,label])=>`<option value="${value}" ${info.contactType===value?'selected':''}>${label}</option>`).join('')}
@@ -51,7 +55,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   const script = '<script src="/js/pb-service-onboarding.js" defer></script>';
   const previewFields = info => Object.entries(info).map(([name,value])=>`<input type="hidden" name="${name}" value="${esc(value)}">`).join('');
   const startForm = (info={}, error='') => page('Crea tu página de servicios',`
-    <p>Escribe lo básico y mira cómo quedará tu página antes de guardarla.</p>${checkoutReady ? price : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
+    <p>Escribe lo básico para ver tu perfil. Después de guardarlo con tu correo, podrás añadir tu logo y fotos de tus trabajos.</p>${checkoutReady ? price : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
     ${error ? `<p role="alert">${esc(error)}</p>` : ''}
     <form class="card" method="post" action="${start}" data-pb-service-submit="pb_service_preview">${basics(info)}<button>Ver mi página</button></form>
     <p><a href="${access}">Ya tengo una página o un borrador</a></p>
@@ -62,7 +66,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     if (!sameOrigin(req)) return res.sendStatus(403);
     const info = parseDraft(req.body);
     if (!info) return res.status(400).send(startForm(req.body || {},'Completa los datos y verifica que el contacto coincida con el método que elegiste.'));
-    return res.send(servicePage({service:info},true,`<h2>Tu vista previa</h2><p>Añade tu correo para guardar o continuar desde otro dispositivo.</p>
+    return res.send(servicePage({service:info},true,`<h2>Tu vista previa</h2><p>Guarda con tu correo para subir tu logo, añadir fotos de trabajos y seguir editando.</p>
       <form action="${access}" method="post" data-pb-service-submit="pb_service_request_access">${previewFields(info)}${field('Correo electrónico','email','','email',true)}<button>Guardar y enviarme el enlace</button></form>
       <form method="post" action="${start}/editar">${previewFields(info)}<button class="secondary-action">Cambiar datos</button></form>`));
   });
@@ -79,6 +83,22 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     if (!checkoutReady || account.serviceBilling?.hold) return '<p>La activación está pendiente. Puedes seguir editando tu borrador.</p>';
     return `${price}<form method="post" action="${editor}/activar" data-pb-service-submit="pb_service_checkout">${csrf(account)}<button>Publicar por $49</button></form>`;
   };
+  const uploadForm = (account, kind) => `<form method="post" action="${editor}/foto" data-menu-photo data-service-image="${kind}">${csrf(account)}
+    <input type="hidden" name="kind" value="${kind}">
+    <label>${kind === 'logo' ? 'Elige tu logo' : 'Elige una foto'}<input type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    ${kind === 'work' ? '<label>Descripción del trabajo (opcional)<input name="caption" maxlength="160" placeholder="Ejemplo: sellado de techo en Hatillo"></label>' : ''}
+    <input type="hidden" name="photo"><button>${kind === 'logo' ? 'Guardar logo' : 'Añadir foto'}</button>
+    <p role="status" data-photo-status></p><noscript>Activa JavaScript para subir imágenes.</noscript>
+  </form>`;
+  const removeForm = (account, kind, photo, label) => `<form method="post" action="${editor}/foto/retirar">${csrf(account)}
+    <input type="hidden" name="kind" value="${kind}"><input type="hidden" name="id" value="${esc(photo)}">
+    <button class="secondary-action">${label}</button>
+  </form>`;
+  const workGallery = (profile, base, account) => gallery(profile).map((work,index)=>`<figure>
+    <img src="${base}/trabajos/${esc(work.id)}" alt="${esc(work.caption || 'Trabajo '+(index+1)+' de '+profile.name)}" loading="lazy">
+    ${work.caption ? `<figcaption>${esc(work.caption)}</figcaption>` : ''}
+    ${account ? removeForm(account,'work',work.id,'Quitar foto '+(index+1)) : ''}
+  </figure>`).join('');
   const form = (account, error = '', notice = '') => {
     const info = account.service || {};
     const link = publicUrl(account);
@@ -101,12 +121,15 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
         </fieldset></details>
         <button>Guardar borrador</button>
       </form>
-      <section class="card" id="foto"><h2>Foto de tu trabajo</h2>
-        ${info.photo ? `<img class="menu-thumbnail" src="${editor}/foto" alt="Foto actual de tu trabajo">` : ''}
-        <form method="post" action="${editor}/foto" data-menu-photo>${csrf(account)}
-          <label>Elige una foto<input type="file" accept="image/*" required></label><input type="hidden" name="photo">
-          <button>Guardar foto</button><p role="status" data-photo-status></p>
-        </form>
+      <section class="card" id="logo"><h2>Logo de tu negocio</h2>
+        ${info.logo ? `<img class="service-logo" src="${editor}/logo" alt="Logo actual">` : ''}
+        ${uploadForm(account,'logo')}
+        ${info.logo ? removeForm(account,'logo',info.logo,'Quitar logo') : ''}
+      </section>
+      <section class="card" id="foto"><h2>Galería de trabajos</h2>
+        <p>${gallery(info).length} de ${galleryLimit} fotos. Puedes añadir una descripción a cada trabajo.</p>
+        <div class="service-gallery">${workGallery(info,editor,account)}</div>
+        ${gallery(info).length < galleryLimit ? uploadForm(account,'work') : '<p>Quita una foto para añadir otra.</p>'}
       </section>
       <section class="card"><h2>Vista previa y publicación</h2>
         <a class="action" href="${editor}/vista-previa">Vista previa</a>
@@ -123,6 +146,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   const servicePage = (account, preview, previewContent) => {
     const info = preview ? account.service || {} : account.servicePublished;
     const url = account.id ? publicUrl(account) : '';
+    const mediaBase = preview ? editor : url;
     const socials = renderSocialLinks(info.social);
     const appointment = info.category === 'mechanic' && (!info.contactType || info.contactType === 'whatsapp') ? `<form method="dialog" data-service-appointment data-phone="${preview ? '' : esc(info.whatsapp)}">
       <h3>Pide una cita a domicilio</h3>
@@ -143,8 +167,10 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     return page(info.name || 'Vista previa de servicios',`
       ${preview ? '<p class="notice">Vista previa privada</p>'
         : account.demo ? '<p class="notice">Página de prueba · negocio ficticio</p>' : ''}
-      ${info.photo ? `<img class="menu-photo" src="${preview ? editor : url}/foto" alt="Foto del trabajo de ${esc(info.name)}">` : ''}
+      ${info.logo ? `<img class="service-logo" src="${mediaBase}/logo" alt="Logo de ${esc(info.name)}">` : ''}
+      ${info.description ? `<section class="card"><h2>Sobre el negocio</h2><p class="special-description">${esc(info.description)}</p></section>` : ''}
       <section class="card"><h2>Servicios</h2><p class="special-description">${esc(info.work)}</p></section>
+      ${gallery(info).length ? `<section class="card"><h2>Trabajos realizados</h2><div class="service-gallery">${workGallery(info,mediaBase)}</div></section>` : ''}
       ${socials ? `<nav aria-label="Redes sociales">${socials}</nav>` : ''}
       <section class="card"><h2>Zona de servicio y citas</h2><p>${esc(info.area)}</p>
         ${info.hours ? `<p>${esc(info.hours)}</p>` : ''}${appointment}</section>${preview ? `<section class="card">${previewContent || `<h2>Publica o sigue editando</h2><a class="action" href="${editor}">Seguir editando</a>${controls(account)}`}</section>` : reviews.publicSection(account,'service')}${script}`);
@@ -175,7 +201,8 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   app.post(editor,owner,(req,res)=>{
     const info = parseDraft(req.body);
     const social = parseSocialLinks(req.body);
-    const draft = {...req.truck,service:{...req.truck.service,...req.body,social:Object.fromEntries(
+    const fields = ['name','area','work','description','category','hours','contactType','whatsapp'];
+    const draft = {...req.truck,service:{...req.truck.service,...Object.fromEntries(fields.map(key=>[key,clean(req.body[key],2000)])),social:Object.fromEntries(
       Object.keys(networks).map(key=>[key,clean(req.body[key],500)])
     )}};
     if (!info) return res.status(400).send(form(draft,'Completa los datos y verifica que el contacto coincida con el método que elegiste.'));
@@ -185,59 +212,100 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   });
 
   app.get(editor+'/vista-previa',owner,(req,res)=>res.send(servicePage(req.truck,true)));
-  app.get(editor+'/foto',owner,(req,res)=>{
-    if (!req.truck.service?.photo) return res.sendStatus(404);
-    res.type('webp').sendFile(photoFile(req.truck,req.truck.service.photo));
-  });
+  function sendImage(res, account, id) {
+    if (!id) return res.sendStatus(404);
+    return res.type('webp').sendFile(photoFile(account,id));
+  }
+  function mountImageRoutes(base, authorize, accountFor, profileFor) {
+    const serve = find => (req,res) => {
+      const account = accountFor(req);
+      return sendImage(res,account,find(profileFor(account),req));
+    };
+    app.get(base+'/foto',authorize,serve(profile=>gallery(profile)[0]?.id));
+    app.get(base+'/logo',authorize,serve(profile=>profile?.logo));
+    app.get(base+'/trabajos/:photo',authorize,serve(
+      (profile,req)=>gallery(profile).find(work=>work.id===req.params.photo)?.id
+    ));
+  }
+  mountImageRoutes(editor,owner,req=>req.truck,account=>account.service);
+  const removeUnused = async (account, candidates, keep) => {
+    await Promise.all(candidates.filter(id=>!keep.includes(id)).map(id=>fs.rm(photoFile(account,id),{force:true})));
+  };
 
   app.post(editor+'/foto',owner,async(req,res)=>{
+    const kind = req.body.kind || 'legacy';
+    if (!['logo','work','legacy'].includes(kind)) return res.sendStatus(400);
     const encoded = clean(req.body.photo,2_000_001);
     let image;
     try {
       if (!encoded || encoded.length > 2_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw new Error('Invalid image');
       const source = sharp(Buffer.from(encoded,'base64'),{limitInputPixels:6_000_000});
       if (!['jpeg','png','webp'].includes((await source.metadata()).format)) throw new Error('Invalid format');
-      image = await source.rotate().resize({width:1440,height:1600,fit:'inside',withoutEnlargement:true}).webp({quality:83}).toBuffer();
+      const size = kind === 'logo' ? {width:600,height:600} : {width:1440,height:1600};
+      image = await source.rotate().resize({...size,fit:'inside',withoutEnlargement:true}).webp({quality:83}).toBuffer();
     } catch {
-      return res.status(400).send(form(req.truck,'Prueba con una foto JPG, PNG o WebP.'));
+      return res.status(400).send(form(req.truck,'Prueba con una imagen JPG, PNG o WebP.'));
     }
     const photo = randomUUID();
+    const caption = clean(req.body.caption,160);
     const target = photoFile(req.truck,photo);
-    const temp = target+'.'+randomUUID()+'.tmp';
+    await fs.mkdir(path.dirname(target),{recursive:true});
+    await fs.writeFile(target,image,{mode:0o600,flag:'wx'});
+    let saved = false;
     try {
-      await fs.mkdir(path.dirname(target),{recursive:true});
-      await fs.writeFile(temp,image,{mode:0o600});
-      await fs.rename(temp,target);
+      const result = update(req,account=>{
+        const profile = account.service || {};
+        const works = gallery(profile);
+        if (kind==='work' && works.length>=galleryLimit) return null;
+        const next = kind==='logo' ? {...profile,logo:photo}
+          : {...profile,gallery:kind==='legacy' ? [{id:photo,caption},...works.slice(1)] : [...works,{id:photo,caption}]};
+        account.service = next;
+        return {previous:images(profile),keep:[...images(next),...images(account.servicePublished)]};
+      });
+      if (!result) return res.redirect(303,editor+'#foto');
+      saved = true;
+      await removeUnused(req.truck,result.previous,result.keep);
     } finally {
-      await fs.rm(temp,{force:true});
+      if (!saved) await fs.rm(target,{force:true});
     }
-    const stale = update(req,account=>{
-      const previous = account.service?.photo;
-      account.service={...account.service,photo};
-      return previous && previous!==account.servicePublished?.photo ? previous : null;
+    res.redirect(303,editor+(kind==='logo' ? '#logo' : '#foto'));
+  });
+
+  app.post(editor+'/foto/retirar',owner,async(req,res)=>{
+    const {kind,id} = req.body;
+    if (!['logo','work'].includes(kind) || typeof id !== 'string') return res.sendStatus(400);
+    const result = update(req,account=>{
+      const profile = account.service;
+      if (!profile || (kind==='logo' ? profile.logo!==id : !gallery(profile).some(work=>work.id===id))) return null;
+      const next = {...profile};
+      if (kind==='logo') delete next.logo;
+      else next.gallery = gallery(profile).filter(work=>work.id!==id);
+      account.service = next;
+      return [...images(next),...images(account.servicePublished)];
     });
-    if (stale) await fs.rm(photoFile(req.truck,stale),{force:true});
-    res.redirect(303,editor+'#foto');
+    if (!result) return res.sendStatus(404);
+    await removeUnused(req.truck,[id],result);
+    res.redirect(303,editor+(kind==='logo' ? '#logo' : '#foto'));
   });
 
   app.post(editor+'/publicar',owner,async(req,res)=>{
     if ((!entitlement(req.truck) && !(demoAccess && req.truck.demo)) || !complete(req.truck.service)) return res.sendStatus(409);
-    const stale = update(req,account=>{
-      const previous = account.servicePublished?.photo;
+    const result = update(req,account=>{
+      const previous = images(account.servicePublished);
       account.servicePublished={...account.service};
-      return previous && previous!==account.service.photo ? previous : null;
+      return {previous,keep:images(account.service)};
     });
-    if (stale) await fs.rm(photoFile(req.truck,stale),{force:true});
+    await removeUnused(req.truck,result.previous,result.keep);
     res.redirect(303,editor+'?estado=publicado');
   });
 
   app.post(editor+'/retirar',owner,async(req,res)=>{
-    const stale = update(req,account=>{
-      const previous = account.servicePublished?.photo;
+    const result = update(req,account=>{
+      const previous = images(account.servicePublished);
       delete account.servicePublished;
-      return previous && previous!==account.service?.photo ? previous : null;
+      return {previous,keep:images(account.service)};
     });
-    if (stale) await fs.rm(photoFile(req.truck,stale),{force:true});
+    await removeUnused(req.truck,result.previous,result.keep);
     res.redirect(303,editor);
   });
 
@@ -279,10 +347,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   }
 
   app.get(publicBase+'/:id',published,(req,res)=>res.send(servicePage(req.serviceAccount,false)));
-  app.get(publicBase+'/:id/foto',published,(req,res)=>{
-    if (!req.serviceAccount.servicePublished.photo) return res.sendStatus(404);
-    res.type('webp').sendFile(photoFile(req.serviceAccount,req.serviceAccount.servicePublished.photo));
-  });
+  mountImageRoutes(publicBase+'/:id',published,req=>req.serviceAccount,account=>account.servicePublished);
   app.get(publicBase+'/:id/qr',published,async(req,res)=>{
     const qr = await QRCode.toBuffer(origin+publicUrl(req.serviceAccount),{width:640});
     res.type('png').attachment('pagina-servicios-pb.png').send(qr);
