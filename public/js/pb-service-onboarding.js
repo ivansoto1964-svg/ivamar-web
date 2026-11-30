@@ -1,7 +1,7 @@
 'use strict';
 
-const submitEvents = new Set(['pb_service_preview','pb_service_request_access','pb_service_checkout']);
-const clickEvents = new Set(['pb_service_contact','pb_service_qr_download']);
+const submitEvents = new Set(['pb_service_preview','pb_service_request_access','pb_service_checkout','pb_shop_preview','pb_shop_request_access','pb_shop_checkout']);
+const clickEvents = new Set(['pb_service_contact','pb_service_qr_download','pb_shop_contact','pb_shop_qr_download']);
 
 document.addEventListener('submit', event => {
   const name = event.target.dataset.pbServiceSubmit;

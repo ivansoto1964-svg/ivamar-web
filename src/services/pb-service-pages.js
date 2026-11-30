@@ -9,11 +9,13 @@ const QRCode = require('qrcode');
 const editor = '/crea-tu-menu/servicios';
 const publicBase = '/servicios-pb';
 const access = '/crea-tu-menu/acceso?tipo=servicios';
-const start = editor + '/empezar';
-const admin = '/pb-control/servicios';
+const routes = {
+  service:{editor,publicBase,access,admin:'/pb-control/servicios',loginKind:'services',profile:'service',published:'servicePublished',billing:'serviceBilling',courtesy:'serviceCourtesy'},
+  shop:{editor:'/crea-tu-menu/tienda',publicBase:'/tiendas-pb',access:'/crea-tu-menu/acceso?tipo=tienda',admin:'/pb-control/tiendas',loginKind:'shop',profile:'shop',published:'shopPublished',billing:'shopBilling',courtesy:'shopCourtesy'}
+};
 const galleryLimit = 6;
 const gallery = profile => profile?.gallery ?? (profile?.photo ? [{id:profile.photo,caption:''}] : []);
-const images = profile => [profile?.logo,...gallery(profile).map(work=>work.id)].filter(Boolean);
+const images = profile => [profile?.logo,...gallery(profile).map(work=>work.id),...(profile?.products ?? []).map(product=>product.photo)].filter(Boolean);
 const complete = profile => Boolean(profile?.name && profile.area && profile.work &&
   (profile.contactType === 'booking' ? bookingUrl(profile.whatsapp) : /^[1-9]\d{7,14}$/.test(profile.whatsapp || '')));
 const entitlement = account => Boolean(account.serviceCourtesy || (account.serviceBilling?.active && !account.serviceBilling?.hold));
@@ -25,7 +27,14 @@ function bookingUrl(value) {
   return '';
 }
 
-function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,requireAdmin,requireAdminCsrf,edit}) {
+function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,requireAdmin,requireAdminCsrf,edit}, type = 'service') {
+  const shop = type === 'shop';
+  const {editor,publicBase,access,admin,profile:profileKey,published:publishedKey,billing:billingKey,courtesy:courtesyKey} = routes[type];
+  const start = editor + '/empezar';
+  const productsPath = editor + '/producto';
+  const productLimit = 24;
+  const eventPrefix = shop ? 'pb_shop_' : 'pb_service_';
+  const entitled = account => Boolean(account[courtesyKey] || (account[billingKey]?.active && !account[billingKey]?.hold));
   const photoFile = (account, photo) => path.resolve(file + '.service-photos',account.id,photo + '.webp');
   const publicUrl = account => publicBase + '/' + account.id;
   function parseDraft(body = {}) {
@@ -44,20 +53,20 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   }
   const basics = info => `
     ${field('Nombre del negocio','name',info.name,'text',true)}
-    ${field('Pueblos o zonas que cubres','area',info.area,'text',true)}
+    ${field(shop ? 'Pueblo, ciudad o zonas de entrega' : 'Pueblos o zonas que cubres','area',info.area,'text',true)}
     <label>Sobre tu negocio (opcional)<textarea name="description" rows="4" maxlength="2000" placeholder="Cuenta quién eres y qué distingue tu trabajo.">${esc(info.description)}</textarea></label>
-    <label>¿Qué servicios ofreces?<textarea name="work" rows="4" maxlength="1000" required>${esc(info.work)}</textarea></label>
+    <label>${shop ? '¿Qué vendes?' : '¿Qué servicios ofreces?'}<textarea name="work" rows="4" maxlength="1000" required>${esc(info.work)}</textarea></label>
     <label>¿Cómo te contactan?<select name="contactType">
-      ${[['whatsapp','WhatsApp'],['phone','Llamada'],['booking','Enlace de citas']].map(([value,label])=>`<option value="${value}" ${info.contactType===value?'selected':''}>${label}</option>`).join('')}
+      ${[['whatsapp','WhatsApp'],['phone','Llamada'],['booking',shop ? 'Enlace de la tienda' : 'Enlace de citas']].map(([value,label])=>`<option value="${value}" ${info.contactType===value?'selected':''}>${label}</option>`).join('')}
     </select></label>
-    ${field('Número con código de país o enlace de citas HTTPS','whatsapp',info.whatsapp,'text',true)}`;
+    ${field(shop ? 'Número con código de país o enlace HTTPS' : 'Número con código de país o enlace de citas HTTPS','whatsapp',info.whatsapp,'text',true)}`;
   const price = '<p><strong>$49 al publicar.</strong> Incluye 30 días. Luego, $9.99 al mes con renovación automática. Puedes cancelar la próxima renovación desde el portal de facturación.</p>';
   const script = '<script src="/js/pb-service-onboarding.js" defer></script>';
   const previewFields = info => Object.entries(info).map(([name,value])=>`<input type="hidden" name="${name}" value="${esc(value)}">`).join('');
-  const startForm = (info={}, error='') => page('Crea tu página de servicios',`
-    <p>Escribe lo básico para ver tu perfil. Después de guardarlo con tu correo, podrás añadir tu logo y fotos de tus trabajos.</p>${checkoutReady ? price : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
+  const startForm = (info={}, error='') => page(shop ? 'Crea el catálogo de tu tienda' : 'Crea tu página de servicios',`
+    <p>Escribe lo básico para ver tu perfil. Después de guardarlo con tu correo, podrás añadir tu logo y ${shop ? 'cargar productos con fotos y precios' : 'fotos de tus trabajos'}.</p>${checkoutReady ? price : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
     ${error ? `<p role="alert">${esc(error)}</p>` : ''}
-    <form class="card" method="post" action="${start}" data-pb-service-submit="pb_service_preview">${basics(info)}<button>Ver mi página</button></form>
+    <form class="card" method="post" action="${start}" data-pb-service-submit="${eventPrefix}preview">${basics(info)}<button>Ver mi página</button></form>
     <p><a href="${access}">Ya tengo una página o un borrador</a></p>
     <p>¿Prefieres que te ayudemos con tu flyer? <a href="mailto:masboricuaqueunmofongo@gmail.com?subject=Mi%20p%C3%A1gina%20de%20servicios">Escríbenos</a>.</p>${script}`);
   app.get(start,(_req,res)=>privatePage(res).send(startForm()));
@@ -66,8 +75,8 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     if (!sameOrigin(req)) return res.sendStatus(403);
     const info = parseDraft(req.body);
     if (!info) return res.status(400).send(startForm(req.body || {},'Completa los datos y verifica que el contacto coincida con el método que elegiste.'));
-    return res.send(servicePage({service:info},true,`<h2>Tu vista previa</h2><p>Guarda con tu correo para subir tu logo, añadir fotos de trabajos y seguir editando.</p>
-      <form action="${access}" method="post" data-pb-service-submit="pb_service_request_access">${previewFields(info)}${field('Correo electrónico','email','','email',true)}<button>Guardar y enviarme el enlace</button></form>
+    return res.send(servicePage({[profileKey]:info},true,`<h2>Tu vista previa</h2><p>Guarda con tu correo para subir tu logo, ${shop ? 'añadir tus productos' : 'añadir fotos de trabajos'} y seguir editando.</p>
+      <form action="${access}" method="post" data-pb-service-submit="${eventPrefix}request_access">${previewFields(info)}${field('Correo electrónico','email','','email',true)}<button>Guardar y enviarme el enlace</button></form>
       <form method="post" action="${start}/editar">${previewFields(info)}<button class="secondary-action">Cambiar datos</button></form>`));
   });
   app.post(start+'/editar',limiter,(req,res)=>{
@@ -76,12 +85,12 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     return res.send(startForm(parseDraft(req.body) || {}));
   });
   const controls = account => {
-    if (!complete(account.service)) return '<p>Guarda el nombre, la zona, los servicios y un medio de contacto para publicar.</p>';
+    if (!complete(account[profileKey])) return '<p>Guarda el nombre, la zona, lo que ofreces y un medio de contacto para publicar.</p>';
     const demo = demoAccess && account.demo;
-    if (demo || entitlement(account)) return `<form method="post" action="${editor}/publicar">${csrf(account)}<button>${demo?'Publicar página de prueba':account.servicePublished?'Publicar cambios':'Publicar mi página'}</button></form>`;
-    if (account.serviceBilling?.subscription) return '<p>Revisa el estado de tu suscripción desde Facturación.</p>';
-    if (!checkoutReady || account.serviceBilling?.hold) return '<p>La activación está pendiente. Puedes seguir editando tu borrador.</p>';
-    return `${price}<form method="post" action="${editor}/activar" data-pb-service-submit="pb_service_checkout">${csrf(account)}<button>Publicar por $49</button></form>`;
+    if (demo || entitled(account)) return `<form method="post" action="${editor}/publicar">${csrf(account)}<button>${demo?'Publicar página de prueba':account[publishedKey]?'Publicar cambios':'Publicar mi página'}</button></form>`;
+    if (account[billingKey]?.subscription) return '<p>Revisa el estado de tu suscripción desde Facturación.</p>';
+    if (!checkoutReady || account[billingKey]?.hold) return '<p>La activación está pendiente. Puedes seguir editando tu borrador.</p>';
+    return `${price}<form method="post" action="${editor}/activar" data-pb-service-submit="${eventPrefix}checkout">${csrf(account)}<button>Publicar por $49</button></form>`;
   };
   const uploadForm = (account, kind) => `<form method="post" action="${editor}/foto" data-menu-photo data-service-image="${kind}">${csrf(account)}
     <input type="hidden" name="kind" value="${kind}">
@@ -99,26 +108,35 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     ${work.caption ? `<figcaption>${esc(work.caption)}</figcaption>` : ''}
     ${account ? removeForm(account,'work',work.id,'Quitar foto '+(index+1)) : ''}
   </figure>`).join('');
+  const productEditor = (account, product = {}, values = product) => `<form class="card" method="post" action="${productsPath}/${product.id || 'nuevo'}" data-menu-photo data-service-image="work" data-optional-photo>
+    ${csrf(account)}
+    <label>Nombre del producto<input name="name" maxlength="100" value="${esc(values.name)}" required></label>
+    <label>Precio en dólares (opcional)<input name="price" inputmode="decimal" maxlength="8" value="${esc(values.price)}" placeholder="12.50"></label>
+    <label>Descripción (opcional)<textarea name="description" rows="2" maxlength="300">${esc(values.description)}</textarea></label>
+    ${product.photo ? `<img class="menu-thumbnail" src="${editor}/trabajos/${esc(product.photo)}" alt="Foto de ${esc(product.name)}">` : ''}
+    <label>${product.photo ? 'Reemplazar foto' : 'Foto del producto (opcional)'}<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <input type="hidden" name="photo"><button>${product.id ? 'Guardar cambios' : 'Añadir producto'}</button><p role="status" data-photo-status></p>
+  </form>${product.id ? `<form method="post" action="${productsPath}/${product.id}/retirar">${csrf(account)}<button class="secondary-action">Quitar producto</button></form>` : ''}`;
   const form = (account, error = '', notice = '') => {
-    const info = account.service || {};
+    const info = account[profileKey] || {};
     const link = publicUrl(account);
-    const firstRenewal = account.serviceBilling?.trialEnd * 1000;
+    const firstRenewal = account[billingKey]?.trialEnd * 1000;
     const renewal = firstRenewal > Date.now() ? new Intl.DateTimeFormat('es-PR',{dateStyle:'long',timeZone:'America/Puerto_Rico'}).format(firstRenewal) : '';
-    return page('Mi página de servicios',`
+    return page(shop ? 'Mi catálogo' : 'Mi página de servicios',`
       ${account.demo ? '<p class="notice">Usa información ficticia. Si publicas la demo, cualquiera con su enlace puede abrirla.</p>' : ''}
       ${error ? `<p role="alert" class="notice">${esc(error)}</p>` : ''}
       ${notice ? `<p role="status" class="notice">${esc(notice)}</p>` : ''}
       <form method="post" class="card">${csrf(account)}
         ${basics(info)}
-        <details><summary>Opciones adicionales</summary><label>Tipo de servicio<select name="category">
+        ${!shop ? `<details><summary>Tipo de servicio</summary><label>Tipo de servicio<select name="category">
           <option value="service">Servicios generales</option>
           <option value="mechanic" ${info.category==='mechanic'?'selected':''}>Mecánica a domicilio</option>
-        </select></label>
+        </select></label></details>` : ''}
         ${field('Horario o disponibilidad','hours',info.hours)}
         <fieldset><legend>Redes sociales (opcional)</legend>
           <p>Pega el enlace completo de cada perfil que quieras mostrar.</p>
           ${Object.entries(networks).map(([key,[label]])=>field(label,key,info.social?.[key],'url')).join('')}
-        </fieldset></details>
+        </fieldset>
         <button>Guardar borrador</button>
       </form>
       <section class="card" id="logo"><h2>Logo de tu negocio</h2>
@@ -126,29 +144,33 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
         ${uploadForm(account,'logo')}
         ${info.logo ? removeForm(account,'logo',info.logo,'Quitar logo') : ''}
       </section>
-      <section class="card" id="foto"><h2>Galería de trabajos</h2>
+      ${shop ? `<section class="card" id="productos"><h2>Mis productos</h2>
+        <p>${info.products?.length || 0} de ${productLimit} productos</p>
+        ${(info.products ?? []).map(product=>`<details><summary>${esc(product.name)}</summary>${productEditor(account,product)}</details>`).join('')}
+        ${(info.products?.length || 0) < productLimit ? productEditor(account) : ''}
+      </section>` : `<section class="card" id="foto"><h2>Galería de trabajos</h2>
         <p>${gallery(info).length} de ${galleryLimit} fotos. Puedes añadir una descripción a cada trabajo.</p>
         <div class="service-gallery">${workGallery(info,editor,account)}</div>
         ${gallery(info).length < galleryLimit ? uploadForm(account,'work') : '<p>Quita una foto para añadir otra.</p>'}
-      </section>
+      </section>`}
       <section class="card"><h2>Vista previa y publicación</h2>
         <a class="action" href="${editor}/vista-previa">Vista previa</a>
         ${controls(account)}
         ${renewal ? `<p>Primer cobro mensual previsto para el ${esc(renewal)}.</p>` : ''}
-        ${account.serviceBilling?.customer ? `<form method="post" action="${editor}/facturacion">${csrf(account)}<button class="secondary-action">Facturación y cancelación</button></form>` : ''}
-        ${isPublished(account) ? `<label data-service-published="${esc(account.id)}" data-service-paid="${account.serviceBilling?.active ? 'yes' : 'no'}">Enlace para compartir<input type="url" readonly data-service-link value="${esc(origin+link)}"></label><a class="action" href="${link}">Ver mi página</a><button class="secondary-action" type="button" data-service-copy>Copiar enlace</button><a class="action" href="${link}/qr" data-pb-event="pb_service_qr_download" data-pb-method="owner">Descargar QR</a><p role="status" data-service-copy-status></p>
+        ${account[billingKey]?.customer ? `<form method="post" action="${editor}/facturacion">${csrf(account)}<button class="secondary-action">Facturación y cancelación</button></form>` : ''}
+        ${isPublished(account) ? `<label${shop ? '' : ` data-service-published="${esc(account.id)}" data-service-paid="${account[billingKey]?.active ? 'yes' : 'no'}"`}>Enlace para compartir<input type="url" readonly data-service-link value="${esc(origin+link)}"></label><a class="action" href="${link}">Ver mi página</a><button class="secondary-action" type="button" data-service-copy>Copiar enlace</button><a class="action" href="${link}/qr" data-pb-event="${eventPrefix}qr_download" data-pb-method="owner">Descargar QR</a><p role="status" data-service-copy-status></p>
           <form method="post" action="${editor}/retirar">${csrf(account)}<button class="secondary-action">Retirar página pública</button></form>` : ''}
-      </section>${reviews.serviceOwner(account)}${script}`);
+      </section>${shop ? '' : reviews.serviceOwner(account)}${script}`);
   };
 
-  const isPublished = account => Boolean(account?.servicePublished &&
-    (entitlement(account) || (account.demo && demoAccess)));
+  const isPublished = account => Boolean(account?.[publishedKey] &&
+    (entitled(account) || (account.demo && demoAccess)));
   const servicePage = (account, preview, previewContent) => {
-    const info = preview ? account.service || {} : account.servicePublished;
+    const info = preview ? account[profileKey] || {} : account[publishedKey];
     const url = account.id ? publicUrl(account) : '';
     const mediaBase = preview ? editor : url;
     const socials = renderSocialLinks(info.social);
-    const appointment = info.category === 'mechanic' && (!info.contactType || info.contactType === 'whatsapp') ? `<form method="dialog" data-service-appointment data-phone="${preview ? '' : esc(info.whatsapp)}">
+    const appointment = !shop && info.category === 'mechanic' && (!info.contactType || info.contactType === 'whatsapp') ? `<form method="dialog" data-service-appointment data-phone="${preview ? '' : esc(info.whatsapp)}">
       <h3>Pide una cita a domicilio</h3>
       <label>Dirección del servicio<input name="address" autocomplete="street-address" maxlength="180" required placeholder="Calle y número, urbanización o barrio"></label>
       <label>Pueblo o ciudad<input name="city" autocomplete="address-level2" maxlength="80" required></label>
@@ -159,31 +181,40 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       <div data-appointment-confirmation hidden>
         <h4>Confirma la dirección del servicio</h4>
         <p data-appointment-address class="special-description" tabindex="-1"></p>
-        ${preview ? '<p>Vista previa. Al publicar, tus clientes podrán enviar la solicitud por WhatsApp.</p>' : '<a class="action" data-appointment-whatsapp data-pb-event="pb_service_contact" data-pb-method="whatsapp" rel="noreferrer">Dirección correcta · Abrir WhatsApp</a>'}
+        ${preview ? '<p>Vista previa. Al publicar, tus clientes podrán enviar la solicitud por WhatsApp.</p>' : '<a class="action" data-appointment-whatsapp data-pb-event="${eventPrefix}contact" data-pb-method="whatsapp" rel="noreferrer">Dirección correcta · Abrir WhatsApp</a>'}
         <button type="button" class="secondary-action" data-appointment-edit>Editar dirección</button>
       </div>
       <noscript>Activa JavaScript para preparar la solicitud de cita.</noscript>
     </form><script src="/js/pb-service-appointment.js" defer></script>` : contactButton(info,preview);
-    return page(info.name || 'Vista previa de servicios',`
+    return page(info.name || (shop ? 'Vista previa del catálogo' : 'Vista previa de servicios'),`
       ${preview ? '<p class="notice">Vista previa privada</p>'
         : account.demo ? '<p class="notice">Página de prueba · negocio ficticio</p>' : ''}
       ${info.logo ? `<img class="service-logo" src="${mediaBase}/logo" alt="Logo de ${esc(info.name)}">` : ''}
       ${info.description ? `<section class="card"><h2>Sobre el negocio</h2><p class="special-description">${esc(info.description)}</p></section>` : ''}
-      <section class="card"><h2>Servicios</h2><p class="special-description">${esc(info.work)}</p></section>
+      <section class="card"><h2>${shop ? 'Qué vendemos' : 'Servicios'}</h2><p class="special-description">${esc(info.work)}</p></section>
+      ${shop && info.products?.length ? `<section class="card"><h2>Productos</h2><div class="grid">${info.products.map(product=>{
+        const message = encodeURIComponent('Saludos, me interesa este producto: '+product.name);
+        return `<article class="card product"><h3>${esc(product.name)}</h3>
+          ${product.photo ? `<img class="menu-photo" src="${mediaBase}/trabajos/${esc(product.photo)}" alt="Foto de ${esc(product.name)}" loading="lazy">` : ''}
+          <p><strong>${product.price ? '$'+esc(product.price) : 'Consultar precio'}</strong></p>
+          ${product.description ? `<p class="special-description">${esc(product.description)}</p>` : ''}
+          ${!preview && info.contactType === 'whatsapp' ? `<a class="action" href="https://wa.me/${esc(info.whatsapp)}?text=${message}">Consultar por WhatsApp</a>` : ''}
+        </article>`;
+      }).join('')}</div></section>` : ''}
       ${gallery(info).length ? `<section class="card"><h2>Trabajos realizados</h2><div class="service-gallery">${workGallery(info,mediaBase)}</div></section>` : ''}
       ${socials ? `<nav aria-label="Redes sociales">${socials}</nav>` : ''}
-      <section class="card"><h2>Zona de servicio y citas</h2><p>${esc(info.area)}</p>
-        ${info.hours ? `<p>${esc(info.hours)}</p>` : ''}${appointment}</section>${preview ? `<section class="card">${previewContent || `<h2>Publica o sigue editando</h2><a class="action" href="${editor}">Seguir editando</a>${controls(account)}`}</section>` : reviews.publicSection(account,'service')}${script}`);
+      <section class="card"><h2>${shop ? 'Ubicación y contacto' : 'Zona de servicio y citas'}</h2><p>${esc(info.area)}</p>
+        ${info.hours ? `<p>${esc(info.hours)}</p>` : ''}${appointment}</section>${preview ? `<section class="card">${previewContent || `<h2>Publica o sigue editando</h2><a class="action" href="${editor}">Seguir editando</a>${controls(account)}`}</section>` : shop ? '' : reviews.publicSection(account,'service')}${script}`);
   };
 
   function contactButton(info, preview) {
     if (!complete(info)) return '';
     const type = info.contactType || 'whatsapp';
-    const label = {phone:'Llamar',booking:'Pedir cita',whatsapp:'Escribir por WhatsApp'}[type];
+    const label = {phone:'Llamar',booking:shop ? 'Visitar tienda' : 'Pedir cita',whatsapp:'Escribir por WhatsApp'}[type];
     const href = type === 'booking' ? bookingUrl(info.whatsapp) : type === 'phone' ? 'tel:+'+info.whatsapp :
-      'https://wa.me/'+info.whatsapp+'?text='+encodeURIComponent('Saludos, me interesan sus servicios.');
+      'https://wa.me/'+info.whatsapp+'?text='+encodeURIComponent(shop ? 'Saludos, me interesan sus productos.' : 'Saludos, me interesan sus servicios.');
     return preview ? `<button type="button" disabled>${label}</button>`
-      : `<a class="action" href="${esc(href)}" data-pb-event="pb_service_contact" data-pb-method="${type}" rel="noreferrer">${label}</a>`;
+      : `<a class="action" href="${esc(href)}" data-pb-event="${eventPrefix}contact" data-pb-method="${type}" rel="noreferrer">${label}</a>`;
   }
   app.get(editor,owner,(req,res)=>{
     const account = req.truck;
@@ -193,7 +224,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       'pago-no-disponible':'El pago no se pudo iniciar. Guarda tu borrador y vuelve a intentarlo.',
       cancelada:'El pago se canceló. Tu borrador sigue guardado.',
       publicado:isPublished(account) ? 'Tu página está publicada.' : '',
-      acceso:account.service ? 'Abre tu borrador o revisa los datos antes de publicar.' : 'Completa los datos de tu página.'
+      acceso:account[profileKey] ? 'Abre tu borrador o revisa los datos antes de publicar.' : 'Completa los datos de tu página.'
     };
     const status = Object.hasOwn(notices,req.query.estado) ? notices[req.query.estado] : '';
     return res.send(form(account,'',status));
@@ -202,12 +233,12 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     const info = parseDraft(req.body);
     const social = parseSocialLinks(req.body);
     const fields = ['name','area','work','description','category','hours','contactType','whatsapp'];
-    const draft = {...req.truck,service:{...req.truck.service,...Object.fromEntries(fields.map(key=>[key,clean(req.body[key],2000)])),social:Object.fromEntries(
+    const draft = {...req.truck,[profileKey]:{...req.truck[profileKey],...Object.fromEntries(fields.map(key=>[key,clean(req.body[key],2000)])),social:Object.fromEntries(
       Object.keys(networks).map(key=>[key,clean(req.body[key],500)])
     )}};
     if (!info) return res.status(400).send(form(draft,'Completa los datos y verifica que el contacto coincida con el método que elegiste.'));
     if (!social) return res.status(400).send(form(draft,'Verifica que cada enlace corresponda a su red social y empiece con https://.'));
-    update(req,account=>{account.service={...account.service,...info,social};});
+    update(req,account=>{account[profileKey]={...account[profileKey],...info,social};});
     res.redirect(303,editor+'?estado=guardado');
   });
 
@@ -224,18 +255,17 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     app.get(base+'/foto',authorize,serve(profile=>gallery(profile)[0]?.id));
     app.get(base+'/logo',authorize,serve(profile=>profile?.logo));
     app.get(base+'/trabajos/:photo',authorize,serve(
-      (profile,req)=>gallery(profile).find(work=>work.id===req.params.photo)?.id
+      (profile,req)=>gallery(profile).find(work=>work.id===req.params.photo)?.id ??
+        (profile?.products ?? []).find(product=>product.photo===req.params.photo)?.photo
     ));
   }
-  mountImageRoutes(editor,owner,req=>req.truck,account=>account.service);
+  mountImageRoutes(editor,owner,req=>req.truck,account=>account[profileKey]);
   const removeUnused = async (account, candidates, keep) => {
     await Promise.all(candidates.filter(id=>!keep.includes(id)).map(id=>fs.rm(photoFile(account,id),{force:true})));
   };
 
-  app.post(editor+'/foto',owner,async(req,res)=>{
-    const kind = req.body.kind || 'legacy';
-    if (!['logo','work','legacy'].includes(kind)) return res.sendStatus(400);
-    const encoded = clean(req.body.photo,2_000_001);
+  async function prepareImage(value, kind) {
+    const encoded = clean(value,2_000_001);
     let image;
     try {
       if (!encoded || encoded.length > 2_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw new Error('Invalid image');
@@ -244,8 +274,16 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       const size = kind === 'logo' ? {width:600,height:600} : {width:1440,height:1600};
       image = await source.rotate().resize({...size,fit:'inside',withoutEnlargement:true}).webp({quality:83}).toBuffer();
     } catch {
-      return res.status(400).send(form(req.truck,'Prueba con una imagen JPG, PNG o WebP.'));
+      return null;
     }
+    return image;
+  }
+
+  app.post(editor+'/foto',owner,async(req,res)=>{
+    const kind = req.body.kind || 'legacy';
+    if (!['logo','work','legacy'].includes(kind) || (shop && kind!=='logo')) return res.sendStatus(400);
+    const image = await prepareImage(req.body.photo,kind);
+    if (!image) return res.status(400).send(form(req.truck,'Prueba con una imagen JPG, PNG o WebP.'));
     const photo = randomUUID();
     const caption = clean(req.body.caption,160);
     const target = photoFile(req.truck,photo);
@@ -254,13 +292,13 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     let saved = false;
     try {
       const result = update(req,account=>{
-        const profile = account.service || {};
+        const profile = account[profileKey] || {};
         const works = gallery(profile);
         if (kind==='work' && works.length>=galleryLimit) return null;
         const next = kind==='logo' ? {...profile,logo:photo}
           : {...profile,gallery:kind==='legacy' ? [{id:photo,caption},...works.slice(1)] : [...works,{id:photo,caption}]};
-        account.service = next;
-        return {previous:images(profile),keep:[...images(next),...images(account.servicePublished)]};
+        account[profileKey] = next;
+        return {previous:images(profile),keep:[...images(next),...images(account[publishedKey])]};
       });
       if (!result) return res.redirect(303,editor+'#foto');
       saved = true;
@@ -275,25 +313,83 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     const {kind,id} = req.body;
     if (!['logo','work'].includes(kind) || typeof id !== 'string') return res.sendStatus(400);
     const result = update(req,account=>{
-      const profile = account.service;
+      const profile = account[profileKey];
       if (!profile || (kind==='logo' ? profile.logo!==id : !gallery(profile).some(work=>work.id===id))) return null;
       const next = {...profile};
       if (kind==='logo') delete next.logo;
       else next.gallery = gallery(profile).filter(work=>work.id!==id);
-      account.service = next;
-      return [...images(next),...images(account.servicePublished)];
+      account[profileKey] = next;
+      return [...images(next),...images(account[publishedKey])];
     });
     if (!result) return res.sendStatus(404);
     await removeUnused(req.truck,[id],result);
     res.redirect(303,editor+(kind==='logo' ? '#logo' : '#foto'));
   });
 
+  if (shop) {
+    app.post(productsPath+'/:id',owner,async(req,res)=>{
+      const {id} = req.params;
+      const previous = (req.truck[profileKey]?.products ?? []).find(item=>item.id===id);
+      if (id!=='nuevo' && !previous) return res.sendStatus(404);
+      const name = clean(req.body.name,100);
+      const price = clean(req.body.price,20);
+      const description = clean(req.body.description,300);
+      const values = {name,price,description};
+      const invalid = message => res.status(400).send(page('Revisa el producto',`<p role="alert">${esc(message)}</p>${productEditor(req.truck,previous,values)}<a href="${editor}#productos">Volver al catálogo</a>`));
+      if (!name || (price && !/^\d{1,5}(?:[.,]\d{1,2})?$/.test(price))) return invalid('Escribe el nombre y un precio válido en dólares.');
+      const image = req.body.photo ? await prepareImage(req.body.photo,'work') : null;
+      if (req.body.photo && !image) return invalid('Usa una imagen JPG, PNG o WebP.');
+      const photo = image ? randomUUID() : null;
+      const target = photo && photoFile(req.truck,photo);
+      if (target) {
+        await fs.mkdir(path.dirname(target),{recursive:true});
+        await fs.writeFile(target,image,{mode:0o600,flag:'wx'});
+      }
+      let saved = false;
+      try {
+        const result = update(req,account=>{
+          const current = account[profileKey] || {};
+          const products = [...(current.products ?? [])];
+          const index = products.findIndex(item=>item.id===id);
+          if (id==='nuevo' ? products.length>=productLimit : index<0) return null;
+          const oldPhoto = products[index]?.photo;
+          const product = {id:id==='nuevo' ? randomUUID() : id,name,description,price:price ? Number(price.replace(',','.')).toFixed(2) : '',photo:photo || oldPhoto || null};
+          if (index < 0) products.push(product);
+          else products[index] = product;
+          const next = {...current,products};
+          account[profileKey] = next;
+          return {previous:[oldPhoto].filter(Boolean),keep:[...images(next),...images(account[publishedKey])]};
+        });
+        if (!result) return res.status(409).send(page('No se pudo guardar',`<a href="${editor}#productos">Regresa al catálogo y revisa tus productos</a>`));
+        saved = true;
+        await removeUnused(req.truck,result.previous,result.keep);
+      } finally {
+        if (target && !saved) await fs.rm(target,{force:true});
+      }
+      res.redirect(303,editor+'#productos');
+    });
+    app.post(productsPath+'/:id/retirar',owner,async(req,res)=>{
+      const result = update(req,account=>{
+        const current = account[profileKey];
+        const products = current?.products ?? [];
+        const item = products.find(product=>product.id===req.params.id);
+        if (!item) return null;
+        const next = {...current,products:products.filter(product=>product.id!==item.id)};
+        account[profileKey] = next;
+        return {previous:[item.photo].filter(Boolean),keep:[...images(next),...images(account[publishedKey])]};
+      });
+      if (!result) return res.sendStatus(404);
+      await removeUnused(req.truck,result.previous,result.keep);
+      res.redirect(303,editor+'#productos');
+    });
+  }
+
   app.post(editor+'/publicar',owner,async(req,res)=>{
-    if ((!entitlement(req.truck) && !(demoAccess && req.truck.demo)) || !complete(req.truck.service)) return res.sendStatus(409);
+    if ((!entitled(req.truck) && !(demoAccess && req.truck.demo)) || !complete(req.truck[profileKey])) return res.sendStatus(409);
     const result = update(req,account=>{
-      const previous = images(account.servicePublished);
-      account.servicePublished={...account.service};
-      return {previous,keep:images(account.service)};
+      const previous = images(account[publishedKey]);
+      account[publishedKey]={...account[profileKey]};
+      return {previous,keep:images(account[profileKey])};
     });
     await removeUnused(req.truck,result.previous,result.keep);
     res.redirect(303,editor+'?estado=publicado');
@@ -301,9 +397,9 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
 
   app.post(editor+'/retirar',owner,async(req,res)=>{
     const result = update(req,account=>{
-      const previous = images(account.servicePublished);
-      delete account.servicePublished;
-      return {previous,keep:images(account.service)};
+      const previous = images(account[publishedKey]);
+      delete account[publishedKey];
+      return {previous,keep:images(account[profileKey])};
     });
     await removeUnused(req.truck,result.previous,result.keep);
     res.redirect(303,editor);
@@ -318,7 +414,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     next();
   };
   if (requireAdmin && requireAdminCsrf) {
-    const adminPage = (req, notice='') => page('Cortesías para páginas de servicios',`
+    const adminPage = (req, notice='') => page(shop ? 'Cortesías para catálogos de tiendas' : 'Cortesías para páginas de servicios',`
       <p><a href="/pb-control">Volver al Centro de Control</a></p>
       ${notice ? `<p role="status" class="notice">${esc(notice)}</p>` : ''}
       <form class="card" method="post" action="${admin}">
@@ -334,12 +430,12 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       const grant = req.body.action === 'grant';
       if (!['grant','revoke'].includes(req.body.action)) return res.sendStatus(400);
       const notice = edit(records=>{
-        const record = Object.values(records).find(account=>account.email===email && account.service);
-        if (!record) return 'La cuenta todavía no tiene un borrador de servicios guardado.';
-        if (record.serviceBilling?.checkout || record.serviceBilling?.subscription || record.serviceBilling?.checkoutPendingAt > Date.now()-60_000) return 'La cuenta tiene facturación asociada. Revisa su estado antes de aplicar una cortesía.';
-        if (grant) record.serviceCourtesy={at:new Date().toISOString(),by:'PB Control'};
-        else delete record.serviceCourtesy;
-        console.info('[PB servicios cortesía]',grant?'activada':'retirada',record.id);
+        const record = Object.values(records).find(account=>account.email===email && account[profileKey]);
+        if (!record) return 'La cuenta todavía no tiene un borrador guardado para este tipo de negocio.';
+        if (record[billingKey]?.checkout || record[billingKey]?.subscription || record[billingKey]?.checkoutPendingAt > Date.now()-60_000) return 'La cuenta tiene facturación asociada. Revisa su estado antes de aplicar una cortesía.';
+        if (grant) record[courtesyKey]={at:new Date().toISOString(),by:'PB Control'};
+        else delete record[courtesyKey];
+        console.info(shop ? '[PB tienda cortesía]' : '[PB servicios cortesía]',grant?'activada':'retirada',record.id);
         return grant ? 'Cortesía concedida. El negocio puede publicar desde su editor.' : 'Cortesía retirada.';
       });
       return res.send(adminPage(req,notice));
@@ -347,12 +443,12 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   }
 
   app.get(publicBase+'/:id',published,(req,res)=>res.send(servicePage(req.serviceAccount,false)));
-  mountImageRoutes(publicBase+'/:id',published,req=>req.serviceAccount,account=>account.servicePublished);
+  mountImageRoutes(publicBase+'/:id',published,req=>req.serviceAccount,account=>account[publishedKey]);
   app.get(publicBase+'/:id/qr',published,async(req,res)=>{
     const qr = await QRCode.toBuffer(origin+publicUrl(req.serviceAccount),{width:640});
-    res.type('png').attachment('pagina-servicios-pb.png').send(qr);
+    res.type('png').attachment(shop ? 'catalogo-pb.png' : 'pagina-servicios-pb.png').send(qr);
   });
   return {parseDraft};
 }
 
-module.exports = {mountServicePages, editor, access, complete, entitlement};
+module.exports = {mountServicePages, routes, editor, access, complete, entitlement};

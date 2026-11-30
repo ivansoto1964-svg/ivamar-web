@@ -49,12 +49,12 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   const post=(url,data,headers={})=>fetch(new URL(url,origin),{method:'POST',headers:{Origin:origin,...headers},body:new URLSearchParams(data),redirect:'manual'});
   const get=(url,headers={})=>fetch(new URL(url,origin),{headers,redirect:'manual'});
   const record=email=>Object.values(JSON.parse(readFileSync(file))).find(account=>account.email===email);
-  async function signIn(message){
+  async function signIn(message, destination = editor){
     const response=await post(message.url,{});
     assert.equal(response.status,303);
-    assert.equal(response.headers.get('location'),editor+'?estado=acceso');
+    assert.equal(response.headers.get('location'),destination+'?estado=acceso');
     const Cookie=response.headers.get('set-cookie').split(';')[0];
-    const html=await (await get(editor,{Cookie})).text();
+    const html=await (await get(destination,{Cookie})).text();
     return {Cookie,html,csrf:html.match(/name="csrf" value="([^"]+)"/)[1]};
   }
   async function webhook(type,object,valid=true){
@@ -133,10 +133,10 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.equal(qr.headers.get('content-type'),'image/png');
   assert.deepEqual(Buffer.from(await qr.arrayBuffer()),await QRCode.toBuffer(origin+url,{width:640}));
   assert.match(await (await get(editor+'?estado=confirmando',{Cookie:owner.Cookie})).text(),/Tu página está publicada[\s\S]+Copiar enlace[\s\S]+Descargar QR/);
-  assert.equal((await post(editor,{...business,work:'Pintura y jardinería',csrf:owner.csrf},{Cookie:owner.Cookie})).status,303);
+  assert.equal((await post(editor,{...business,work:'Pintura y jardinería',instagram:'https://www.instagram.com/tallerpb/',csrf:owner.csrf},{Cookie:owner.Cookie})).status,303);
   assert.match(await (await get(url)).text(),/Pintura y sellado/);
   await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie});
-  assert.match(await (await get(url)).text(),/Pintura y jardinería/);
+  assert.match(await (await get(url)).text(),/Pintura y jardinería[\s\S]+instagram.com\/tallerpb/);
   assert.equal((await get(url+'/trabajos/'+galleryIds[1])).status,404);
   assert.equal((await get(url+'/trabajos/'+galleryIds[0])).status,200);
   assert.equal((await post(editor+'/facturacion',{csrf:owner.csrf},{Cookie:owner.Cookie})).headers.get('location'),'https://billing.stripe.com/test');
@@ -160,4 +160,50 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.equal((await get(courtesyUrl)).status,200);
   assert.match(await (await post('/pb-control/servicios',{...grant,action:'revoke'},{'X-Admin-Test':'yes'})).text(),/Cortesía retirada/);
   assert.equal((await get(courtesyUrl)).status,404);
+
+  const shop='/crea-tu-menu/tienda';
+  const shopAccess='/crea-tu-menu/acceso?tipo=tienda';
+  const shopBusiness={...business,name:'Tienda PB',work:'Velas de coco',contactType:'whatsapp',email:'tienda@example.com'};
+  const shopStart=await post(shop+'/empezar',shopBusiness);
+  assert.match(await shopStart.text(),/Tienda PB[\s\S]+Guardar y enviarme el enlace/);
+  await post(shopAccess,shopBusiness);
+  const shopOwner=await signIn(sent.at(-1),shop);
+  const shopHeaders={Cookie:shopOwner.Cookie};
+  const shopPost=(suffix,values)=>post(shop+suffix,{...values,csrf:shopOwner.csrf},shopHeaders);
+  assert.match(shopOwner.html,/Redes sociales[\s\S]+Logo de tu negocio[\s\S]+Mis productos/);
+  await shopPost('',{...shopBusiness,facebook:'https://www.facebook.com/tiendapb/'});
+  assert.equal((await shopPost('/foto',{kind:'logo',photo:media.toString('base64')})).status,303);
+  assert.equal((await shopPost('/producto/nuevo',{name:'Vela de coco',price:'gratis!'})).status,400);
+  assert.equal((await shopPost('/producto/nuevo',{name:'Vela de coco',price:'12,50',description:'Hecha a mano',photo:media.toString('base64')})).status,303);
+  assert.equal((await shopPost('/producto/nuevo',{name:'Jabón de avena'})).status,303);
+  const shopAccount=record(shopBusiness.email);
+  const shopUrl='/tiendas-pb/'+shopAccount.id;
+  const product=shopAccount.shop.products[0];
+  const photoPath='/trabajos/'+product.photo;
+  assert.equal((await get(shop+photoPath,shopHeaders)).status,200);
+  assert.equal((await get(shopUrl+photoPath)).status,404);
+  assert.match(await (await get(shop+'/vista-previa',shopHeaders)).text(),/Vela de coco[\s\S]+\$12\.50[\s\S]+Jabón de avena[\s\S]+Consultar precio/);
+  const tab = await get(shop);
+  assert.equal(tab.headers.get('location'),shopAccess);
+  assert.equal((await shopPost('/publicar',{})).status,409);
+
+  session.id='cs_tienda';
+  subscription.id='sub_tienda';
+  subscription.customer='cus_tienda';
+  assert.equal((await shopPost('/activar',{})).headers.get('location'),session.url);
+  assert.equal(checkoutRequest.data.metadata.pbShopPage,shopAccount.id);
+  await webhook('checkout.session.completed',{id:session.id,subscription:subscription.id,customer:subscription.customer,payment_status:'paid'});
+  assert.equal((await get(shopUrl+'/logo')).status,200);
+  assert.equal((await get(shopUrl+photoPath)).status,200);
+  assert.match(await (await get(shopUrl)).text(),/Consultar por WhatsApp[\s\S]+facebook.com\/tiendapb/);
+  assert.equal((await get('/servicios-pb/'+shopAccount.id)).status,404);
+  assert.match(await (await get(shop,shopHeaders)).text(),/Copiar enlace[\s\S]+Descargar QR/);
+  assert.deepEqual(Buffer.from(await (await get(shopUrl+'/qr')).arrayBuffer()),await QRCode.toBuffer(origin+shopUrl,{width:640}));
+  assert.equal((await shopPost('/producto/'+product.id,{name:'Vela grande',price:'15'})).status,303);
+  assert.match(await (await get(shopUrl)).text(),/Vela de coco/);
+  await shopPost('/publicar',{});
+  assert.match(await (await get(shopUrl)).text(),/Vela grande[\s\S]+\$15\.00/);
+  await shopPost('/producto/'+product.id+'/retirar',{});
+  await shopPost('/publicar',{});
+  assert.equal((await get(shopUrl+photoPath)).status,404);
 });

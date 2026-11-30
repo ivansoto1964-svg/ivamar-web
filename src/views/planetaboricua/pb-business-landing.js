@@ -7,17 +7,17 @@ const spanishExamples = [
     intro:'Criollo, recién hecho y listo para recoger.', action:'Simular pedido',
     rows:[['Mofongo con pollo','$12'],['Tostones con ajo','$4']], note:'Especial de hoy · Mofongo con pollo',
     tools:'Menú con precios, pedidos para recoger por WhatsApp, especiales, cupones QR y control de cocina.',
-    cta:'Comenzar con tu menú', contact:'Menú digital'},
+    cta:'Comenzar con tu menú'},
   {key:'tienda', label:'Tienda', type:'Catálogo', name:'Tienda Isla Clara', area:'Arecibo, Puerto Rico',
     intro:'Velas y jabones hechos a mano.', action:'Simular consulta',
     rows:[['Vela de coco','$16'],['Jabón de avena','$7']], note:'Consulta inventario por WhatsApp',
     tools:'Un catálogo para mostrar productos, precios y fotos, con un enlace para que te pregunten por disponibilidad.',
-    cta:'Me interesa un catálogo', contact:'Catálogo para mi tienda'},
+    cta:'Crea tu catálogo'},
   {key:'servicios', label:'Servicios', type:'Página de servicios', name:'Mecánica al Paso', area:'Hatillo y pueblos cercanos',
     intro:'Mecánica a domicilio por cita.', action:'Simular cotización',
     rows:[['Diagnóstico a domicilio','Por cita'],['Cambio de batería','Cotización']], note:'Atención a domicilio · Coordina por WhatsApp',
     tools:'Una página para explicar qué haces, qué pueblos cubres y cómo pedirte una cotización.',
-    cta:'Me interesa una página de servicios', contact:'Página para mi negocio de servicios'}
+    cta:'Me interesa una página de servicios'}
 ];
 
 const englishExamples = [
@@ -25,29 +25,25 @@ const englishExamples = [
     intro:'Fresh Puerto Rican food, ready for pickup.', action:'Try a sample order',
     rows:[['Mofongo with chicken','$12'],['Garlic tostones','$4']], note:'Today’s special · Mofongo with chicken',
     tools:'A menu with prices, WhatsApp pickup orders, specials, QR coupons, and kitchen controls.',
-    cta:'Start your menu', contact:'Digital menu'},
+    cta:'Start your menu'},
   {label:'Shop', type:'Product catalog', area:'Arecibo, Puerto Rico',
     intro:'Handmade candles and soaps.', action:'Try a sample inquiry',
     rows:[['Coconut candle','$16'],['Oatmeal soap','$7']], note:'Check availability on WhatsApp',
     tools:'Show your products, prices, and photos, and give customers a direct way to ask what’s in stock.',
-    cta:'I’m interested in a catalog', contact:'Catalog for my shop'},
+    cta:'Create your catalog'},
   {label:'Services', type:'Service page', area:'Hatillo and nearby towns',
     intro:'Mobile mechanic by appointment.', action:'Try a sample quote request',
     rows:[['On-site diagnostics','By appointment'],['Battery replacement','Ask for a quote']], note:'Mobile service · Book through WhatsApp',
     tools:'Explain what you do, which towns you cover, and how customers can request a quote.',
-    cta:'I’m interested in a service page', contact:'Page for my service business'}
+    cta:'I’m interested in a service page'}
 ];
 
 function renderBusinessLanding({language = 'es', preview = false, businessPath = base} = {}) {
   const english = language === 'en';
   const t = (es, en) => english ? en : es;
   const examples = english ? spanishExamples.map((example,i)=>({...example,...englishExamples[i]})) : spanishExamples;
-  const interest = example => 'mailto:' + email + '?subject=' + encodeURIComponent(t('Me interesa', 'Interested in') + ' · ' + example.contact) +
-    '&body=' + encodeURIComponent(t(
-      'Saludos, Planeta Boricua. Me interesa esta opción para mi negocio.\n\nNombre del negocio:\nPueblo o ciudad:\nQué vendo u ofrezco:\n',
-      'Hi, Planeta Boricua. I’m interested in this option for my business.\n\nBusiness name:\nTown or city:\nWhat I sell or offer:\n'
-    ));
   const menuAction = base + '/acceso';
+  const shopAction = base + '/tienda/empezar';
   const canonical = 'https://www.masboricuaqueunmofongo.com' + (businessPath === base ? '/tu-negocio' : businessPath) + (english ? '/en' : '');
   const socialCover = 'https://www.masboricuaqueunmofongo.com/img/pb-business/tu-negocio-emprendedora-social-20261120.jpg';
   const shareTitle = t('Tu negocio, con su propia web en PB', 'Your business, with its own website on PB');
@@ -107,10 +103,10 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
     <h2 id="types-title">${t("¿Qué ofrece tu negocio?", "What does your business offer?")}</h2>
     <div class="type-grid">
       <article><h3>${t("Servicios", "Services")}</h3><p>${t("Explica qué haces, qué zona cubres y cómo pedir una cita por WhatsApp.", "Explain what you do, where you work, and how to request a WhatsApp appointment.")}</p><a class="button primary" href="${preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar'}">${t("Crear página de servicios", "Create a service page")}</a></article>
-      <article><h3>${t("Tienda", "Shop")}</h3><p>${t("Conoce el ejemplo de catálogo y escríbenos para consultar opciones para tu tienda.", "See a sample catalog and get in touch about options for your shop.")}</p><a class="button primary" href="${interest(examples[1])}">${t("Consultar sobre catálogo", "Ask about a catalog")}</a></article>
+      <article><h3>${t("Tienda", "Shop")}</h3><p>${t("Crea tu catálogo con productos, fotos y precios.", "Build your catalog with products, photos and prices.")}</p><a class="button primary" href="${shopAction}">${t("Crear catálogo", "Create a catalog")}</a></article>
       <article><h3>${t("Comida", "Food")}</h3><p>${t("Arma tu menú con platos y precios para recibir pedidos por WhatsApp.", "Set up your menu with dishes and prices for WhatsApp orders.")}</p><a class="button primary" href="${menuAction}">${t("Crear menú", "Create a menu")}</a></article>
     </div>
-    <p class="section-intro">${preview ? t("En esta demo puedes abrir los editores de prueba.", "In this demo you can open the test editors.") : t("En Servicios puedes ver tu página antes de dar tu correo. En Comida, solicita un enlace de acceso para guardar tu menú.", "Preview your service page before entering your email. For Food, request a sign-in link to save your menu.")}</p>
+    <p class="section-intro">${preview ? t("En esta demo puedes abrir los editores de prueba.", "In this demo you can open the test editors.") : t("Escoge una opción para comenzar. Podrás guardar tu borrador y editarlo con un enlace seguro por correo.", "Choose a business type to start. You can save a draft and edit it with a secure email link.")}</p>
   </section>
 
   <section class="wrap section" id="demo" aria-labelledby="demo-title">
@@ -134,7 +130,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
           </div>
         </article>
         <div class="use-case"><h3>${x.type} ${t('para tu negocio', 'for your business')}</h3><p>${x.tools}</p>
-          <a class="text-link" href="${i===0?menuAction:x.key==='servicios' ? (preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar') : interest(x)}">${x.key==='servicios' ? t('Comenzar con tu página de servicios','Start your service page') : x.cta} <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="${i===0?menuAction:x.key==='servicios' ? (preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar') : shopAction}">${x.key==='servicios' ? t('Comenzar con tu página de servicios','Start your service page') : x.cta} <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </details>`).join('')}
@@ -144,9 +140,9 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
   <section class="band" id="como-funciona"><div class="wrap section">
     <h2>${t("Cómo empezar", "How to get started")}</h2>
     <ol class="steps">
-      <li><h3>${t("Escoge tu tipo de negocio", "Choose your business type")}</h3><p>${t("En Comida y Servicios puedes entrar con tu correo. Para Tiendas, escríbenos desde la opción de catálogo.", "For Food and Services, sign in by email. For Shops, use the catalog contact option.")}</p></li>
-      <li><h3>${t("Añade tu información", "Add your information")}</h3><p>${t("En Comida y Servicios puedes añadir el nombre de tu negocio, lo que ofreces, tu WhatsApp y tus redes sociales.", "Food and service businesses can add their name, what they offer, their WhatsApp number, and their social links.")}</p></li>
-      <li><h3>${t("Revisa tu página", "Preview your page")}</h3><p>${t("Guarda tu borrador y revisa cómo se ve desde el celular.", "Save your draft and check how it looks on your phone.")}</p></li>
+      <li><h3>${t("Escoge tu tipo de negocio", "Choose your business type")}</h3><p>${t("Entra con tu correo para administrar tu menú, catálogo o página de servicios.", "Sign in by email to manage your menu, catalog or service page.")}</p></li>
+      <li><h3>${t("Añade tu información", "Add your information")}</h3><p>${t("Sube tu logo, explica qué ofreces y añade tu contacto y redes sociales.", "Upload your logo, explain what you offer, and add your contact and social links.")}</p></li>
+      <li><h3>${t("Revisa tu página", "Preview your page")}</h3><p>${t("Revisa tu borrador desde el celular. Una vez publicado, puedes copiar el enlace y descargar tu QR.", "Preview your draft on your phone. Once published, you can copy its link and download its QR code.")}</p></li>
     </ol>
   </div></section>
 </main>

@@ -6,6 +6,7 @@ document.querySelectorAll('[data-menu-photo]').forEach(form => {
   const isLogo = imageKind === 'logo';
 
   form.addEventListener('submit', async event => {
+    if (form.hasAttribute("data-optional-photo") && !input.files[0]) return;
     event.preventDefault();
     if (button.disabled || !input.files[0]) return;
 
