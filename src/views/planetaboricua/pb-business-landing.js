@@ -106,11 +106,11 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
   <section class="wrap section business-types" id="tipos" aria-labelledby="types-title">
     <h2 id="types-title">${t("¿Qué ofrece tu negocio?", "What does your business offer?")}</h2>
     <div class="type-grid">
-      <article><h3>${t("Servicios", "Services")}</h3><p>${t("Explica qué haces, qué zona cubres y cómo pedir una cita por WhatsApp.", "Explain what you do, where you work, and how to request a WhatsApp appointment.")}</p><a class="button primary" href="${menuAction}?tipo=servicios">${t("Crear página de servicios", "Create a service page")}</a></article>
+      <article><h3>${t("Servicios", "Services")}</h3><p>${t("Explica qué haces, qué zona cubres y cómo pedir una cita por WhatsApp.", "Explain what you do, where you work, and how to request a WhatsApp appointment.")}</p><a class="button primary" href="${preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar'}">${t("Crear página de servicios", "Create a service page")}</a></article>
       <article><h3>${t("Tienda", "Shop")}</h3><p>${t("Conoce el ejemplo de catálogo y escríbenos para consultar opciones para tu tienda.", "See a sample catalog and get in touch about options for your shop.")}</p><a class="button primary" href="${interest(examples[1])}">${t("Consultar sobre catálogo", "Ask about a catalog")}</a></article>
       <article><h3>${t("Comida", "Food")}</h3><p>${t("Arma tu menú con platos y precios para recibir pedidos por WhatsApp.", "Set up your menu with dishes and prices for WhatsApp orders.")}</p><a class="button primary" href="${menuAction}">${t("Crear menú", "Create a menu")}</a></article>
     </div>
-    <p class="section-intro">${preview ? t("En esta demo puedes abrir los editores de prueba.", "In this demo you can open the test editors.") : t("Para empezar en Comida o Servicios, solicita un enlace de acceso con tu correo. Puedes guardar un borrador y revisar cómo se ve.", "To get started with Food or Services, request a sign-in link by email. You can save a draft and see how it looks.")}</p>
+    <p class="section-intro">${preview ? t("En esta demo puedes abrir los editores de prueba.", "In this demo you can open the test editors.") : t("En Servicios puedes ver tu página antes de dar tu correo. En Comida, solicita un enlace de acceso para guardar tu menú.", "Preview your service page before entering your email. For Food, request a sign-in link to save your menu.")}</p>
   </section>
 
   <section class="wrap section" id="demo" aria-labelledby="demo-title">
@@ -134,7 +134,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
           </div>
         </article>
         <div class="use-case"><h3>${x.type} ${t('para tu negocio', 'for your business')}</h3><p>${x.tools}</p>
-          <a class="text-link" href="${i===0?menuAction:x.key==='servicios' ? menuAction+'?tipo=servicios' : interest(x)}">${x.key==='servicios' ? t('Comenzar con tu página de servicios','Start your service page') : x.cta} <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="${i===0?menuAction:x.key==='servicios' ? (preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar') : interest(x)}">${x.key==='servicios' ? t('Comenzar con tu página de servicios','Start your service page') : x.cta} <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </details>`).join('')}

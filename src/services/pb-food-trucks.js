@@ -147,7 +147,7 @@ function socialUrl(value, hosts) {
 
 function page(title, body, palette, share) {
   const social = share ? `<meta property="og:type" content="website"><meta property="og:site_name" content="Planeta Boricua"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(share.description)}"><meta property="og:url" content="${esc(share.url)}">` : '';
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Planeta Boricua</title>${social}<link rel="stylesheet" href="/css/pb-food-trucks.css"></head><body data-theme="${theme(palette)}"><header><a href="${base}">Planeta Boricua</a><a href="${base}">Crea tu menú</a></header><main><h1>${esc(title)}</h1>${body}</main><script src="/js/pb-food-menu-photo.js" defer></script></body></html>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Planeta Boricua</title>${social}<link rel="stylesheet" href="/css/pb-food-trucks.css"></head><body data-theme="${theme(palette)}"><header><a href="${base}">Planeta Boricua</a><a href="${base}">Tu negocio</a></header><main><h1>${esc(title)}</h1>${body}</main><script src="/js/pb-food-menu-photo.js" defer></script></body></html>`;
 }
 
 function field(label, name, value = '', type = 'text', required = false) {
@@ -204,7 +204,7 @@ function renderMenu(truck, preview = false, palette = truck.palette, photo = '',
   return page(truck.name || 'Vista previa del menú', `${previewActions}${kitchenStatus(truck)}<p>${esc(where)}</p><p>${esc(truck.hours)}</p><nav aria-label="Contacto y ubicación">${where ? `<a href="${esc(maps)}">Ver en Google Maps</a>` : ''}${contact}${renderSocialLinks(truck.social)}</nav>${special ? renderSpecial(special) : ''}${offer}${menuPhoto}${items ? `<div class="grid">${items}</div>` : menuPhoto ? '' : '<p>Aún no hay platos en este menú.</p>'}${cart}`,palette);
 }
 
-module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing,rawBody,webhookRouter=app,inviteEmail,openDraftRegistration=false,demoAccess=false}) {
+module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing,rawBody,webhookRouter=app,inviteEmail,openDraftRegistration=false,demoAccess=false,serviceCheckoutEnabled=false,requireAdmin,requireAdminCsrf}) {
   function read() {
     try { return JSON.parse(fs.readFileSync(file,'utf8')); }
     catch (error) { if(error.code==='ENOENT') return {}; throw error; }
@@ -236,66 +236,6 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     next();
   }
 
-  const reviews = require('./pb-business-reviews')(app,{origin,owner,update,read,edit,csrf,clean,esc,page,limiter,privatePage,sameOrigin});
-  servicePages.mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks});
-  require('./pb-food-sales')(app,{panel,page,esc,owner,csrf,update});
-  const publicOffer = require('./pb-food-coupons')(app,{panel,menuPath,directory,origin,page,esc,read,edit,owner,csrf,update,privatePage,sameOrigin,limiter});
-
-  app.get(access,(req,res)=>{
-    const title = req.query.tipo === 'servicios' ? 'Crea o abre tu página de servicios' : 'Crea o abre tu menú';
-    privatePage(res).send(page(title,`<form class="card" method="post">${field('Correo electrónico','email','','email',true)}<button>Enviar enlace de acceso</button></form>`));
-  });
-  app.post(access,limiter,async(req,res)=>{
-    privatePage(res);
-    if(!sameOrigin(req)) return res.sendStatus(403);
-    const email=clean(req.body.email,254).toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.sendStatus(400);
-    const confirmation = () => res.send(page('Revisa tu correo','<p>Si solicitaste el enlace, revisa tu correo. El enlace vence en 20 minutos.</p>'));
-    if (!openDraftRegistration && !canJoin(email) && !Object.values(read()).some(truck=>truck.email===email && truck.subscription)) return confirmation();
-    const secret=token();
-    const requested = edit(records=>{
-      let truck=Object.values(records).find(item=>item.email===email);
-      if (openDraftRegistration && truck?.loginRequestedAt > Date.now()-60_000) return false;
-      if(!truck){const id=randomUUID();truck=records[id]={id,email,items:[]};}
-      Object.assign(truck,{login:hash(secret),loginUntil:Date.now()+20*60_000,loginRequestedAt:Date.now()});
-      return true;
-    });
-    if (!requested) return confirmation();
-    try {
-      await sendLink(email,origin+access+'/'+secret+(req.query.tipo === 'servicios' ? '?tipo=servicios' : ''));
-    } catch (error) {
-      edit(records=>{
-        const truck=Object.values(records).find(item=>item.email===email);
-        if (truck?.login===hash(secret)) delete truck.loginRequestedAt;
-      });
-      throw error;
-    }
-    return confirmation();
-  });
-  app.get(access+'/:token',(req,res)=>{
-    privatePage(res);
-    if(!/^[0-9a-f]{64}$/.test(req.params.token)) return res.sendStatus(404);
-    const label = req.query.tipo === 'servicios' ? 'Entrar a Servicios' : 'Entrar a mi menú';
-    res.send(page('Confirma tu acceso',`<form method="post"><button>${label}</button></form>`));
-  });
-  app.post(access+'/:token',limiter,(req,res)=>{
-    privatePage(res);
-    if(!sameOrigin(req)) return res.sendStatus(403);
-    const session=token();
-    const valid=edit(records=>{
-      const truck=Object.values(records).find(item=>item.login===hash(req.params.token) && item.loginUntil>Date.now());
-      if(!truck) return false;
-      delete truck.login;
-      Object.assign(truck,{session:hash(session),sessionUntil:Date.now()+8*3_600_000,csrf:token()});
-      return true;
-    });
-    if(!valid) return res.status(400).send(page('Enlace vencido',`<a href="${access}">Solicitar otro</a>`));
-    res.cookie(cookie,session,{httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:'),path:base,maxAge:8*3_600_000});
-    res.redirect(303,req.query.tipo === 'servicios' ? servicePages.editor : panel);
-  });
-
-  const photoFile = truck => path.join(file + '.photos', truck.id + '.webp');
-  const hasPhoto = truck => fs.existsSync(photoFile(truck));
   const billingReady=Boolean(stripe && billing.setup && billing.monthly && billing.webhook);
   const checkoutReady=billingReady && (billing.live !== true || ['automatic','none'].includes(billing.taxMode));
   let catalog;
@@ -309,12 +249,87 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
           if (account.id !== billing.account || !account.charges_enabled ||
               !matches(setup,4900,'one_time') || !matches(monthly,999,'recurring') ||
               monthly.recurring?.interval !== 'month' || monthly.recurring.interval_count !== 1) {
-            throw new Error('La cuenta o los precios de Stripe no corresponden a Dónde Comer.');
+            throw new Error('La cuenta o los precios de Stripe no corresponden al plan de negocios de PB.');
           }
         }).catch(error=>{catalog=undefined;throw error;});
     }
     return catalog;
   }
+
+  const reviews = require('./pb-business-reviews')(app,{origin,owner,update,read,edit,csrf,clean,esc,page,limiter,privatePage,sameOrigin});
+  const {parseDraft} = servicePages.mountServicePages(app,{file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:checkoutReady && serviceCheckoutEnabled,requireAdmin,requireAdminCsrf});
+  require('./pb-food-sales')(app,{panel,page,esc,owner,csrf,update});
+  const publicOffer = require('./pb-food-coupons')(app,{panel,menuPath,directory,origin,page,esc,read,edit,owner,csrf,update,privatePage,sameOrigin,limiter});
+
+  app.get(access,(req,res)=>{
+    const title = req.query.tipo === 'servicios' ? 'Crea o abre tu página de servicios' : 'Crea o abre tu menú';
+    privatePage(res).send(page(title,`<form class="card" method="post">${field('Correo electrónico','email','','email',true)}<button>Enviar enlace de acceso</button></form>`));
+  });
+  app.post(access,limiter,async(req,res)=>{
+    privatePage(res);
+    if(!sameOrigin(req)) return res.sendStatus(403);
+    const email=clean(req.body?.email,254).toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.sendStatus(400);
+    const accessPath=req.query.tipo === 'servicios' ? servicePages.access : access;
+    const confirmation = () => res.send(page('Revisa tu correo',`<p>Busca el mensaje de Planeta Boricua. Si no lo ves, revisa el correo no deseado. El enlace dura 20 minutos.</p><p><a href="${accessPath}">Corregir el correo o pedir otro enlace</a></p>`));
+    if (!openDraftRegistration && !canJoin(email) && !Object.values(read()).some(truck=>truck.email===email && truck.subscription)) return confirmation();
+    const serviceLogin = req.query.tipo === 'servicios';
+    const intake = serviceLogin ? parseDraft(req.body) : null;
+    const secret=token();
+    const requested = edit(records=>{
+      let truck=Object.values(records).find(item=>item.email===email);
+      if (openDraftRegistration && truck?.loginRequestedAt > Date.now()-60_000) return false;
+      if(!truck){const id=randomUUID();truck=records[id]={id,email,items:[]};}
+      if (serviceLogin && intake && !truck.service) truck.serviceIntake = intake;
+      Object.assign(truck,{login:hash(secret),loginKind:serviceLogin?'services':'food',loginUntil:Date.now()+20*60_000,loginRequestedAt:Date.now()});
+      return true;
+    });
+    if (!requested) return confirmation();
+    try {
+      await sendLink(email,origin+access+'/'+secret+(req.query.tipo === 'servicios' ? '?tipo=servicios' : ''));
+    } catch (error) {
+      edit(records=>{
+        const truck=Object.values(records).find(item=>item.email===email);
+        if (truck?.login===hash(secret)) {
+          delete truck.loginRequestedAt;
+          delete truck.login;
+        }
+      });
+      console.error('[PB negocios acceso]',error.code || error.name);
+      return res.status(503).send(page('El correo todavía no salió',`<p>Vuelve a intentarlo. Conservamos los datos que ingresaste.</p><a href="${accessPath}">Pedir otro enlace</a>`));
+    }
+    return confirmation();
+  });
+  app.get(access+'/:token',(req,res)=>{
+    privatePage(res);
+    if(!/^[0-9a-f]{64}$/.test(req.params.token)) return res.sendStatus(404);
+    const label = req.query.tipo === 'servicios' ? 'Entrar a Servicios' : 'Entrar a mi menú';
+    res.send(page('Confirma tu acceso',`<form method="post"><button>${label}</button></form>`));
+  });
+  app.post(access+'/:token',limiter,(req,res)=>{
+    privatePage(res);
+    if(!sameOrigin(req)) return res.sendStatus(403);
+    const session=token();
+    const serviceLogin=req.query.tipo === 'servicios';
+    const valid=edit(records=>{
+      const truck=Object.values(records).find(item=>item.login===hash(req.params.token) && item.loginUntil>Date.now());
+      if(!truck || (truck.loginKind && truck.loginKind!==(serviceLogin?'services':'food'))) return false;
+      delete truck.login;
+      delete truck.loginKind;
+      if (serviceLogin) {
+        if (truck.serviceIntake && !truck.service) truck.service=truck.serviceIntake;
+        delete truck.serviceIntake;
+      }
+      Object.assign(truck,{session:hash(session),sessionUntil:Date.now()+8*3_600_000,csrf:token()});
+      return true;
+    });
+    if(!valid) return res.status(400).send(page('Enlace vencido o ya usado',`<a href="${req.query.tipo === 'servicios' ? servicePages.access : access}">Solicitar otro</a>`));
+    res.cookie(cookie,session,{httpOnly:true,sameSite:'lax',secure:origin.startsWith('https:'),path:base,maxAge:8*3_600_000});
+    res.redirect(303,req.query.tipo === 'servicios' ? servicePages.editor+'?estado=acceso' : panel);
+  });
+
+  const photoFile = truck => path.join(file + '.photos', truck.id + '.webp');
+  const hasPhoto = truck => fs.existsSync(photoFile(truck));
   const canActivate=truck=>checkoutReady && canJoin(truck.email) && !truck.subscription && truck.name && truck.city && truck.state && truck.whatsapp && (hasPhoto(truck) || truck.items.some(item=>item.available));
   function specialEditor(truck, draft = currentSpecial(truck) || {}, error = '') {
     const special = currentSpecial(truck);
@@ -527,30 +542,58 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     res.redirect(303,req.body.next === '1' ? panel+'/plato/nuevo' : panel+'#menu');
   });
 
-  app.post(panel+'/activar',owner,async(req,res)=>{
-    const truck=req.truck;
-    if(!canActivate(truck)) return res.sendStatus(409);
-    await verifyCatalog();
-    let session=truck.checkout && await stripe.checkout.sessions.retrieve(truck.checkout);
-    if(session?.status==='complete') return res.redirect(303,panel+'?publicacion=confirmando');
-    if(session?.status!=='open'){
-      session=await stripe.checkout.sessions.create({
-        mode:'subscription',customer_email:truck.email,locale:'es',client_reference_id:truck.id,
-        integration_identifier:'pb-food-hzrmyqvk',
-        ...(billing.taxMode === 'automatic' ? {automatic_tax:{enabled:true},billing_address_collection:'required'} : {}),
-        line_items:[{price:billing.setup,quantity:1},{price:billing.monthly,quantity:1}],
-        subscription_data:{trial_period_days:30,metadata:{pbFoodTruck:truck.id}},metadata:{pbFoodTruck:truck.id},
-        success_url:origin+panel+'?publicacion=confirmando',cancel_url:origin+panel+'?publicacion=cancelada'
-      },{idempotencyKey:'pb-food-'+truck.id+'-'+(truck.checkout || 'initial')});
-      update(req,record=>{record.checkout=session.id;});
-    }
-    res.redirect(303,session.url);
-  });
-  app.post(panel+'/facturacion',owner,async(req,res)=>{
-    if(!billingReady || !req.truck.customer) return res.sendStatus(409);
-    const session=await stripe.billingPortal.sessions.create({customer:req.truck.customer,return_url:origin+panel,configuration:billing.portal || undefined});
-    res.redirect(303,session.url);
-  });
+  for (const [editor, isService] of [[panel,false],[servicePages.editor,true]]) {
+    app.post(editor+'/activar',owner,async(req,res)=>{
+      const truck=req.truck;
+      const state=isService ? truck.serviceBilling || {} : truck;
+      const eligible=isService
+        ? checkoutReady && serviceCheckoutEnabled && !truck.demo && !truck.serviceCourtesy && !state.subscription && !state.hold && servicePages.complete(truck.service)
+        : canActivate(truck);
+      if (!eligible) return res.sendStatus(409);
+      const key=isService ? 'estado' : 'publicacion';
+      if (isService && !update(req,record=>{
+        const current=record.serviceBilling || {};
+        if (record.serviceCourtesy || current.subscription || current.hold ||
+            (current.checkoutPendingAt && current.checkoutPendingAt>Date.now()-60_000)) return false;
+        record.serviceBilling={...current,checkoutPendingAt:Date.now()};
+        return true;
+      })) return res.redirect(303,editor+'?estado=confirmando');
+      try {
+        await verifyCatalog();
+        let session=state.checkout && await stripe.checkout.sessions.retrieve(state.checkout);
+        if(session?.status==='complete') return res.redirect(303,editor+'?'+key+'=confirmando');
+        if(session?.status!=='open'){
+          const metadata=isService ? {pbServicePage:truck.id} : {pbFoodTruck:truck.id};
+          session=await stripe.checkout.sessions.create({
+            mode:'subscription',customer_email:truck.email,locale:'es',client_reference_id:truck.id,
+            integration_identifier:'pb-food-hzrmyqvk',
+            ...(billing.taxMode === 'automatic' ? {automatic_tax:{enabled:true},billing_address_collection:'required'} : {}),
+            ...(isService ? {custom_text:{submit:{message:'Activa tu página de servicios de Planeta Boricua. Incluye los primeros 30 días.'}}} : {}),
+            line_items:[{price:billing.setup,quantity:1},{price:billing.monthly,quantity:1}],
+            subscription_data:{trial_period_days:30,metadata},metadata,
+            success_url:origin+editor+'?'+key+'=confirmando',cancel_url:origin+editor+'?'+key+'=cancelada'
+          },{idempotencyKey:(isService?'pb-service-':'pb-food-')+truck.id+'-'+(state.checkout || 'initial')});
+          update(req,record=>{
+            if (isService) record.serviceBilling={...record.serviceBilling,checkout:session.id};
+            else record.checkout=session.id;
+          });
+        }
+        return res.redirect(303,session.url);
+      } catch (error) {
+        if (!isService) throw error;
+        console.error('[PB servicios activación]',error.code || error.name);
+        return res.redirect(303,editor+'?estado=pago-no-disponible');
+      } finally {
+        if (isService) update(req,record=>{delete record.serviceBilling.checkoutPendingAt;});
+      }
+    });
+    app.post(editor+'/facturacion',owner,async(req,res)=>{
+      const customer=isService ? req.truck.serviceBilling?.customer : req.truck.customer;
+      if(!billingReady || !customer) return res.sendStatus(409);
+      const session=await stripe.billingPortal.sessions.create({customer,return_url:origin+editor,configuration:billing.portal || undefined});
+      res.redirect(303,session.url);
+    });
+  }
   const riskEvents = ['charge.dispute.created','charge.refunded','radar.early_fraud_warning.created'];
   const checkoutEvents = ['checkout.session.completed','checkout.session.async_payment_succeeded'];
   const subscriptionEvents = ['customer.subscription.updated','customer.subscription.deleted'];
@@ -566,7 +609,16 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     if (riskEvents.includes(event.type)) {
       // Checkout creates a dedicated Stripe Customer for each new food truck.
       const charge=event.type==='charge.refunded' ? object : await stripe.charges.retrieve(stripeId(object.charge));
-      const truck=records.find(record=>record.customer && record.customer===stripeId(charge.customer));
+      const customerId=stripeId(charge.customer);
+      const service=customerId && records.find(record=>record.serviceBilling?.customer===customerId);
+      if (service) {
+        edit(list=>{
+          const state=list[service.id].serviceBilling;
+          state.hold={event:event.id,type:event.type};
+        });
+        return res.sendStatus(200);
+      }
+      const truck=records.find(record=>record.customer && record.customer===customerId);
       if (truck) {
         edit(list=>{
           const record=list[truck.id];
@@ -583,9 +635,12 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     const invoice=invoiceEvents.includes(event.type);
     const subscriptionId=checkout ? stripeId(object.subscription) : subscription ? object.id : invoice ? invoiceSubscription(object) : null;
     if (!subscriptionId) return res.sendStatus(200);
-    const truck=checkout
+    const service=checkout
+      ? records.find(record=>record.serviceBilling?.checkout===object.id)
+      : records.find(record=>record.serviceBilling?.subscription===subscriptionId);
+    const truck=service || (checkout
       ? records.find(record=>record.checkout===object.id)
-      : records.find(record=>record.subscription===subscriptionId);
+      : records.find(record=>record.subscription===subscriptionId));
     if (!truck || (checkout && object.payment_status!=='paid')) return res.sendStatus(200);
 
     const current=await stripe.subscriptions.retrieve(subscriptionId);
@@ -595,8 +650,18 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
 
     edit(list=>{
       const record=list[truck.id];
-      if (record.subscription && record.subscription !== current.id) return;
       const active=['active','trialing'].includes(current.status);
+      if (service) {
+        const state=record.serviceBilling;
+        if (state.subscription && state.subscription!==current.id) return;
+        if (checkout && state.checkout!==object.id) return;
+        if (checkout && !state.subscription && servicePages.complete(record.service)) {
+          record.servicePublished={...record.service};
+        }
+        Object.assign(state,{subscription:current.id,customer,active,trialEnd:current.trial_end || state.trialEnd || null});
+        return;
+      }
+      if (record.subscription && record.subscription !== current.id) return;
       Object.assign(record,{subscription:current.id,customer,active});
       startSpecial(record);
     });

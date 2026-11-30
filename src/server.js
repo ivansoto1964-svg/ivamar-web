@@ -116,7 +116,7 @@ app.use((req, res, next) => {
 // PB analytics: set PB_GA_MEASUREMENT_ID=G-XXXXXXXXXX in Render to activate.
 app.use((req, res, next) => {
   // Keep administrative traffic out of GA4, including the login and nested tools.
-  if (/^\/pb-control(?:\/|$)/i.test(req.path)) return next();
+  if (/^\/(?:pb-control|crea-tu-menu\/acceso)(?:\/|$)/i.test(req.path)) return next();
   if (pbGroupRoutes.privatePath(req.path) || pbTalent.isPrivatePath(req.path) || req.path === '/turistiando/presentacion') return next();
   const measurementId = String(process.env.PB_GA_MEASUREMENT_ID || '').trim();
   if (!/^G-[A-Z0-9]+$/i.test(measurementId)) return next();
@@ -148,7 +148,7 @@ app.use((req, res, next) => {
         .replace(/href=(['"])\/terminos\1/g, 'href=$1/terminos-boricua$1')
         .replace(/href=(['"])\/privacidad\1/g, 'href=$1/privacidad-boricua$1')
         .replace(/connect@ivamarai\.com/gi, 'masboricuaqueunmofongo@gmail.com');
-      const privatePath = req.path === '/turistiando/presentacion' || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(String(req.path || '')) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path) || pbGroupRoutes.privatePath(req.path);
+      const privatePath = /^\/crea-tu-menu\/(?:acceso|servicios|panel)(?:\/|$)/.test(publicPath) || req.path === '/turistiando/presentacion' || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(String(req.path || '')) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path) || pbGroupRoutes.privatePath(req.path);
       if (!privatePath) {
         body = withPBSiteFooter(body, { social: renderPBSocialFollow() });
         body = withPBSiteShell(body, publicPath);
@@ -2942,6 +2942,9 @@ if (process.env.PB_FOOD_TRUCKS_ENABLED === 'true') {
     webhookRouter:foodStripeWebhook,
     inviteEmail:process.env.PB_FOOD_PILOT_EMAIL || '',
     openDraftRegistration:true,
+    serviceCheckoutEnabled:process.env.PB_SERVICE_CHECKOUT_ENABLED === 'true',
+    requireAdmin:requirePBAdmin,
+    requireAdminCsrf:requirePBCsrf,
     stripe:foodStripe,
     billing:{
       setup:process.env.PB_FOOD_SETUP_PRICE,
