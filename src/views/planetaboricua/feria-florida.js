@@ -20,7 +20,11 @@ function renderProfile(profile) {
   </article>`;
 }
 
-module.exports = function renderFloridaArtisans(profiles) {
+module.exports = function renderFloridaArtisans(profiles, options = {}) {
+  const pageTitle = options.title || title;
+  const pageDescription = options.description || description;
+  const pageCanonical = options.canonical || canonical;
+  const emptyMessage = options.emptyMessage || 'Todavía no hay perfiles de Florida publicados en la Feria.';
   const cities = new Map();
   for (const profile of profiles) {
     const city = decodeStoredText(profile.city).trim().replace(/\s+/g, ' ');
@@ -43,13 +47,13 @@ module.exports = function renderFloridaArtisans(profiles) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} | Planeta Boricua</title>
-<meta name="description" content="${description}">
-<link rel="canonical" href="${canonical}">
+<title>${esc(pageTitle)} | Planeta Boricua</title>
+<meta name="description" content="${esc(pageDescription)}">
+<link rel="canonical" href="${esc(pageCanonical)}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${description}">
-<meta property="og:url" content="${canonical}">
+<meta property="og:title" content="${esc(pageTitle)}">
+<meta property="og:description" content="${esc(pageDescription)}">
+<meta property="og:url" content="${esc(pageCanonical)}">
 <style>
 body{margin:0}
 .fl-page{font-family:Inter,system-ui,sans-serif;color:#15243a;background:#f6f6f1}
@@ -74,11 +78,11 @@ body{margin:0}
 <main class="fl-page">
   <header class="fl-hero">
     <a href="/feria-artesanos">Volver a la Feria Digital</a>
-    <h1>${title}</h1>
-    <p>${description}</p>
+    <h1>${esc(pageTitle)}</h1>
+    <p>${esc(pageDescription)}</p>
   </header>
   <div class="fl-list">
-    ${listings ? `<div class="fl-cities">${listings}</div>` : '<p>Todavía no hay perfiles de Florida publicados en la Feria.</p>'}
+    ${listings ? `<div class="fl-cities">${listings}</div>` : '<p>' + esc(emptyMessage) + '</p>'}
     <p class="fl-guidance">Los pedidos, pagos y entregas se coordinan directamente con cada artesano.</p>
   </div>
 </main>
