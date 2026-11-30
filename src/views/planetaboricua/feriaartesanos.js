@@ -86,6 +86,7 @@ footer.pb-footer:not([data-pb-site-footer]) a{color:rgba(255,255,255,0.8);text-d
 <div class="directorio-wrap" id="artesanos">
   <div class="directory-heading"><div><h2>Descubre el talento boricua</h2><p style="color:var(--mid);font-size:.85rem;margin-top:.3rem">Busca por nombre, oficio o ubicación.</p></div><div id="result-count" class="result-count" role="status" aria-live="polite">Cargando participantes…</div></div>
   <a class="dir-region-link" href="/feria-artesanos/florida">Ver artesanos en Florida</a>
+  <a class="dir-region-link" href="/feria-artesanos/joyeria-artesanal">Explorar joyería artesanal</a>
   <div class="dir-search-row">
     <span class="dir-search-icon" aria-hidden="true">🔍</span>
     <input type="search" id="dir-search" aria-label="Buscar artesanos por nombre, oficio o ubicación" autocomplete="off" placeholder="¿Buscas un tallador? ¿Joyería hecha a mano? ¿Un tejedor?..." oninput="searchDirectorio()">
