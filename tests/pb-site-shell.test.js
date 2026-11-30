@@ -27,6 +27,7 @@ for (const route of ['/','/blog','/blog/prueba','/lo-mas-reciente','/agenda-bori
   }
   assert.match(desktop, /href="\/pueblos\/\?v=2"[^>]*>[\s\S]*?<span class="pb-nav-label">Nuestros pueblos<\/span><\/a>/);
   assert.match(mobile, /href="\/pueblos\/\?v=2"[^>]*>[\s\S]*?<span class="pb-nav-label">Nuestros pueblos<\/span><\/a>/);
+  assert.doesNotMatch(output, /href="\/tu-negocio(?:[/?"]|$)|data-pb-business-promo/);
   assert.doesNotMatch(output,/href="\/(?:talento-boricua|donde-comer|crea-tu-menu)"/,'Deferred sections must not be activated');
 }
 const artisan={name:'Taller de prueba',ownerName:'Persona de prueba',desc:'Trabajo artesanal.',photo:'https://example.com/photo.jpg',whatsapp:'17875551212',gallery:[{image:'https://example.com/pieza.jpg',title:'Creación',description:'Detalle de la pieza.'}]};
@@ -38,9 +39,13 @@ assert.doesNotMatch(output,/pb-shell-profile-trail/);
 console.log('PB shared navigation and profile preservation tests passed');
 
 // Each destination retains a visible name and a decorative icon on both surfaces.
+const homepage = sample.replace('</main>', '<div class="pb-home-ad" aria-label="Publicidad destacada"></div></main>');
+assert.doesNotMatch(withPBSiteShell(homepage,'/'), /data-pb-business-promo/);
+const {renderPBSiteFooter} = require('../src/views/planetaboricua/site-footer');
+assert.doesNotMatch(renderPBSiteFooter(), /href="\/tu-negocio(?:[/?"]|$)/);
 const header=renderSiteHeader('/blog');
 const iconLinks=[...header.matchAll(/<a href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/g)].filter(m=>m[3].includes('pb-nav-label'));
-assert.equal(iconLinks.length,28);
+assert.equal(iconLinks.length,26);
 assert.equal(iconLinks.filter(link=>link.includes('/bori-aguzao')).length,2);
 for(const link of iconLinks){
  assert.match(link[3],/<svg[^>]*aria-hidden="true"[^>]*focusable="false"/);
