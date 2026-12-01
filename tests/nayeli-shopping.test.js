@@ -303,3 +303,15 @@ test('the notebook receives verified offer data and retains a single pending row
   assert.match(list.offerText({...offer,end:'2020-01-01'}),/Oferta vencida/);
   assert.doesNotMatch(list.offerText({...offer,end:'2020-01-01'}),/\$3\.00/);
 });
+
+test('web search understands category queries and keeps branch-specific addresses separate',()=>{
+  const {searchOfferQuery} = require('../src/services/nayeli-shopper-search');
+  const all = searchOfferQuery('Busco detergentes en especial','','2026-12-01');
+  assert.ok(all.links.length>4);
+  assert.ok(all.links.every(link=>link.shoppingOffer.general && !link.shoppingOffer.address));
+  const hatillo = searchOfferQuery('Busco papas en especial','hatillo','2026-12-01');
+  assert.match(hatillo.links[0].shoppingOffer.address,/Hatillo/);
+  const page = require('../src/views/planetaboricua/bori-aguzao');
+  assert.match(page('','pr','papas','00659'),/Buscando en Hatillo/);
+  assert.match(page('','pr','papas','99999'),/Todavía no tenemos ese ZIP/);
+});

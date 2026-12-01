@@ -37,6 +37,7 @@ const notebook = ({offersAvailable,selectOptions}) => `<section id="mi-libreta" 
   <form data-list-form class="ba-list-form"><label for="ba-item" class="ba-sr-only">Artículos para la compra</label><textarea id="ba-item" rows="2" maxlength="3000" required placeholder="Ej. papas, arroz, leche"></textarea><button class="ba-primary">Añadir a mi libreta</button></form>
   <p data-list-empty class="ba-empty">La lista está vacía. Añade un artículo o dile a Nayeli «Anota pollo, arroz y leche».</p>
   <div data-list-items></div>
+  <div data-saved-route></div>
   ${offersAvailable ? `<form data-list-offers class="aguzao-filters ba-offer-search">
     <label for="ba-list-town">¿Dónde compras?<select id="ba-list-town" name="pueblo">${selectOptions}</select></label>
     <button class="ba-primary" type="submit" disabled>Buscar especiales de mi lista</button>

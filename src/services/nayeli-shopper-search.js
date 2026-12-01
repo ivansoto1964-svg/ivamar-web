@@ -128,7 +128,7 @@ function published(town,day,retailer) {
     for (const [name,unit,aliases,prices] of products) {
       const price = prices[branch.market];
       const family = pilotFamilyByName.get(name);
-      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],label:!town ? retailerName+' · circular general' : branch.label,general:!town,...edition});
+      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],branchAddress:town ? branch.address : undefined,label:!town ? retailerName+' · circular general' : branch.label,general:!town,...edition});
     }
   }
   for (const edition of editions.filter(edition=>edition.rows.length && (!town || edition.retailer.towns.includes(town)) && (!retailer || edition.retailer.id===retailer.id) && active(edition,day))) {
@@ -169,7 +169,7 @@ function indexedOffer(row,uncertain) {
   return {label:'Ver shopper de '+row.label,href:source,detail,...(!uncertain && {
     shoppingItem:row.name,
     shoppingOffer:{name:row.name,store:row.label,price:row.price,unit:row.unit,end:row.end,href:source,
-      terms:row.terms || '',general:Boolean(row.general)},
+      terms:row.terms || '',general:Boolean(row.general),address:row.branchAddress},
   })};
 }
 
@@ -225,4 +225,11 @@ function unindexedShopper(retailer,day=dayFormat.format(new Date())) {
   return {href:edition.source,until:dateFormat.format(new Date(edition.end+'T12:00:00Z'))};
 }
 
-module.exports = {categoryFor, searchPublishedShoppers, unindexedShopper};
+function searchOfferQuery(query,town,day) {
+  const subject = normalize(query)
+    .replace(/^(?:busco|busca|quiero ver|muestrame)\s+/, '')
+    .replace(/\s+(?:en especial|de oferta|en oferta)$/, '');
+  return searchPublishedShoppers({items:[subject || query],category:categoryFor(subject),town,day});
+}
+
+module.exports = {categoryFor, searchOfferQuery, searchPublishedShoppers, unindexedShopper};

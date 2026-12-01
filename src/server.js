@@ -2913,8 +2913,9 @@ const {searchPublishedShoppers} = require('./services/nayeli-shopper-search');
 const shopperTowns = new Map(require('./data/pb-municipalities'));
 function sendBoriAguzao(req,res,region,product='') {
   res.locals.skipAdSense = true;
+  const zip = product && typeof req.body.zip==='string' ? req.body.zip.trim() : '';
   const area = product ? req.body.pueblo : region==='fl' ? req.query.zona : req.query.pueblo;
-  res.send(renderBoriAguzao(area, region, product));
+  res.send(renderBoriAguzao(area, region, product, zip));
 }
 app.get('/bori-aguzao', (req,res)=>sendBoriAguzao(req,res,'pr'));
 app.get('/bori-aguzao/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));
