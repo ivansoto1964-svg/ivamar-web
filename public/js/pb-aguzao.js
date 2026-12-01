@@ -49,6 +49,28 @@
     if (askNayeli) askNayeli.disabled = !count;
   }
 
+  function renderSavedRoute() {
+    const route = page.querySelector('[data-saved-route]');
+    route.replaceChildren();
+    const date = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'}).format(new Date());
+    const offers = pending().map(item=>item.offer).filter(offer=>offer && offer.end>=date);
+    const addresses = [...new Set(offers.map(offer=>offer.address).filter(Boolean))];
+    if (!offers.length) return;
+    if (addresses.length) {
+      const map = new URL('https://www.google.com/maps/dir/');
+      const stops = addresses.slice(0,4);
+      map.search = new URLSearchParams({api:'1',destination:stops.at(-1),travelmode:'driving'});
+      if (stops.length>1) map.searchParams.set('waypoints',stops.slice(0,-1).join('|'));
+      const link = text(route,'a','Ver mi ruta en Google Maps');
+      link.className = 'ba-secondary';
+      link.href = map.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      if (addresses.length>4) text(route,'p','La ruta incluye las primeras cuatro sucursales guardadas.');
+    }
+    if (offers.some(offer=>!offer.address)) text(route,'p','Para añadir una oferta general a la ruta, primero confirma en qué sucursal aplica.');
+  }
+
   function renderList() {
     const items = list.read();
     empty.hidden = Boolean(items.length);
@@ -74,6 +96,7 @@
         item.checked = checkbox.checked;
         list.write(items);
         updateCount();
+        renderSavedRoute();
       });
       const text = document.createElement('div');
       const input = document.createElement('input');
@@ -124,6 +147,7 @@
       row.append(checkbox,text,remove);
       groups.get(store).append(row);
     });
+    renderSavedRoute();
   }
 
   const listForm = page.querySelector('[data-list-form]');
