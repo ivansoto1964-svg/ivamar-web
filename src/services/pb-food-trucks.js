@@ -31,6 +31,7 @@ const address = truck => truck.temporaryAddress && Date.parse(truck.temporaryUnt
 const collator = new Intl.Collator('es', {sensitivity:'base'});
 const locationKey = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'')
   .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const townSlugs = new Map(require('../data/pb-municipalities').map(([slug,name])=>[locationKey(name),slug]));
 const puertoRico = new Set(['puerto rico','pr','p r','estado libre asociado de puerto rico']);
 const stateNames = new Map(Object.entries({
   AL:'Alabama', AK:'Alaska', AZ:'Arizona', AR:'Arkansas', CA:'California', CO:'Colorado',
@@ -755,4 +756,29 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     if(!truck?.active) return res.sendStatus(404);
     res.set('Cache-Control','no-store').attachment('menu-pb.png').type('png').send(await QRCode.toBuffer(origin+directory+'/'+truck.id,{width:640}));
   });
+  return {
+    publicForTown(town) {
+      const cards = [];
+      for (const account of Object.values(read())) {
+        if (account.demo) continue;
+        if (account.active && puertoRico.has(locationKey(account.state)) && townSlugs.get(locationKey(account.city))===town) {
+          const href = menuPath(account);
+          const image = account.logo ? href+'/logo' : hasPhoto(account) ? href+'/foto' : '';
+          cards.push({href,name:account.name,category:'comida',description:account.description || '',photos:image ? [{url:image,alt:''}] : []});
+        }
+        for (const type of pageTypes) {
+          const profile = servicePages.publishedProfile(account,type);
+          if (!profile) continue;
+          const location = profile.town || townSlugs.get(locationKey(profile.area));
+          if (location!==town) continue;
+          const href = type.publicBase+'/'+encodeURIComponent(account.id);
+          const photo = profile.gallery?.[0]?.id || profile.products?.find(product=>product.photo)?.photo || (profile.gallery ? null : profile.photo);
+          const image = profile.logo ? href+'/logo' : photo ? href+'/trabajos/'+encodeURIComponent(photo) : '';
+          cards.push({href,name:profile.name,category:type.profile,description:profile.description || profile.work || '',photos:image ? [{url:image,alt:''}] : []});
+        }
+      }
+      return cards;
+    },
+  };
+
 };

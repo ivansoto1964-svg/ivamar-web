@@ -2949,6 +2949,7 @@ app.post('/api/bori-aguzao/comparar', aiLimiter, async (req,res)=>{
 app.get("/quienes-somos", (req, res) => res.send(quienesSomos));
 app.get("/anunciate-en-pb", (_req, res) => res.send(publicidadPB));
 
+let pbBusinessPages;
 if (process.env.PB_FOOD_TRUCKS_ENABLED === 'true') {
   const renderBusinessLanding = require('./views/planetaboricua/pb-business-landing');
   const origin = 'https://www.masboricuaqueunmofongo.com';
@@ -2956,7 +2957,7 @@ if (process.env.PB_FOOD_TRUCKS_ENABLED === 'true') {
   const foodStripe = /^(rk|sk)_live_/.test(key || '') ? new Stripe(key) : null;
   app.get(['/crea-tu-menu','/tu-negocio'], (_req,res) => res.set('X-Robots-Tag','noindex').send(renderBusinessLanding({businessPath:'/tu-negocio'})));
   app.get(['/crea-tu-menu/en','/tu-negocio/en'], (_req,res) => res.set('X-Robots-Tag','noindex').send(renderBusinessLanding({language:'en',businessPath:'/tu-negocio'})));
-  require('./services/pb-food-trucks')(app,{
+  pbBusinessPages = require('./services/pb-food-trucks')(app,{
     file:'/data/pb-food-trucks.json',
     origin,
     limiter:formLimiter,
@@ -3086,8 +3087,14 @@ app.use(pbGroupRoutes.createRouter({
   }
 }));
 
-// PB town stories
+// Town guides link directly to published business pages and existing directory listings.
+function businessesForTown(town) {
+  const existing = pbBusinessStore.publicAll().filter(profile=>profile.town===town);
+  return [...(pbBusinessPages?.publicForTown(town) || []),...existing]
+    .sort((first,second)=>first.name.localeCompare(second.name,'es-PR'));
+}
 app.use(pbBusinessRoutes.createRouter({
+  newRegistrations:false,publicForTown:businessesForTown,
   store:pbBusinessStore,billing:pbBusinessBilling,
   secret:String(process.env.PB_BUSINESS_MAGIC_SECRET || process.env.PB_ARTISAN_MAGIC_SECRET || '').trim(),
   cloudName:process.env.CLOUDINARY_CLOUD_NAME,
@@ -3108,9 +3115,8 @@ app.use(pbBusinessRoutes.createRouter({
   upload:async(data,folder)=>{const result=await cloudinary.uploader.upload(data,{folder:`planeta-boricua/negocios/${folder}`,resource_type:'image',allowed_formats:['jpg','jpeg','png','webp'],transformation:[{width:1600,height:1200,crop:'limit'},{fetch_format:'webp',quality:'auto:good'}]});return result.secure_url;}
 }));
 function pbBusinessEsc(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-require("./routes/pb-towns")(app,{businessStore:pbBusinessStore});
+require("./routes/pb-towns")(app,{businessesForTown});
 require("./routes/pb-town-admin")(app);
-require("./routes/pb-towns")(app);
 require("./routes/pb-stories")(app);
 
 // PB Blog routes

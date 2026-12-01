@@ -33,7 +33,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
     subscriptions:{retrieve:async()=>subscription},
     billingPortal:{sessions:{create:async()=>({url:'https://billing.stripe.com/test'})}}
   };
-  mount(app,{file,origin,openDraftRegistration:true,serviceCheckoutEnabled:true,stripe,webhookRouter,
+  const pages = mount(app,{file,origin,openDraftRegistration:true,serviceCheckoutEnabled:true,stripe,webhookRouter,
     rawBody:express.raw({type:'application/json'}),limiter:(_req,_res,next)=>next(),
     billing:{setup:'setup',monthly:'monthly',webhook:'fixture',live:false,account:'acct_test'},
     sendLink:async(email,url)=>sent.push({email,url}),
@@ -114,6 +114,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.equal(checkoutRequest.data.subscription_data.trial_period_days,30);
   assert.match(checkoutRequest.options.idempotencyKey,/^pb-service-/);
   const url='/servicios-pb/'+record(first.email).id;
+  assert.deepEqual(pages.publicForTown('hatillo'),[]);
   const payment={id:session.id,subscription:subscription.id,customer:subscription.customer,payment_status:'paid'};
   assert.equal((await webhook('checkout.session.completed',payment,false)).status,400);
   await webhook('checkout.session.completed',{...payment,payment_status:'unpaid'});
@@ -141,7 +142,9 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.equal((await get(url+'/trabajos/'+galleryIds[0])).status,200);
   assert.equal((await post(editor+'/facturacion',{csrf:owner.csrf},{Cookie:owner.Cookie})).headers.get('location'),'https://billing.stripe.com/test');
   subscription.status='past_due';
+  assert.deepEqual(pages.publicForTown('hatillo').map(item=>item.href),[url]);
   await webhook('invoice.payment_failed',{customer:subscription.customer,subscription:subscription.id});
+  assert.deepEqual(pages.publicForTown('hatillo'),[]);
   assert.equal((await get(url+'/qr')).status,404);
   subscription.status='active';
   await webhook('invoice.paid',{customer:subscription.customer,subscription:subscription.id});
@@ -163,7 +166,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
 
   const shop='/crea-tu-menu/tienda';
   const shopAccess='/crea-tu-menu/acceso?tipo=tienda';
-  const shopBusiness={...business,name:'Tienda PB',work:'Velas de coco',contactType:'whatsapp',email:'tienda@example.com'};
+  const shopBusiness={...business,name:'Tienda PB',area:'Norte',town:'arecibo',work:'Velas de coco',contactType:'whatsapp',email:'tienda@example.com'};
   const shopStart=await post(shop+'/empezar',shopBusiness);
   assert.match(await shopStart.text(),/Tienda PB[\s\S]+Guardar y enviarme el enlace/);
   await post(shopAccess,shopBusiness);
@@ -194,6 +197,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.equal(checkoutRequest.data.metadata.pbShopPage,shopAccount.id);
   await webhook('checkout.session.completed',{id:session.id,subscription:subscription.id,customer:subscription.customer,payment_status:'paid'});
   assert.equal((await get(shopUrl+'/logo')).status,200);
+  assert.deepEqual(pages.publicForTown('arecibo').map(item=>item.href),[shopUrl]);
   assert.equal((await get(shopUrl+photoPath)).status,200);
   assert.match(await (await get(shopUrl)).text(),/Consultar por WhatsApp[\s\S]+facebook.com\/tiendapb/);
   assert.equal((await get('/servicios-pb/'+shopAccount.id)).status,404);
