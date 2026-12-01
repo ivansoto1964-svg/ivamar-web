@@ -35,7 +35,7 @@ test('pilot gates signup and handles signed payment, renewal and risk events', a
   t.after(()=>{server.close();rmSync(folder,{recursive:true,force:true});});
   const origin = 'http://127.0.0.1:'+server.address().port;
   const emailed = [];
-  mount(app,{file,origin,inviteEmail:ownerEmail,stripe,webhookRouter,
+  const pages = mount(app,{file,origin,inviteEmail:ownerEmail,stripe,webhookRouter,
     limiter:(_req,_res,next)=>next(),rawBody:express.raw({type:'application/json'}),
     billing:{setup:'price_setup',monthly:'price_monthly',webhook:signingSecret,live:true,account:'acct_fixture'},
     sendLink:async (email,link)=>emailed.push({email,link})
@@ -63,6 +63,8 @@ test('pilot gates signup and handles signed payment, renewal and risk events', a
   assert.equal(await send('checkout.session.async_payment_succeeded',checkout),200);
   assert.equal(await status(),200);
   assert.equal(await status('/qr'),200);
+  assert.deepEqual(pages.publicForTown('ponce').map(item=>item.href),['/donde-comer/truck']);
+  assert.deepEqual(pages.publicForTown('hatillo'),[]);
   const login = await fetch(emailed[0].link,{method:'POST',headers:{Origin:origin},redirect:'manual'});
   const Cookie = login.headers.get('set-cookie').split(';')[0];
   const manage = origin+'/crea-tu-menu/panel/resenas';

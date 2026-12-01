@@ -5,6 +5,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const sharp = require('sharp');
 const QRCode = require('qrcode');
+const towns = new Map(require('../data/pb-municipalities'));
 
 const editor = '/crea-tu-menu/servicios';
 const publicBase = '/servicios-pb';
@@ -19,6 +20,11 @@ const images = profile => [profile?.logo,...gallery(profile).map(work=>work.id),
 const complete = profile => Boolean(profile?.name && profile.area && profile.work &&
   (profile.contactType === 'booking' ? bookingUrl(profile.whatsapp) : /^[1-9]\d{7,14}$/.test(profile.whatsapp || '')));
 const entitlement = account => Boolean(account.serviceCourtesy || (account.serviceBilling?.active && !account.serviceBilling?.hold));
+function publishedProfile(account,type,demoAccess=false) {
+  return account?.[type.published] && (account[type.courtesy] ||
+    (account[type.billing]?.active && !account[type.billing]?.hold) || (account.demo && demoAccess))
+    ? account[type.published] : null;
+}
 function bookingUrl(value) {
   try {
     const url = new URL(value);
@@ -47,6 +53,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     const info = {
       name:clean(body.name,100),area:clean(body.area,200),work:clean(body.work,1000),
       category:body.category==='mechanic' && contactType==='whatsapp' ? 'mechanic' : 'service',
+      town:towns.has(body.town) ? body.town : '',
       description:clean(body.description,2000),hours:clean(body.hours,160),contactType,whatsapp:contact
     };
     return complete(info) ? info : null;
@@ -54,6 +61,9 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   const basics = info => `
     ${field('Nombre del negocio','name',info.name,'text',true)}
     ${field(shop ? 'Pueblo, ciudad o zonas de entrega' : 'Pueblos o zonas que cubres','area',info.area,'text',true)}
+    <label>Municipio donde quieres aparecer en PB
+      <select name="town"><option value="">Selecciona un municipio si tu negocio está en Puerto Rico</option>${[...towns].map(([id,name])=>`<option value="${id}" ${id===info.town?'selected':''}>${esc(name)}</option>`).join('')}</select>
+    </label>
     <label>Sobre tu negocio (opcional)<textarea name="description" rows="4" maxlength="2000" placeholder="Cuenta quién eres y qué distingue tu trabajo.">${esc(info.description)}</textarea></label>
     <label>${shop ? '¿Qué vendes?' : '¿Qué servicios ofreces?'}<textarea name="work" rows="4" maxlength="1000" required>${esc(info.work)}</textarea></label>
     <label>¿Cómo te contactan?<select name="contactType">
@@ -163,8 +173,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       </section>${shop ? '' : reviews.serviceOwner(account)}${script}`);
   };
 
-  const isPublished = account => Boolean(account?.[publishedKey] &&
-    (entitled(account) || (account.demo && demoAccess)));
+  const isPublished = account => Boolean(publishedProfile(account,routes[type],demoAccess));
   const servicePage = (account, preview, previewContent) => {
     const info = preview ? account[profileKey] || {} : account[publishedKey];
     const url = account.id ? publicUrl(account) : '';
@@ -232,7 +241,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   app.post(editor,owner,(req,res)=>{
     const info = parseDraft(req.body);
     const social = parseSocialLinks(req.body);
-    const fields = ['name','area','work','description','category','hours','contactType','whatsapp'];
+    const fields = ['name','area','work','description','category','town','hours','contactType','whatsapp'];
     const draft = {...req.truck,[profileKey]:{...req.truck[profileKey],...Object.fromEntries(fields.map(key=>[key,clean(req.body[key],2000)])),social:Object.fromEntries(
       Object.keys(networks).map(key=>[key,clean(req.body[key],500)])
     )}};
@@ -451,4 +460,4 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   return {parseDraft};
 }
 
-module.exports = {mountServicePages, routes, editor, access, complete, entitlement};
+module.exports = {mountServicePages, publishedProfile, routes, editor, access, complete, entitlement};
