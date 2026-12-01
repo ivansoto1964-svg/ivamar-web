@@ -38,7 +38,7 @@ const englishExamples = [
     cta:'I’m interested in a service page'}
 ];
 
-function renderBusinessLanding({language = 'es', preview = false, businessPath = base} = {}) {
+function renderBusinessLanding({language = 'es', preview = false, businessPath = base, checkoutTerms = ''} = {}) {
   const english = language === 'en';
   const t = (es, en) => english ? en : es;
   const examples = english ? spanishExamples.map((example,i)=>({...example,...englishExamples[i]})) : spanishExamples;
@@ -91,6 +91,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
         <p class="eyebrow">${t("Tu negocio en PB", "Your business on PB")}</p>
         <h1 id="title">${t("Una página para tu negocio.", "A page for your business.")}</h1>
         <p class="lead">${t("Muestra lo que vendes, lo que cocinas o el servicio que ofreces. Dale a tus clientes una forma sencilla de contactarte por WhatsApp.", "Show what you sell, what you cook, or the services you offer. Give customers an easy way to reach you on WhatsApp.")}</p>
+        ${checkoutTerms ? `<p><strong>${checkoutTerms}</strong></p>` : ''}
         <div class="actions"><a class="button primary" href="#tipos">${t("Escoge tu tipo de negocio", "Choose your business type")}</a><a class="button outline" href="#demo">${t("Ver ejemplos", "View examples")}</a></div>
       </div>
       <div class="hero-visual business-photos">
