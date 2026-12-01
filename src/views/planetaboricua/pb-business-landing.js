@@ -42,7 +42,9 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
   const english = language === 'en';
   const t = (es, en) => english ? en : es;
   const examples = english ? spanishExamples.map((example,i)=>({...example,...englishExamples[i]})) : spanishExamples;
-  const menuAction = base + '/acceso';
+  const access = base + '/acceso';
+  const menuAction = preview ? access : base + '/panel/empezar';
+  const serviceAction = preview ? access + '?tipo=servicios' : base + '/servicios/empezar';
   const shopAction = base + '/tienda/empezar';
   const canonical = 'https://www.masboricuaqueunmofongo.com' + (businessPath === base ? '/tu-negocio' : businessPath) + (english ? '/en' : '');
   const socialCover = 'https://www.masboricuaqueunmofongo.com/img/pb-business/tu-negocio-emprendedora-social-20261120.jpg';
@@ -134,7 +136,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
     <h2 id="types-title">${t("¿Qué ofrece tu negocio?", "What does your business offer?")}</h2>
     <p class="section-intro"><a href="/pueblos/">${t('Negocios en Puerto Rico','Businesses in Puerto Rico')}</a> · <a href="/negocios/estados-unidos">${t('Negocios en Estados Unidos','Businesses in the United States')}</a></p>
     <div class="type-grid">
-      <article><h3>${t("Servicios", "Services")}</h3><p>${t("Crea una página para tu oficio o práctica profesional. Muestra qué haces y cómo pedir una cita o cotización.", "Create a page for your trade or professional practice. Explain what you do and how to request an appointment or quote.")}</p><a class="button primary" href="${preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar'}" data-pb-event="pb_business_type_open" data-pb-method="servicios">${t("Crear página de servicios", "Create a service page")}</a></article>
+      <article><h3>${t("Servicios", "Services")}</h3><p>${t("Crea una página para tu oficio o práctica profesional. Muestra qué haces y cómo pedir una cita o cotización.", "Create a page for your trade or professional practice. Explain what you do and how to request an appointment or quote.")}</p><a class="button primary" href="${serviceAction}" data-pb-event="pb_business_type_open" data-pb-method="servicios">${t("Crear página de servicios", "Create a service page")}</a></article>
       <article><h3>${t("Tienda", "Shop")}</h3><p>${t("Crea tu catálogo con productos, fotos y precios.", "Build your catalog with products, photos and prices.")}</p><a class="button primary" href="${shopAction}" data-pb-event="pb_business_type_open" data-pb-method="tienda">${t("Crear catálogo", "Create a catalog")}</a></article>
       <article><h3>${t("Comida", "Food")}</h3><p>${t("Arma tu menú con platos y precios para recibir pedidos por WhatsApp.", "Set up your menu with dishes and prices for WhatsApp orders.")}</p><a class="button primary" href="${menuAction}" data-pb-event="pb_business_type_open" data-pb-method="comida">${t("Crear menú", "Create a menu")}</a></article>
     </div>
@@ -146,7 +148,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
     <h2 id="demo-title">${t("Míralo como lo vería tu cliente.", "See it the way your customers will.")}</h2>
     <p class="section-intro">${t("Escoge un negocio ficticio y prueba el botón de contacto. Las acciones se simulan aquí mismo.", "Pick a sample business and try its contact button. All actions are simulated on this page.")}</p>
     <div class="demos">
-    ${examples.map((x,i)=>`
+    ${examples.map(x=>`
     <details class="demo">
       <summary><span>${x.label}</span></summary>
       <div class="demo-content">
@@ -162,7 +164,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
           </div>
         </article>
         <div class="use-case"><h3>${x.type} ${t('para tu negocio', 'for your business')}</h3><p>${x.tools}</p>
-          <a class="text-link" href="${i===0?menuAction:x.key==='servicios' ? (preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar') : shopAction}">${x.key==='servicios' ? t('Comenzar con tu página de servicios','Start your service page') : x.cta} <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="${x.key==='comida' ? menuAction : x.key==='servicios' ? serviceAction : shopAction}">${x.key==='servicios' ? t('Comenzar con tu página de servicios','Start your service page') : x.cta} <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </details>`).join('')}
@@ -172,7 +174,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
   <section class="band" id="como-funciona"><div class="wrap section">
     <h2>${t("Cómo empezar", "How to get started")}</h2>
     <ol class="steps">
-      <li><h3>${t("Escoge tu tipo de negocio", "Choose your business type")}</h3><p>${t("Entra con tu correo para administrar tu menú, catálogo o página de servicios.", "Sign in by email to manage your menu, catalog or service page.")}</p></li>
+      <li><h3>${t("Escoge tu tipo de negocio", "Choose your business type")}</h3><p>${t("Completa los datos de tu negocio y recibe por correo el enlace para editar tu borrador.", "Enter your business details and get an email link to edit your draft.")}</p></li>
       <li><h3>${t("Añade tu información", "Add your information")}</h3><p>${t("Sube tu logo, explica qué ofreces y añade tu contacto y redes sociales.", "Upload your logo, explain what you offer, and add your contact and social links.")}</p></li>
       <li><h3>${t("Revisa tu página", "Preview your page")}</h3><p>${t("Revisa tu borrador desde el celular. Una vez publicado, puedes copiar el enlace y descargar tu QR.", "Preview your draft on your phone. Once published, you can copy its link and download its QR code.")}</p></li>
     </ol>

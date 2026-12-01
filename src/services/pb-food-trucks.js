@@ -287,6 +287,25 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
   require('./pb-food-sales')(app,{panel,page,esc,owner,csrf,update});
   const publicOffer = require('./pb-food-coupons')(app,{panel,menuPath,directory,origin,page,esc,read,edit,owner,csrf,update,privatePage,sameOrigin,limiter});
 
+  function foodStartForm(info = {}, error = '') {
+    const terms = publicCheckoutTerms();
+    return page('Crea tu menú',`
+      <p>Completa los datos de tu negocio y guarda el borrador. Te enviaremos por correo el enlace para añadir tu logo, fotos y platos.</p>
+      ${terms ? `<p>${terms}</p>` : ''}
+      ${error ? `<p class="notice" role="alert">${esc(error)}</p>` : ''}
+      <form class="card" method="post" action="${access}">
+        <input type="hidden" name="createProfile" value="1">
+        ${field('Nombre del negocio','name',info.name,'text',true)}
+        ${field('Ciudad o municipio','city',info.city,'text',true)}
+        ${field('Estado o territorio (ej. Florida o Puerto Rico)','state',info.state ?? 'Puerto Rico','text',true)}
+        ${field('WhatsApp con código de país','whatsapp',info.whatsapp,'tel',true)}
+        ${field('Correo electrónico','email',info.email,'email',true)}
+        <button>Guardar borrador y enviarme el enlace</button>
+      </form>
+      <p>¿Ya tienes un borrador o un menú publicado? <a href="${access}">Pide un enlace de acceso</a>.</p>`);
+  }
+
+  app.get(panel+'/empezar',(_req,res)=>privatePage(res).send(foodStartForm()));
   app.get(access,(req,res)=>{
     const type = accessType(req.query.tipo);
     const title = {service:'Crea o abre tu página de servicios',shop:'Crea o abre tu catálogo'}[type?.profile] || 'Crea o abre tu menú';
@@ -297,13 +316,17 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     if(!sameOrigin(req)) return res.sendStatus(403);
     const email=clean(req.body?.email,254).toLowerCase();
     const type = accessType(req.query.tipo);
-    const registration = type ? editors[type.profile] : null;
-    const intake = registration?.parseDraft(req.body);
-    if (registration && req.body?.createProfile === '1' && !intake) {
-      return res.status(400).send(registration.startForm(req.body,'Revisa la ubicación, lo que ofreces y tu contacto. Para EE. UU., indica tanto la ciudad como el estado.'));
+    const registration = type ? editors[type.profile] : {parseDraft:profile,startForm:foodStartForm};
+    const createDraft = req.body?.createProfile === '1';
+    const intake = type || createDraft ? registration.parseDraft(req.body) : null;
+    if (createDraft && !intake) {
+      const message = type
+        ? 'Revisa la ubicación, lo que ofreces y tu contacto. Para EE. UU., indica tanto la ciudad como el estado.'
+        : 'Revisa el nombre del negocio, la ciudad o municipio, el estado o territorio y el número de WhatsApp.';
+      return res.status(400).send(registration.startForm(req.body,message));
     }
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      if (registration && req.body?.createProfile === '1') {
+      if (createDraft) {
         return res.status(400).send(registration.startForm(req.body,'Revisa el correo electrónico para que podamos enviarte el enlace.'));
       }
       return res.sendStatus(400);
@@ -311,13 +334,15 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     const accessPath = accessFor(type);
     const confirmation = () => res.send(page('Revisa tu correo',`<p>Busca el mensaje de Planeta Boricua. Si no lo ves, revisa el correo no deseado. El enlace dura 20 minutos.</p><p><a href="${accessPath}">Corregir el correo o pedir otro enlace</a></p>`));
     if (!openDraftRegistration && !canJoin(email) && !Object.values(read()).some(truck=>truck.email===email && truck.subscription)) return confirmation();
-    const intakeKey = type?.profile+'Intake';
     const secret=token();
     const requested = edit(records=>{
       let truck=Object.values(records).find(item=>item.email===email);
       if (openDraftRegistration && truck?.loginRequestedAt > Date.now()-60_000) return false;
       if(!truck){const id=randomUUID();truck=records[id]={id,email,items:[]};}
-      if (intake && !truck[type.profile]) truck[intakeKey] = intake;
+      if (intake) {
+        if (type && !truck[type.profile]) truck[type.profile+'Intake'] = intake;
+        if (!type && !truck.name) truck.foodIntake = intake;
+      }
       Object.assign(truck,{login:hash(secret),loginKind:type?.loginKind || 'food',loginUntil:Date.now()+20*60_000,loginRequestedAt:Date.now()});
       return true;
     });
@@ -359,6 +384,9 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
         const key = type.profile+'Intake';
         if (truck[key] && !truck[type.profile]) truck[type.profile] = truck[key];
         delete truck[key];
+      } else if (truck.foodIntake) {
+        if (!truck.name) Object.assign(truck,truck.foodIntake);
+        delete truck.foodIntake;
       }
       Object.assign(truck,{session:hash(session),sessionUntil:Date.now()+8*3_600_000,csrf:token()});
       return true;
