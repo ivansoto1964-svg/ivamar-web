@@ -11,15 +11,60 @@
   const pdf = page.querySelector('[data-list-pdf]');
   const empty = page.querySelector('[data-list-empty]');
   const navCount = page.querySelector('[data-list-count]');
+  const offersForm = page.querySelector('[data-list-offers]');
+  const offersButton = offersForm?.querySelector('[type=submit]');
+  const offersStatus = page.querySelector('[data-list-offers-status]');
+  const offersResults = page.querySelector('[data-list-offers-results]');
+  const askNayeli = page.querySelector('[data-nayeli-list-search]');
+  const pending = () => list.read().filter(item=>!item.checked);
+  const track = (name, data) => {
+    if (typeof window.gtag==='function') window.gtag('event',name,data);
+  };
+  let searching = false;
+
+  function text(parent,tag,value) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    parent.append(node);
+    return node;
+  }
+
+  function shopperLink(parent,href,label) {
+    try {
+      const url = new URL(href);
+      if (url.protocol!=='https:' || url.username || url.password) return;
+      const link = text(parent,'a',label);
+      link.href = url.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.dataset.pbEvent = 'bori_aguzao_shopper_open';
+      link.dataset.pbMethod = 'notebook';
+    } catch {}
+  }
+
+  function updateCount() {
+    const count = pending().length;
+    navCount.textContent = count;
+    if (offersButton) offersButton.disabled = searching || !count;
+    if (askNayeli) askNayeli.disabled = !count;
+  }
 
   function renderList() {
     const items = list.read();
     empty.hidden = Boolean(items.length);
     pdf.disabled = !items.length;
-    navCount.textContent = items.filter(item=>!item.checked).length;
+    updateCount();
     navCount.hidden = !items.length;
     entries.replaceChildren();
+    const groups = new Map();
     items.forEach((item,index) => {
+      const store = item.offer?.store || '';
+      if (!groups.has(store)) {
+        if (store || items.some(row=>row.offer)) text(entries,'h3',store || 'Sin tienda elegida');
+        const group = text(entries,'ul','');
+        group.className = 'ba-list';
+        groups.set(store,group);
+      }
       const row = document.createElement('li');
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
@@ -28,7 +73,7 @@
       checkbox.addEventListener('change', () => {
         item.checked = checkbox.checked;
         list.write(items);
-        navCount.textContent = items.filter(entry=>!entry.checked).length;
+        updateCount();
       });
       const text = document.createElement('div');
       const input = document.createElement('input');
@@ -43,7 +88,15 @@
         checkbox.setAttribute('aria-label','Marcar como comprado: '+name);
         list.write(items);
       });
-      input.addEventListener('blur',()=>{ if (!input.value.trim()) input.value = item.name; });
+      const originalName = item.name;
+      input.addEventListener('blur',()=>{
+        if (!input.value.trim()) input.value = item.name;
+        if (item.offer && item.name!==originalName) {
+          delete item.offer;
+          list.write(items);
+          renderList();
+        }
+      });
       text.append(input);
       if (item.note) {
         const note = document.createElement('small');
@@ -58,39 +111,128 @@
         items.splice(index,1);
         list.write(items);
         renderList();
-        (entries.children[index]?.querySelector('button') || page.querySelector('#ba-item')).focus();
+        page.querySelector('#ba-item').focus();
         status.textContent = 'Artículo eliminado.';
       });
+      const offer = list.offerText(item.offer);
+      if (offer) {
+        const detail = document.createElement('small');
+        detail.textContent = offer;
+        text.append(detail);
+        shopperLink(text,item.offer.href,'Ver fuente');
+      }
       row.append(checkbox,text,remove);
-      entries.append(row);
+      groups.get(store).append(row);
     });
   }
 
   const listForm = page.querySelector('[data-list-form]');
   listForm.addEventListener('submit', event => {
     event.preventDefault();
-    const input = listForm.querySelector('input');
-    const added = list.add([input.value]);
-    if (added) input.value = '';
+    const input = listForm.querySelector('textarea');
+    const items = input.value.split(/[,;\n]/).filter(item=>item.trim());
+    const result = list.addWithDetails(items);
+    if (result.added || result.existing) input.value = '';
     renderList();
-    status.textContent = added ? 'Artículo añadido.' : 'Ese artículo ya está en la lista o se alcanzó el máximo de 100.';
+    status.textContent = [
+      result.added ? result.added+' '+(result.added===1?'artículo añadido.':'artículos añadidos.') : '',
+      result.existing ? result.existing+' ya en la libreta.' : '',
+      result.overLimit ? 'La libreta admite hasta 100 artículos.' : '',
+    ].filter(Boolean).join(' ') || 'Escribe al menos un artículo.';
     input.focus();
   });
   for (const button of page.querySelectorAll('[data-list-add]')) {
     button.addEventListener('click', () => {
+      if (button.dataset.listOffer) {
+        if (button.dataset.saved) {
+          location.hash = 'mi-libreta';
+          return;
+        }
+        if (list.saveOffer(JSON.parse(button.dataset.listOffer),button.dataset.listTarget)) {
+          button.textContent = 'Oferta guardada · Ver libreta';
+          button.dataset.saved = 'yes';
+          track('bori_aguzao_offer_saved',{method:'product_search'});
+        } else button.textContent = 'La libreta está llena';
+        return;
+      }
       const added = list.add([button.dataset.listAdd],button.dataset.listNote);
       renderList();
       button.textContent = added ? 'Añadido a tu lista' : 'Ver mi lista';
       if (!added) location.hash = 'mi-libreta';
     });
   }
+  function showOffers(results) {
+    offersResults.replaceChildren();
+    const groups = new Map();
+    for (const match of results.links) {
+      const {shoppingGroup,shoppingOffer:offer} = match;
+      if (!groups.has(shoppingGroup)) {
+        text(offersResults,'h3',shoppingGroup);
+        const group = text(offersResults,'div','');
+        group.className = 'shoppers-grid';
+        groups.set(shoppingGroup,group);
+      }
+      const card = text(groups.get(shoppingGroup),'article','');
+      card.className = 'shopper';
+      text(card,'h4',offer?.name || shoppingGroup);
+      text(card,'p',offer ? list.offerText(offer) : match.detail);
+      if (offer) {
+        const button = text(card,'button','Guardar esta oferta');
+        button.className = 'ba-secondary';
+        button.type = 'button';
+        button.addEventListener('click',()=>{
+          const saved = list.saveOffer(offer,shoppingGroup);
+          button.textContent = saved ? 'Oferta guardada' : 'La libreta está llena';
+          if (saved) track('bori_aguzao_offer_saved',{method:'notebook'});
+        });
+      }
+      shopperLink(card,match.href,'Ver fuente');
+    }
+  }
+
+  if (offersForm) {
+    offersForm.elements.pueblo.addEventListener('change',()=>{
+      offersResults.replaceChildren();
+      offersStatus.textContent = '';
+    });
+    offersForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const items = pending().map(item=>item.name);
+      if (searching || !items.length) return;
+      searching = true;
+      updateCount();
+      offersResults.replaceChildren();
+      offersStatus.textContent = 'Buscando precios vigentes…';
+      const town = offersForm.elements.pueblo.value;
+      try {
+        const response = await fetch('/api/bori-aguzao/ofertas',{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({items,town}),signal:AbortSignal.timeout(14000),
+        });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (town!==offersForm.elements.pueblo.value) return;
+        offersStatus.textContent = data.reply;
+        showOffers(data);
+        track('bori_aguzao_notebook_search',{result:data.found ? 'found' : 'empty'});
+      } catch {
+        offersStatus.textContent = 'No pudimos buscar los especiales. Tu lista sigue guardada.';
+      } finally {
+        searching = false;
+        updateCount();
+      }
+    });
+  }
+
   pdf.addEventListener('click',async () => {
     pdf.disabled = true;
     status.textContent = 'Preparando el PDF…';
     try {
       const response = await fetch('/bori-aguzao/libreta.pdf',{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({items:list.read()}),signal:AbortSignal.timeout(15000)
+        body:JSON.stringify({items:list.read().map(item=>({
+          ...item,note:[list.offerText(item.offer),item.note].filter(Boolean).join(' · '),
+        }))}),signal:AbortSignal.timeout(15000)
       });
       if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) throw new Error();
       const url = URL.createObjectURL(await response.blob());
@@ -115,6 +257,12 @@
   if (launcher) {
     open.hidden = false;
     open.addEventListener('click',()=>launcher.click());
+    if (askNayeli) {
+      askNayeli.hidden = false;
+      askNayeli.addEventListener('click',()=>dispatchEvent(new CustomEvent('pb-aguzao-ask-nayeli',{
+        detail:{town:offersForm.elements.pueblo.value},
+      })));
+    }
   }
 
   const filter = page.querySelector('[data-demo-filter]');

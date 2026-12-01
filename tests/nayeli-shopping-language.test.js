@@ -150,7 +150,7 @@ async function browserTest(messagesToSend) {
   const requests=[];
   vm.runInNewContext(fs.readFileSync(root+'/public/js/pb-nayeli.js','utf8'),{
     window,document:{querySelector:()=>widget,getElementById:()=>({options:[{value:'arecibo',text:'Arecibo'},{value:'caguas',text:'Caguas'},{value:'hatillo',text:'Hatillo'}]}),createElement:element},URL,Event,AbortSignal,
-    location:new URL('https://www.masboricuaqueunmofongo.com/bori-aguzao'),dispatchEvent(){},
+    location:new URL('https://www.masboricuaqueunmofongo.com/bori-aguzao'),dispatchEvent(){},addEventListener(){},
     fetch:async (_url,request)=>{
       const q=JSON.parse(request.body);requests.push(q);
       const answer=replyToShopping(q.message,q.history,{onShoppingPage:true,day,shoppingArea:q.shoppingArea,shoppingItems:q.shoppingItems,previousShoppingItems:q.previousShoppingItems});

@@ -72,6 +72,7 @@ test('adds natural grocery lists from the Bori-Aguza’o chat to the notebook', 
     document: {querySelector: () => widget, getElementById:()=>null, createElement: element},
     window, URL, Event, AbortSignal,
     location: new URL('https://www.masboricuaqueunmofongo.com/bori-aguzao'),
+    addEventListener(){},
     dispatchEvent(event) { if (event.type === 'pb-aguzao-list-updated') updates++; },
     fetch: async (_url,request) => {
       lookups.push(JSON.parse(request.body));
@@ -274,4 +275,31 @@ test('uses the dated Selectos circular without implying that its prices were che
   const differentShop = replyToShopping('¿Y en Mr. Special en Mayagüez?',differentTopic,{...options,
     previousShoppingItems:['huevos','tocineta']});
   assert.match(differentShop.reply,/5 ofertas de Detergentes/);
+});
+
+
+test('the notebook receives verified offer data and retains a single pending row when saving',()=>{
+  const {searchPublishedShoppers} = require('../src/services/nayeli-shopper-search');
+  const {links} = searchPublishedShoppers({items:['papas'],town:'hatillo',day:'2026-12-01'});
+  const offer = links.find(link=>link.shoppingOffer?.price===300).shoppingOffer;
+  assert.equal(offer.store,'Econo · Hatillo');
+  assert.equal(offer.unit,'bolsa de 5 lb');
+  assert.equal(offer.end,'2026-12-02');
+  assert.match(offer.href,/pr-shoppers/);
+  const window = {};
+  const storage = new Map();
+  const {readFileSync} = require('node:fs');
+  const {runInNewContext} = require('node:vm');
+  runInNewContext(readFileSync(require.resolve('../public/js/pb-aguzao-list.js'),'utf8'),{
+    window,localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
+    Event,dispatchEvent(){},
+  });
+  const list = window.pbAguzaoList;
+  list.add(['Papas','Arroz']);
+  assert.equal(list.saveOffer(offer,'papas'),true);
+  assert.equal(list.read().length,2);
+  assert.equal(list.read()[0].offer.store,offer.store);
+  assert.equal(list.read()[0].name,'Papas');
+  assert.match(list.offerText({...offer,end:'2020-01-01'}),/Oferta vencida/);
+  assert.doesNotMatch(list.offerText({...offer,end:'2020-01-01'}),/\$3\.00/);
 });

@@ -92,3 +92,9 @@ body:has(.aguzao){margin:0;background:#f6f6ed;color:#193127}
 
 .ba-offer-search input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .7rem;font:inherit}
 .ba-offer-search button{align-self:end}
+
+.ba-list-form textarea{flex:1 1 220px;width:100%;min-height:56px;resize:vertical;border:1px solid var(--line);border-radius:.6rem;padding:.65rem;font:inherit}
+.ba-list-form button{align-self:end}
+[data-list-offers-results] h3{margin:1rem 0 .35rem}
+[data-list-offers-results] h4{margin:0 0 .3rem}
+[data-list-items] h3{margin:1rem 0 .3rem}

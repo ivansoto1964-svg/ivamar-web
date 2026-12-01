@@ -25,7 +25,7 @@
     {label:'Florida Central',area:{slug:'todo-fl',region:'fl'}});
   let shoppingArea = null;
   if (onShoppingPage) {
-    const selected = pageUrl.searchParams.get(region==='fl'?'zona':'pueblo');
+    const selected = pageUrl.searchParams.get(region==='fl'?'zona':'pueblo') || document.getElementById('aguzao-area')?.value;
     let remembered;
     try { remembered = window.localStorage?.getItem(areaKey); } catch {}
     if (selected || remembered) shoppingArea = {slug:selected || remembered,region};
@@ -104,7 +104,9 @@
             add.className = 'pb-nayeli-list-add';
             add.textContent = 'Añadir a mi lista';
             add.addEventListener('click',()=>{
-              const added = window.pbAguzaoList.add([value.shoppingItem]);
+              const added = value.shoppingOffer
+                ? window.pbAguzaoList.saveOffer(value.shoppingOffer,value.shoppingGroup || value.shoppingItem)
+                : window.pbAguzaoList.add([value.shoppingItem]);
               dispatchEvent(new Event('pb-aguzao-list-updated'));
               if (added) measure('nayeli_shopping_list');
               add.textContent = added ? 'Añadido a mi lista' : 'Ya está en tu lista o alcanzaste el máximo';
@@ -131,6 +133,13 @@
   launcher.addEventListener('click',()=>{
     dialog.showModal();
     measure('nayeli_open');
+  });
+  if (onShoppingPage) addEventListener('pb-aguzao-ask-nayeli',event=>{
+    shoppingArea = {slug:event.detail.town || 'todo-pr',region:'pr'};
+    launcher.click();
+    if (busy) return;
+    input.value = 'Busca especiales para mi lista';
+    form.requestSubmit();
   });
   dialog.querySelector('.pb-nayeli-close').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>launcher.focus());

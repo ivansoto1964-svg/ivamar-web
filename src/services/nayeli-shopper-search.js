@@ -166,10 +166,14 @@ function indexedOffer(row,uncertain) {
     'hasta '+dateFormat.format(new Date(row.end+'T12:00:00Z')),row.terms,
     row.general?'Confirma que aplique en tu sucursal':'',
   ].filter(Boolean).join(' · ');
-  return {label:'Ver shopper de '+row.label,href:source,detail,...(!uncertain && {shoppingItem:row.name})};
+  return {label:'Ver shopper de '+row.label,href:source,detail,...(!uncertain && {
+    shoppingItem:row.name,
+    shoppingOffer:{name:row.name,store:row.label,price:row.price,unit:row.unit,end:row.end,href:source,
+      terms:row.terms || '',general:Boolean(row.general)},
+  })};
 }
 
-function searchPublishedShoppers({items,category,town,retailer,day=dayFormat.format(new Date())}) {
+function searchPublishedShoppers({items,category,town,retailer,day=dayFormat.format(new Date()),linkLimit=30}) {
   const {rows,seen} = published(town,day,retailer);
   const pending = stores.filter(store=>(!town || store.towns.includes(town)) && !seen.includes(store.name));
   const coverage = seen.length
@@ -209,8 +213,8 @@ function searchPublishedShoppers({items,category,town,retailer,day=dayFormat.for
   return {
     reply:'Encontré '+found+' de '+items.length+' artículos con precio verificado en los circulares cargados. '+coverage+partial
       +(missing.length?' No encontré '+(missing.length===1?'este artículo':'estos artículos')+' en especial: '+missing.join(', ')+'.':'')
-      +(links.length>30?' Muestro las primeras 30 ofertas.':''),
-    links:links.slice(0,30),
+      +(links.length>linkLimit?' Muestro las primeras '+linkLimit+' ofertas.':''),
+    links:links.slice(0,linkLimit),
     found,
   };
 }

@@ -29,14 +29,19 @@ function demoOffers({ selected, path }) {
   </section>`;
 }
 
-const notebook = `<section id="mi-libreta" class="ba-section" aria-labelledby="ba-list-title">
+const notebook = ({offersAvailable,selectOptions}) => `<section id="mi-libreta" class="ba-section" aria-labelledby="ba-list-title">
   <div class="ba-section-head">
-    <div><p class="ba-kicker">Antes de salir</p><h2 id="ba-list-title">Mi libreta de compra</h2><p>Organiza lo que necesitas y marca lo que ya compraste. Tu lista se guarda en este navegador.</p></div>
+    <div><h2 id="ba-list-title">Mi libreta de compra</h2><p>Pega tu lista o añade artículos. Se guarda en este navegador.</p></div>
     <button type="button" class="ba-secondary" data-list-pdf disabled>Descargar PDF</button>
   </div>
-  <form data-list-form class="ba-list-form"><label for="ba-item" class="ba-sr-only">Artículo nuevo</label><input id="ba-item" maxlength="100" required placeholder="Ej. 2 lb de arroz"><button class="ba-primary">Añadir</button></form>
+  <form data-list-form class="ba-list-form"><label for="ba-item" class="ba-sr-only">Artículos para la compra</label><textarea id="ba-item" rows="2" maxlength="3000" required placeholder="Ej. papas, arroz, leche"></textarea><button class="ba-primary">Añadir a mi libreta</button></form>
   <p data-list-empty class="ba-empty">La lista está vacía. Añade un artículo o dile a Nayeli «Anota pollo, arroz y leche».</p>
-  <ul data-list-items class="ba-list"></ul>
+  <div data-list-items></div>
+  ${offersAvailable ? `<form data-list-offers class="aguzao-filters ba-offer-search">
+    <label for="ba-list-town">¿Dónde compras?<select id="ba-list-town" name="pueblo">${selectOptions}</select></label>
+    <button class="ba-primary" type="submit" disabled>Buscar especiales de mi lista</button>
+    <button class="ba-secondary" type="button" data-nayeli-list-search hidden>Pedirle ayuda a Nayeli</button>
+  </form><p data-list-offers-status class="ba-results" role="status"></p><div data-list-offers-results></div>` : ''}
   <p data-list-status class="ba-results" role="status"></p>
   <noscript>Activa JavaScript para guardar tu lista y descargarla.</noscript>
 </section>`;
