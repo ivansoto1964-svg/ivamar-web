@@ -56,25 +56,27 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     const usState = Object.hasOwn(usStates,body.usState) ? body.usState : '';
     const usCity = clean(body.usCity,80);
     if (Boolean(usState)!==Boolean(locationKey(usCity)) || (usState && towns.has(body.town))) return null;
+    const town = towns.has(body.town) ? body.town : '';
+    const area = clean(body.area,200) || (usState ? `${usCity}, ${usStates[usState]}` : towns.get(town) || '');
     const info = {
-      name:clean(body.name,100),area:clean(body.area,200),work:clean(body.work,1000),
+      name:clean(body.name,100),area,work:clean(body.work,1000),
       category:category==='mechanic' && contactType!=='whatsapp' ? 'service' : category,
-      town:towns.has(body.town) ? body.town : '',usState,usCity,
+      town,usState,usCity,
       description:clean(body.description,2000),hours:clean(body.hours,160),contactType,whatsapp:contact
     };
     return complete(info) ? info : null;
   }
-  const basics = info => `
+  const basics = (info, creating=false) => `
     ${field(shop ? 'Nombre del negocio' : 'Nombre profesional o del negocio','name',info.name,'text',true)}
-    ${shop ? '' : `<label>Tipo de servicio<select name="category">${Object.entries(serviceTypes).map(([id,name])=>
+    ${shop || creating ? '' : `<label>Tipo de servicio<select name="category">${Object.entries(serviceTypes).map(([id,name])=>
       `<option value="${id}"${id===info.category?' selected':''}>${name}</option>`).join('')}</select></label>`}
-    ${field(shop ? 'Pueblo, ciudad o zonas de entrega' : 'Pueblos o zonas que cubres','area',info.area,'text',true)}
-    <fieldset><legend>Ubicación en el directorio de PB</legend><p>Para Puerto Rico, escoge un municipio. Para Estados Unidos, indica la ciudad y el estado.</p>
+    ${creating ? '' : field(shop ? 'Zona de entrega (opcional)' : 'Zona de servicio (opcional)','area',info.area)}
+    <fieldset><legend>¿Dónde está tu negocio?</legend><p>Escoge un municipio de Puerto Rico o indica la ciudad y el estado de EE. UU.</p>
       <label>Municipio de Puerto Rico<select name="town"><option value="">Selecciona un municipio</option>${[...towns].map(([id,name])=>`<option value="${id}" ${id===info.town?'selected':''}>${esc(name)}</option>`).join('')}</select></label>
       <label>Estado en EE. UU.${stateSelect('usState',info.usState)}</label>
       ${field('Ciudad en EE. UU.','usCity',info.usCity)}
     </fieldset>
-    <label>Sobre tu negocio (opcional)<textarea name="description" rows="4" maxlength="2000" placeholder="Cuenta quién eres y qué distingue tu trabajo.">${esc(info.description)}</textarea></label>
+    ${creating ? '' : `<label>Sobre tu negocio (opcional)<textarea name="description" rows="4" maxlength="2000" placeholder="Cuenta quién eres y qué distingue tu trabajo.">${esc(info.description)}</textarea></label>`}
     <label>${shop ? '¿Qué vendes?' : '¿Qué servicios ofreces?'}<textarea name="work" rows="4" maxlength="1000" required>${esc(info.work)}</textarea></label>
     <label>¿Cómo te contactan?<select name="contactType">
       ${[['whatsapp','WhatsApp'],['phone','Llamada'],['booking',shop ? 'Enlace de la tienda' : 'Enlace de citas']].map(([value,label])=>`<option value="${value}" ${info.contactType===value?'selected':''}>${label}</option>`).join('')}
@@ -84,9 +86,9 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   const script = '<script src="/js/pb-service-onboarding.js" defer></script>';
   const previewFields = info => Object.entries(info).map(([name,value])=>`<input type="hidden" name="${name}" value="${esc(value)}">`).join('');
   const startForm = (info={}, error='') => page(shop ? 'Crea el catálogo de tu tienda' : 'Crea tu página de servicios',`
-    <p>Escribe lo básico para ver tu perfil. Después de guardarlo con tu correo, podrás añadir tu logo y ${shop ? 'cargar productos con fotos y precios' : 'fotos de tus trabajos'}.</p>${checkoutReady() ? price() : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
+    <p>Guarda tu borrador y abre el enlace que te enviaremos. Desde el editor puedes revisar tu página, añadir tu logo y fotos, y publicarla.</p>${checkoutReady() ? price() : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
     ${error ? `<p role="alert">${esc(error)}</p>` : ''}
-    <form class="card" method="post" action="${start}" data-pb-service-submit="${eventPrefix}preview">${basics(info)}<button>Ver mi página</button></form>
+    <form class="card" method="post" action="${access}" data-pb-service-submit="${eventPrefix}request_access"><input type="hidden" name="createProfile" value="1">${basics(info,true)}${field('Correo electrónico','email',info.email,'email',true)}<button>Guardar borrador y enviarme el enlace</button></form>
     <p><a href="${access}">Ya tengo una página o un borrador</a></p>
     <p>¿Prefieres que te ayudemos con tu flyer? <a href="mailto:masboricuaqueunmofongo@gmail.com?subject=Mi%20p%C3%A1gina%20de%20servicios">Escríbenos</a>.</p>${script}`);
   app.get(start,(_req,res)=>privatePage(res).send(startForm()));
@@ -464,7 +466,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     const qr = await QRCode.toBuffer(origin+publicUrl(req.serviceAccount),{width:640});
     res.type('png').attachment(shop ? 'catalogo-pb.png' : 'pagina-servicios-pb.png').send(qr);
   });
-  return {parseDraft};
+  return {parseDraft,startForm};
 }
 
 module.exports = {mountServicePages, publishedProfile, routes, editor, access, complete, entitlement};

@@ -238,22 +238,40 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
       '. Paga $9.99 por el primer mes al publicar. Luego, $9.99 al mes con renovación automática.'
     : '$49 al publicar. Incluye 30 días. Luego, $9.99 al mes con renovación automática.';
   const catalog = new Map();
+  function logCheckoutError(profile, step, error) {
+    const reason = /^[a-zA-Z0-9_]+$/.test(error.code || '') ? error.code : 'request_failed';
+    const requestId = /^req_[a-zA-Z0-9]+$/.test(error.requestId || '') ? error.requestId : '';
+    console.error('[PB activación]',profile,step,reason,requestId);
+  }
   function verifyCatalog(promo) {
     if (!billing.account) return Promise.resolve();
     if (!catalog.has(promo)) {
-      const verify = Promise.all([stripe.accounts.retrieve(),promo ? null : stripe.prices.retrieve(billing.setup),stripe.prices.retrieve(billing.monthly)])
+      const check = async (step, retrieve) => {
+        try { return await retrieve(); }
+        catch (error) { logCheckoutError('catalog',step,error); throw error; }
+      };
+      const verify = Promise.all([
+        check('account',()=>stripe.accounts.retrieve()),
+        promo ? null : check('setup-price',()=>stripe.prices.retrieve(billing.setup)),
+        check('monthly-price',()=>stripe.prices.retrieve(billing.monthly))
+      ])
         .then(([account,setup,monthly])=>{
           const matches = (price,cents,type) => price?.livemode===billing.live && price.active &&
             price.currency==='usd' && price.unit_amount===cents && price.type===type;
           if (account.id!==billing.account || !account.charges_enabled ||
               (!promo && !matches(setup,4900,'one_time')) || !matches(monthly,999,'recurring') ||
               monthly.recurring?.interval!=='month' || monthly.recurring.interval_count!==1) {
-            throw new Error('La cuenta o los precios de Stripe no corresponden al plan de negocios de PB.');
+            const error = new Error('La cuenta o los precios de Stripe no corresponden al plan de negocios de PB.');
+            error.code = 'catalog_mismatch';
+            throw error;
           }
         }).catch(error=>{catalog.delete(promo);throw error;});
       catalog.set(promo,verify);
     }
     return catalog.get(promo);
+  }
+  if (billing.live === true && checkoutReady() && serviceCheckoutEnabled) {
+    verifyCatalog(promoActive()).catch(error=>logCheckoutError('catalog','startup',error));
   }
 
   const reviews = require('./pb-business-reviews')(app,{origin,owner,update,read,edit,csrf,clean,esc,page,limiter,privatePage,sameOrigin});
@@ -271,12 +289,21 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     privatePage(res);
     if(!sameOrigin(req)) return res.sendStatus(403);
     const email=clean(req.body?.email,254).toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.sendStatus(400);
     const type = accessType(req.query.tipo);
+    const registration = type ? editors[type.profile] : null;
+    const intake = registration?.parseDraft(req.body);
+    if (registration && req.body?.createProfile === '1' && !intake) {
+      return res.status(400).send(registration.startForm(req.body,'Revisa la ubicación, lo que ofreces y tu contacto. Para EE. UU., indica tanto la ciudad como el estado.'));
+    }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (registration && req.body?.createProfile === '1') {
+        return res.status(400).send(registration.startForm(req.body,'Revisa el correo electrónico para que podamos enviarte el enlace.'));
+      }
+      return res.sendStatus(400);
+    }
     const accessPath = accessFor(type);
     const confirmation = () => res.send(page('Revisa tu correo',`<p>Busca el mensaje de Planeta Boricua. Si no lo ves, revisa el correo no deseado. El enlace dura 20 minutos.</p><p><a href="${accessPath}">Corregir el correo o pedir otro enlace</a></p>`));
     if (!openDraftRegistration && !canJoin(email) && !Object.values(read()).some(truck=>truck.email===email && truck.subscription)) return confirmation();
-    const intake = type ? editors[type.profile].parseDraft(req.body) : null;
     const intakeKey = type?.profile+'Intake';
     const secret=token();
     const requested = edit(records=>{
@@ -594,13 +621,16 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
         record[type.billing]={...current,checkoutPendingAt:Date.now()};
         return true;
       })) return res.redirect(303,editor+'?estado=confirmando');
+      let step = 'catalog';
       try {
         const promo = promoActive();
         await verifyCatalog(promo);
+        step = 'retrieve-session';
         let session=state.checkout && await stripe.checkout.sessions.retrieve(state.checkout);
         if(session?.status==='complete') return res.redirect(303,editor+'?'+key+'=confirmando');
         if(session?.status==='open' && (Boolean(session.metadata?.pbFreeSetup==='true')!==promo ||
           (session.metadata?.pbSellerDisplay || '')!==sellerName)){
+          step = 'expire-session';
           await stripe.checkout.sessions.expire(session.id);
           session=null;
         }
@@ -608,6 +638,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
           const metadata=type ? {[type.profile==='shop' ? 'pbShopPage' : 'pbServicePage']:truck.id} : {pbFoodTruck:truck.id};
           if (promo) metadata.pbFreeSetup='true';
           if (sellerName) metadata.pbSellerDisplay=sellerName;
+          step = 'create-session';
           session=await stripe.checkout.sessions.create({
             mode:'subscription',customer_email:truck.email,locale:'es',client_reference_id:truck.id,
             integration_identifier:'pb-food-hzrmyqvk',
@@ -630,7 +661,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
         return res.redirect(303,session.url);
       } catch (error) {
         if (!type) throw error;
-        console.error('[PB activación]',type.profile,error.code || error.name);
+        logCheckoutError(type.profile,step,error);
         return res.redirect(303,editor+'?estado=pago-no-disponible');
       } finally {
         if (type) update(req,record=>{delete record[type.billing].checkoutPendingAt;});

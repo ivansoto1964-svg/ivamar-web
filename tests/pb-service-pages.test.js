@@ -71,7 +71,13 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   assert.match(await preview.text(),/Taller de prueba[\s\S]+Guardar y enviarme el enlace/);
   assert.equal(sent.length,0);
   assert.equal((await post(editor+'/empezar',{...business,contactType:'booking',whatsapp:'javascript:alert(1)'})).status,400);
-  assert.equal((await post(access,{...business,email:'negocio@example.com'})).status,200);
+  assert.match(await (await get(editor+'/empezar')).text(),/name="createProfile" value="1"[\s\S]*Guardar borrador y enviarme el enlace/);
+  const registration = {...business,area:'',town:'hatillo',email:'negocio@example.com',createProfile:'1'};
+  const noLocation = await post(access,{...registration,town:''});
+  assert.equal(noLocation.status,400);
+  assert.match(await noLocation.text(),/Revisa la ubicación[\s\S]*Taller de prueba/);
+  assert.equal(sent.length,0);
+  assert.equal((await post(access,registration)).status,200);
   const first=sent[0];
   const records=JSON.parse(readFileSync(file));
   records[record(first.email).id].loginUntil=0;
@@ -83,6 +89,7 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   await post(access,{email:first.email});
   const owner=await signIn(sent[1]);
   assert.match(owner.html,/Taller de prueba/);
+  assert.equal(record(first.email).service.area,'Hatillo');
   assert.match(owner.html,/<option value="professional" selected>Servicios profesionales<\/option>/);
   assert.match(owner.html,promo ? /Activación gratis hasta el 31 de diciembre de 2026[\s\S]+Publicar por \$9\.99/ : /\$49 al publicar[\s\S]+\$9\.99 al mes/);
   assert.equal((await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie})).status,409);
@@ -177,11 +184,12 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   const shopBusiness={...business,name:'Tienda PB',area:'Norte',town:'arecibo',work:'Velas de coco',contactType:'whatsapp',email:'tienda@example.com'};
   const shopStart=await post(shop+'/empezar',shopBusiness);
   assert.match(await shopStart.text(),/Tienda PB[\s\S]+Guardar y enviarme el enlace/);
-  await post(shopAccess,shopBusiness);
+  assert.equal((await post(shopAccess,{...shopBusiness,createProfile:'1',area:'',town:'',usState:'FL',usCity:'Lakeland'})).status,200);
   const shopOwner=await signIn(sent.at(-1),shop);
   const shopHeaders={Cookie:shopOwner.Cookie};
   const shopPost=(suffix,values)=>post(shop+suffix,{...values,csrf:shopOwner.csrf},shopHeaders);
   assert.match(shopOwner.html,/Redes sociales[\s\S]+Logo de tu negocio[\s\S]+Mis productos/);
+  assert.equal(record(shopBusiness.email).shop.area,'Lakeland, Florida');
   await shopPost('',{...shopBusiness,facebook:'https://www.facebook.com/tiendapb/'});
   assert.equal((await shopPost('/foto',{kind:'logo',photo:media.toString('base64')})).status,303);
   assert.equal((await shopPost('/producto/nuevo',{name:'Vela de coco',price:'gratis!'})).status,400);
