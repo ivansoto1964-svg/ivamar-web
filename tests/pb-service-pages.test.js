@@ -92,7 +92,7 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   assert.equal(record(first.email).service.area,'Hatillo');
   assert.match(owner.html,/<option value="professional" selected>Servicios profesionales<\/option>/);
   assert.match(owner.html,promo ? /Activación gratis hasta el 31 de diciembre de 2026[\s\S]+Ir al pago de \$9\.99/ : /\$49 al publicar[\s\S]+Ir al pago de \$49/);
-  assert.match(owner.html,/Galería de trabajos[\s\S]+form="business-draft">Guardar borrador[\s\S]+Ir al pago/);
+  assert.match(owner.html,/Galería de trabajos[\s\S]+form="business-draft">Guardar borrador<\/button>\s*<a class="action" href="\/crea-tu-menu\/servicios\/vista-previa">Mira cómo se ve tu espacio<\/a>[\s\S]+Ir al pago/);
   assert.equal((await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie})).status,409);
 
   assert.match(owner.html,/Logo de tu negocio[\s\S]+Galería de trabajos/);

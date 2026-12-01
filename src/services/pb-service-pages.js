@@ -173,9 +173,12 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       <section class="card" id="publicacion"><h2>Guardar y publicar</h2>
         ${notice === savedNotice ? `<p role="status" class="notice">${esc(notice)}</p>` : ''}
         <p>Guardar aquí actualiza tu perfil. El correo solo se usa para darte acceso al editor.</p>
-        <button type="submit" form="business-draft">Guardar borrador</button>
+        <div>
+          <button type="submit" form="business-draft">Guardar borrador</button>
+          ${error ? '' : `<a class="action" href="${editor}/vista-previa">Mira cómo se ve tu espacio</a>`}
+        </div>
         <p role="status" data-draft-status></p>
-        ${error ? '<p>Corrige los datos y guarda tu borrador para continuar.</p>' : `<a class="action" href="${editor}/vista-previa">Vista previa</a>${controls(account)}`}
+        ${error ? '<p>Corrige los datos y guarda tu borrador para continuar.</p>' : controls(account)}
         ${renewal ? `<p>Primer cobro mensual previsto para el ${esc(renewal)}.</p>` : ''}
         ${account[billingKey]?.customer ? `<form method="post" action="${editor}/facturacion">${csrf(account)}<button class="secondary-action">Facturación y cancelación</button></form>` : ''}
         ${isPublished(account) ? `<label${shop ? '' : ` data-service-published="${esc(account.id)}" data-service-paid="${account[billingKey]?.active ? 'yes' : 'no'}"`}>Enlace para compartir<input type="url" readonly data-service-link value="${esc(origin+link)}"></label><a class="action" href="${link}">Ver mi página</a><button class="secondary-action" type="button" data-service-copy>Copiar enlace</button><a class="action" href="${link}/qr" data-pb-event="${eventPrefix}qr_download" data-pb-method="owner">Descargar QR</a><p role="status" data-service-copy-status></p>
