@@ -154,9 +154,15 @@ test('pilot gates signup and handles signed payment, renewal and risk events', a
   subscription.status='active';
   assert.equal(await send('invoice.paid',invoice),200);
   assert.equal(await status(),200);
+  subscription.cancel_at_period_end=true;
+  subscription.cancel_at=Date.parse('2027-01-01T03:00:00Z')/1000;
+  assert.equal(await send('customer.subscription.updated',subscription),200);
+  assert.match(await (await fetch(editor,{headers:{Cookie}})).text(),/Cancelación programada. Tu suscripción termina el 31 de diciembre de 2026/);
+  assert.equal(await status(),200);
   assert.equal(await send('charge.dispute.created',{charge:'ch_fixture'}),200);
   assert.equal(JSON.parse(readFileSync(file,'utf8')).truck.billingAlert.charge,'ch_fixture');
   subscription.status='canceled';
   assert.equal(await send('customer.subscription.deleted',subscription),200);
   assert.equal(await status(),404);
+  assert.match(await (await fetch(editor,{headers:{Cookie}})).text(),/Tu suscripción terminó. Conservamos tu borrador/);
 });

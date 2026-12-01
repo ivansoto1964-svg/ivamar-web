@@ -35,7 +35,7 @@ function bookingUrl(value) {
   return '';
 }
 
-function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,checkoutTerms,promoActive,sellerName,requireAdmin,requireAdminCsrf,edit}, type = 'service') {
+function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,checkoutTerms,promoActive,sellerName,requireAdmin,requireAdminCsrf,edit,billingControls}, type = 'service') {
   const shop = type === 'shop';
   const {editor,publicBase,access,admin,profile:profileKey,published:publishedKey,billing:billingKey,courtesy:courtesyKey} = routes[type];
   const start = editor + '/empezar';
@@ -142,8 +142,10 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   const form = (account, error = '', notice = '') => {
     const info = account[profileKey] || {};
     const link = publicUrl(account);
-    const firstRenewal = account[billingKey]?.trialEnd * 1000;
-    const renewal = firstRenewal > Date.now() ? new Intl.DateTimeFormat('es-PR',{dateStyle:'long',timeZone:'America/Puerto_Rico'}).format(firstRenewal) : '';
+    const billingState = account[billingKey];
+    const firstRenewal = billingState?.trialEnd * 1000;
+    const renewal = firstRenewal > Date.now() && !billingState.cancellationScheduled && billingState.subscriptionStatus !== 'canceled'
+      ? new Intl.DateTimeFormat('es-PR',{dateStyle:'long',timeZone:'America/Puerto_Rico'}).format(firstRenewal) : '';
     return page(shop ? 'Mi catálogo' : 'Mi página de servicios',`
       ${account.demo ? '<p class="notice">Usa información ficticia. Si publicas la demo, cualquiera con su enlace puede abrirla.</p>' : ''}
       ${error ? `<p role="alert" class="notice">${esc(error)}</p>` : ''}
@@ -180,7 +182,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
         <p role="status" data-draft-status></p>
         ${error ? '<p>Corrige los datos y guarda tu borrador para continuar.</p>' : controls(account)}
         ${renewal ? `<p>Primer cobro mensual previsto para el ${esc(renewal)}.</p>` : ''}
-        ${account[billingKey]?.customer ? `<form method="post" action="${editor}/facturacion">${csrf(account)}<button class="secondary-action">Facturación y cancelación</button></form>` : ''}
+        ${billingControls(account,billingState,editor)}
         ${isPublished(account) ? `<label${shop ? '' : ` data-service-published="${esc(account.id)}" data-service-paid="${account[billingKey]?.active ? 'yes' : 'no'}"`}>Enlace para compartir<input type="url" readonly data-service-link value="${esc(origin+link)}"></label><a class="action" href="${link}">Ver mi página</a><button class="secondary-action" type="button" data-service-copy>Copiar enlace</button><a class="action" href="${link}/qr" data-pb-event="${eventPrefix}qr_download" data-pb-method="owner">Descargar QR</a><p role="status" data-service-copy-status></p>
           <form method="post" action="${editor}/retirar">${csrf(account)}<button class="secondary-action">Retirar página pública</button></form>` : ''}
       </section>${shop ? '' : reviews.serviceOwner(account)}${script}`);

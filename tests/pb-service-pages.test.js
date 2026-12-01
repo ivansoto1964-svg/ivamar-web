@@ -24,14 +24,14 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   const sent = [];
   const session = {id:'cs_servicios',status:'open',url:'https://checkout.stripe.com/c/pay/test'};
   const subscription = {id:'sub_servicios',customer:'cus_servicios',status:'trialing',trial_end:Math.floor(Date.now()/1000)+2592000,items:{data:[{price:'monthly'}]}};
-  let checkoutRequest;
+  let checkoutRequest, portalRequest;
   const stripe = {
     webhooks:Stripe.webhooks,
     accounts:{retrieve:async()=>({id:'acct_test',charges_enabled:true})},
     prices:{retrieve:async id=>({active:true,currency:'usd',livemode:false,unit_amount:id==='setup'?4900:999,type:id==='setup'?'one_time':'recurring',recurring:{interval:'month',interval_count:1}})},
     checkout:{sessions:{create:async(data,options)=>{checkoutRequest={data,options};return session;},retrieve:async()=>session}},
     subscriptions:{retrieve:async()=>subscription},
-    billingPortal:{sessions:{create:async()=>({url:'https://billing.stripe.com/test'})}}
+    billingPortal:{sessions:{create:async data=>{portalRequest=data;return {url:'https://billing.stripe.com/test'};}}}
   };
   let clock = Date.parse('2027-01-01T03:59:59Z');
   const pages = mount(app,{file,origin,openDraftRegistration:true,serviceCheckoutEnabled:true,stripe,webhookRouter,
@@ -168,6 +168,23 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   assert.equal((await get(url+'/trabajos/'+galleryIds[1])).status,404);
   assert.equal((await get(url+'/trabajos/'+galleryIds[0])).status,200);
   assert.equal((await post(editor+'/facturacion',{csrf:owner.csrf},{Cookie:owner.Cookie})).headers.get('location'),'https://billing.stripe.com/test');
+  assert.equal(portalRequest.flow_data,undefined);
+  assert.match(await (await get(editor,ownerHeaders)).text(),/Cancelar suscripción/);
+  assert.equal((await post(editor+'/facturacion',{action:'cancel'},ownerHeaders)).status,403);
+  assert.equal((await post(editor+'/facturacion',{csrf:owner.csrf,action:'cancel',subscription:'sub_other'},ownerHeaders)).headers.get('location'),'https://billing.stripe.com/test');
+  assert.equal(portalRequest.customer,subscription.customer);
+  assert.deepEqual(portalRequest.flow_data,{type:'subscription_cancel',subscription_cancel:{subscription:subscription.id}});
+  assert.equal(portalRequest.return_url,origin+editor+'#publicacion');
+  subscription.cancel_at_period_end=true;
+  subscription.items.data[0].current_period_end=Date.parse('2027-01-01T03:00:00Z')/1000;
+  assert.equal((await webhook('customer.subscription.updated',subscription)).status,200);
+  const pending = await (await get(editor,ownerHeaders)).text();
+  assert.match(pending,/Cancelación programada. Tu suscripción termina el 31 de diciembre de 2026/);
+  assert.doesNotMatch(pending,/Cancelar suscripción|Primer cobro mensual previsto/);
+  assert.equal((await get(url)).status,200);
+  subscription.cancel_at_period_end=false;
+  assert.equal((await webhook('customer.subscription.updated',subscription)).status,200);
+  assert.match(await (await get(editor,ownerHeaders)).text(),/Cancelar suscripción/);
   subscription.status='past_due';
   assert.deepEqual(pages.publicForTown('hatillo').map(({category,href})=>({category,href})),[{category:'professional',href:url}]);
   await webhook('invoice.payment_failed',{customer:subscription.customer,subscription:subscription.id});
@@ -176,6 +193,14 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   subscription.status='active';
   await webhook('invoice.paid',{customer:subscription.customer,subscription:subscription.id});
   assert.equal((await get(url+'/qr')).status,200);
+  subscription.status='canceled';
+  assert.equal((await webhook('customer.subscription.deleted',subscription)).status,200);
+  assert.equal((await get(url)).status,404);
+  assert.match(await (await get(editor,ownerHeaders)).text(),/Tu suscripción terminó. Conservamos tu borrador/);
+  assert.equal(record(first.email).service.name,'Taller de prueba');
+  subscription.status='active';
+  assert.equal((await webhook('customer.subscription.updated',subscription)).status,200);
+  assert.equal((await get(url)).status,404);
 
   const courtesyEmail='cortesia@example.com';
   await post(access,{...business,name:'Perfil de cortesía',email:courtesyEmail});
@@ -224,6 +249,9 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   assert.equal((await shopPost('/activar',{})).headers.get('location'),session.url);
   assert.equal(checkoutRequest.data.metadata.pbShopPage,shopAccount.id);
   await webhook('checkout.session.completed',{id:session.id,subscription:subscription.id,customer:subscription.customer,payment_status:'paid'});
+  assert.equal((await shopPost('/facturacion',{action:'cancel'})).headers.get('location'),'https://billing.stripe.com/test');
+  assert.equal(portalRequest.flow_data.subscription_cancel.subscription,subscription.id);
+  assert.equal(portalRequest.return_url,origin+shop+'#publicacion');
   assert.equal((await get(shopUrl+'/logo')).status,200);
   assert.deepEqual(pages.publicForTown('arecibo').map(item=>item.href),[shopUrl]);
   assert.equal((await get(shopUrl+photoPath)).status,200);
