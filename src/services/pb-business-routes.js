@@ -29,7 +29,7 @@ function createRouter({store,billing,secret,sendAccess,notifyReview,notifyStatus
   const record=store.create(req.body);store.update(record.id,v=>v.folder=req.businessForm.nonce);
   try{await access(record);}catch(_){return res.status(503).json({error:'Guardamos tu solicitud, pero no pudimos enviar el acceso. Solicítalo desde «Mi negocio».'});}
   if(notifyReview)try{await notifyReview(record);}catch(_){/* The moderation queue remains authoritative. */}
-  res.status(201).json({message:'Recibimos tu perfil. Revisa tu email para confirmar el acceso. PB lo revisará antes de que actives la mensualidad. Todavía no hay ningún cobro.'});
+  res.status(201).json({created:true,message:'Recibimos tu perfil. Revisa tu email para confirmar el acceso. PB lo revisará antes de que actives la mensualidad. Todavía no hay ningún cobro.'});
  }));
  r.post('/api/pb-negocios/acceso',privateHeaders,ready,limit,sameOrigin,express.json({limit:'2kb'}),wrap(async(req,res)=>{const e=business.email(req.body?.email),record=store.byEmail(e);if(record)await access(record);res.json({message:'Si ese email tiene un perfil, recibirás un enlace seguro. Revisa también Spam o Promociones.'});}));
  async function image(req,res,folder){if(!cloudName||!upload)return res.status(503).json({error:'La carga de fotos todavía no está configurada.'});const value=req.body?.data,match=typeof value==='string'&&value.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);if(!match||Buffer.byteLength(match[2],'base64')>5*1024*1024)return res.status(400).json({error:'Usa una foto JPG, PNG o WebP de hasta 5 MB.'});const result=await upload(value,folder);if(!safePhoto(result,folder))throw Error('Invalid photo destination');res.json({url:result});}

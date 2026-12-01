@@ -120,14 +120,15 @@ function published(town,day,retailer) {
   for (const branch of locations.filter(branch=>(!town || branch.id.endsWith('-'+town))
     && (!retailer || marketId(branch)===retailer.id))) {
     const edition = markets[branch.market];
-    if (retailer && !town && usedMarkets.has(branch.market)) continue;
+    if (!town && usedMarkets.has(branch.market)) continue;
     usedMarkets.add(branch.market);
     if (!active(edition,day)) continue;
-    seen.add(branch.market==='kash' ? 'Hatillo Kash N’ Karry' : 'Econo');
+    const retailerName = branch.market==='kash' ? 'Hatillo Kash N’ Karry' : 'Econo';
+    seen.add(retailerName);
     for (const [name,unit,aliases,prices] of products) {
       const price = prices[branch.market];
       const family = pilotFamilyByName.get(name);
-      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],label:retailer && !town ? retailer.name+' · circular general' : branch.label,general:Boolean(retailer && !town),...edition});
+      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],label:!town ? retailerName+' · circular general' : branch.label,general:!town,...edition});
     }
   }
   for (const edition of editions.filter(edition=>edition.rows.length && (!town || edition.retailer.towns.includes(town)) && (!retailer || edition.retailer.id===retailer.id) && active(edition,day))) {
