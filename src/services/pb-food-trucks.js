@@ -774,7 +774,8 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
           const href = type.publicBase+'/'+encodeURIComponent(account.id);
           const photo = profile.gallery?.[0]?.id || profile.products?.find(product=>product.photo)?.photo || (profile.gallery ? null : profile.photo);
           const image = profile.logo ? href+'/logo' : photo ? href+'/trabajos/'+encodeURIComponent(photo) : '';
-          cards.push({href,name:profile.name,category:type.profile,description:profile.description || profile.work || '',photos:image ? [{url:image,alt:''}] : []});
+          const category = type.profile==='service' && profile.category==='professional' ? 'professional' : type.profile;
+          cards.push({href,name:profile.name,category,description:profile.description || profile.work || '',photos:image ? [{url:image,alt:''}] : []});
         }
       }
       return cards;

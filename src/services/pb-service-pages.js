@@ -14,6 +14,7 @@ const routes = {
   service:{editor,publicBase,access,admin:'/pb-control/servicios',loginKind:'services',profile:'service',published:'servicePublished',billing:'serviceBilling',courtesy:'serviceCourtesy'},
   shop:{editor:'/crea-tu-menu/tienda',publicBase:'/tiendas-pb',access:'/crea-tu-menu/acceso?tipo=tienda',admin:'/pb-control/tiendas',loginKind:'shop',profile:'shop',published:'shopPublished',billing:'shopBilling',courtesy:'shopCourtesy'}
 };
+const serviceTypes = {service:'Servicios generales',professional:'Servicios profesionales',mechanic:'Mecánica a domicilio'};
 const galleryLimit = 6;
 const gallery = profile => profile?.gallery ?? (profile?.photo ? [{id:profile.photo,caption:''}] : []);
 const images = profile => [profile?.logo,...gallery(profile).map(work=>work.id),...(profile?.products ?? []).map(product=>product.photo)].filter(Boolean);
@@ -50,16 +51,19 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       contact = contact.replace(/\D/g,'');
       if (/^\d{10}$/.test(contact)) contact = '1'+contact;
     } else contact = bookingUrl(contact);
+    const category = !shop && Object.hasOwn(serviceTypes,body.category) ? body.category : 'service';
     const info = {
       name:clean(body.name,100),area:clean(body.area,200),work:clean(body.work,1000),
-      category:body.category==='mechanic' && contactType==='whatsapp' ? 'mechanic' : 'service',
+      category:category==='mechanic' && contactType!=='whatsapp' ? 'service' : category,
       town:towns.has(body.town) ? body.town : '',
       description:clean(body.description,2000),hours:clean(body.hours,160),contactType,whatsapp:contact
     };
     return complete(info) ? info : null;
   }
   const basics = info => `
-    ${field('Nombre del negocio','name',info.name,'text',true)}
+    ${field(shop ? 'Nombre del negocio' : 'Nombre profesional o del negocio','name',info.name,'text',true)}
+    ${shop ? '' : `<label>Tipo de servicio<select name="category">${Object.entries(serviceTypes).map(([id,name])=>
+      `<option value="${id}"${id===info.category?' selected':''}>${name}</option>`).join('')}</select></label>`}
     ${field(shop ? 'Pueblo, ciudad o zonas de entrega' : 'Pueblos o zonas que cubres','area',info.area,'text',true)}
     <label>Municipio donde quieres aparecer en PB
       <select name="town"><option value="">Selecciona un municipio si tu negocio está en Puerto Rico</option>${[...towns].map(([id,name])=>`<option value="${id}" ${id===info.town?'selected':''}>${esc(name)}</option>`).join('')}</select>
@@ -138,10 +142,6 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       ${notice ? `<p role="status" class="notice">${esc(notice)}</p>` : ''}
       <form method="post" class="card">${csrf(account)}
         ${basics(info)}
-        ${!shop ? `<details><summary>Tipo de servicio</summary><label>Tipo de servicio<select name="category">
-          <option value="service">Servicios generales</option>
-          <option value="mechanic" ${info.category==='mechanic'?'selected':''}>Mecánica a domicilio</option>
-        </select></label></details>` : ''}
         ${field('Horario o disponibilidad','hours',info.hours)}
         <fieldset><legend>Redes sociales (opcional)</legend>
           <p>Pega el enlace completo de cada perfil que quieras mostrar.</p>
