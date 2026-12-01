@@ -2,7 +2,15 @@
 function renderBusinessPromo(context, checkoutTerms) {
   const home = context === 'portada';
   const advertise = home ? '<a class="pb-business-example" href="/anunciate-en-pb" data-pb-event="pb_advertise_open" data-pb-method="portada">Anúnciate en PB</a>' : '';
-  return `<section class="pb-business-promo${home ? ' pb-business-promo-home' : ''}" data-pb-business-promo aria-label="Una página para tu negocio"><div class="pb-business-promo-copy"><p class="pb-business-kicker">PARA TU NEGOCIO</p><h2>${home ? 'Tu negocio merece su propio enlace.' : '¿Tienes un negocio o trabajas por tu cuenta?'}</h2><p>Muestra tu menú, catálogo o servicios, añade tus redes y facilita que te contacten por WhatsApp. Comparte tu página por enlace o código QR.</p><p class="pb-business-detail"><strong>${checkoutTerms}</strong></p></div><div class="pb-business-promo-actions"><a class="pb-business-primary" href="/tu-negocio?desde=${context}" data-pb-event="pb_business_open" data-pb-method="${context}">Crea la página de tu negocio</a><a class="pb-business-example" href="/tu-negocio?desde=${context}#demo">Ver ejemplos</a>${advertise}</div></section>`;
+  return `<section class="pb-business-promo${home ? ' pb-business-promo-home' : ''}" data-pb-business-promo aria-label="Una página para tu negocio">
+    ${home ? '<img class="pb-business-promo-photo" src="/img/pb-business/servicios.webp" width="700" height="700" alt="" loading="lazy" decoding="async">' : ''}
+    <div class="pb-business-promo-copy">
+      <h2>Tu negocio en un solo enlace.</h2>
+      <p>Comparte tu menú, catálogo o servicios, tus redes y tu WhatsApp con un enlace o código QR. Al publicar, tu negocio puede aparecer en el directorio de Planeta Boricua.</p>
+      <p class="pb-business-detail"><strong>${checkoutTerms}</strong> Puedes cancelar cuando quieras.</p>
+    </div>
+    <div class="pb-business-promo-actions"><a class="pb-business-primary" href="/tu-negocio?desde=${context}" data-pb-event="pb_business_open" data-pb-method="${context}">Comienza ahora</a><a class="pb-business-example" href="/tu-negocio?desde=${context}#demo">Ver ejemplos</a>${advertise}</div>
+  </section>`;
 }
 function withBusinessPromo(html, pathname, checkoutTerms) {
   if (!checkoutTerms || html.includes('data-pb-business-promo')) return html;

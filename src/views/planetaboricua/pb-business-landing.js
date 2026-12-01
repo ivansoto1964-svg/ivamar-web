@@ -76,7 +76,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
 <meta name="twitter:description" content="${shareDescription}">
 <meta name="twitter:image" content="${socialCover}">
 <meta name="twitter:image:alt" content="${shareAlt}">
-<link rel="stylesheet" href="/css/pb-business-landing.css?v=3">
+<link rel="stylesheet" href="/css/pb-business-landing.css?v=4">
 <script src="/js/pb-business-landing.js" defer></script>
 </head>
 <body>
@@ -89,16 +89,46 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
     <div class="wrap hero-inner">
       <div class="hero-copy">
         <p class="eyebrow">${t("Tu negocio en PB", "Your business on PB")}</p>
-        <h1 id="title">${t("Una página para tu negocio.", "A page for your business.")}</h1>
-        <p class="lead">${t("Muestra lo que vendes, lo que cocinas o el servicio que ofreces. Dale a tus clientes una forma sencilla de contactarte por WhatsApp.", "Show what you sell, what you cook, or the services you offer. Give customers an easy way to reach you on WhatsApp.")}</p>
-        ${checkoutTerms ? `<p><strong>${checkoutTerms}</strong></p>` : ''}
-        <div class="actions"><a class="button primary" href="#tipos">${t("Escoge tu tipo de negocio", "Choose your business type")}</a><a class="button outline" href="#demo">${t("Ver ejemplos", "View examples")}</a></div>
+        <h1 id="title">${t("Tu negocio en un solo enlace.", "Your business in one link.")}</h1>
+        <p class="lead">${t("Tu menú, catálogo o servicios, tus redes y tu WhatsApp en una sola página. De Puerto Rico para el mundo.", "Your menu, catalog or services, social profiles, and WhatsApp on one page. From Puerto Rico to the world.")}</p>
+        <div class="actions"><a class="button primary" href="${checkoutTerms ? '#oferta' : '#tipos'}">${t("Comienza ahora", "Get started")}</a><a class="button outline" href="#demo">${t("Ver ejemplos", "View examples")}</a></div>
       </div>
       <div class="hero-visual business-photos">
         ${examples.map(x=>`<figure><img src="/img/pb-business/${x.key==='comida'?'food':x.key}.webp" width="360" height="420" alt=""><figcaption>${x.label}</figcaption></figure>`).join('')}
       </div>
     </div>
   </section>
+
+  <section class="wrap section business-benefits" aria-labelledby="benefits-title">
+    <h2 id="benefits-title">${t("¿Qué ganas con tu espacio en PB?", "What do you get with a page on PB?")}</h2>
+    <div class="benefits-layout">
+      <figure class="page-example">
+        <img src="/img/pb-business/tienda.webp" width="700" height="700" loading="lazy" alt="">
+        <figcaption>
+          <p class="eyebrow blue">${t("Ejemplo de un espacio en PB", "Example of a page on PB")}</p>
+          <p class="example-name">Tienda Isla Clara</p>
+          <ul>
+            <li>${t("Catálogo y precios", "Catalog and prices")}</li>
+            <li>${t("Redes sociales", "Social profiles")}</li>
+            <li>WhatsApp</li>
+          </ul>
+        </figcaption>
+      </figure>
+      <ul class="benefit-list">
+        <li><h3>${t("Comparte un enlace o un código QR", "Share one link or QR code")}</h3><p>${t("Ponlo en tu bio, en tu tarjeta o en el mostrador. Desde ahí tus clientes pueden ver lo que ofreces, visitar tus redes y escribirte por WhatsApp.", "Put it in your bio, on a business card, or at the counter. Customers can see what you offer, visit your social profiles, and message you on WhatsApp.")}</p></li>
+        <li><h3>${t("Que te encuentren en Planeta Boricua", "Get discovered on Planeta Boricua")}</h3><p>${t("Al publicar, tu negocio puede aparecer en el directorio de nuestro portal en crecimiento, en Puerto Rico o Estados Unidos según la ubicación que registres.", "Once published, your business can appear in our growing portal’s directory for Puerto Rico or the United States, depending on its registered location.")}</p></li>
+        <li><h3>${t("Actualiza tu página desde el celular", "Update your page from your phone")}</h3><p>${t("Cambia tus fotos, precios, horarios y enlaces cuando lo necesites.", "Change your photos, prices, business hours, and links whenever you need to.")}</p></li>
+      </ul>
+    </div>
+  </section>
+
+  ${checkoutTerms ? `<section class="wrap business-offer" id="oferta" aria-labelledby="offer-title">
+    <div class="price-box">
+      <div><h2 id="offer-title">${t("Comienza hoy", "Get started today")}</h2>
+      <p><strong>${checkoutTerms}</strong></p><p>${t("Puedes cancelar cuando quieras.", "Cancel whenever you like.")}</p></div>
+      <a class="button primary" href="#tipos">${t("Comienza ahora", "Get started")}</a>
+    </div>
+  </section>` : ''}
 
   <section class="wrap section business-types" id="tipos" aria-labelledby="types-title">
     <h2 id="types-title">${t("¿Qué ofrece tu negocio?", "What does your business offer?")}</h2>
