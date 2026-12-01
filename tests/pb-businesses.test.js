@@ -43,3 +43,19 @@ test('the retired directory signup redirects while account access stays availabl
  assert.equal((await fetch(base+'/api/pb-negocios/registro',{method:'POST'})).status,410);
  assert.equal((await fetch(base+'/negocios/acceso')).status,200);
 });
+
+test('the US directory filters by state, city and category and links to the same public profile',async t=>{
+ const {store}=fixture(t);
+ const app=express();
+ const profiles=[
+  {href:'/tiendas-pb/fl',name:'Tienda Lake Wales',category:'shop',state:'Florida',city:'Lake Wales'},
+  {href:'/servicios-pb/ny',name:'Profesional de Nueva York',category:'professional',state:'Nueva York',city:'Bronx'},
+ ];
+ app.use(createRouter({store,billing:{configured:()=>false},publicForUSA:()=>profiles,requireAdmin:(_req,_res,next)=>next(),requireAdminCsrf:(_req,_res,next)=>next()}));
+ const base=await start(t,app);
+ const result=await fetch(base+'/negocios/estados-unidos?estado=FL&ciudad=lake+wales&categoria=shop');
+ assert.equal(result.status,200);
+ const html=await result.text();
+ assert.match(html,/href="\/tiendas-pb\/fl"/);
+ assert.doesNotMatch(html,/Profesional de Nueva York/);
+});

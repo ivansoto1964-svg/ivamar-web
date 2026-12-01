@@ -90,6 +90,9 @@ test('pilot gates signup and handles signed payment, renewal and risk events', a
   assert.match(closed,/Cocina cerrada[\s\S]+Mofongo/);
   assert.doesNotMatch(closed,/id="cart-send"/);
   await ownerPost('/pedidos',{mode:'abrir'});
+  assert.equal((await ownerPost('',{name:record.name,city:'Tampa',state:'FL',whatsapp:'8135550123'})).status,303);
+  assert.deepEqual(pages.publicForTown('ponce'),[]);
+  assert.deepEqual(pages.publicForUSA().map(({state,city,href})=>({state,city,href})),[{state:'Florida',city:'Tampa',href:'/donde-comer/truck'}]);
   const invitation = await fetch(manage,{method:'POST',headers:{Cookie,Origin:origin},body:new URLSearchParams({csrf})});
   const link = (await invitation.text()).match(/value="([^"]+\/resenas-pb\/[a-f0-9]+)"/)[1];
   assert.match(await (await fetch(link)).text(),/5 cucharitas de 5/);

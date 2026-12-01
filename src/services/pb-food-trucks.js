@@ -29,28 +29,9 @@ const money = cents => '$' + (cents / 100).toFixed(2);
 const address = truck => truck.temporaryAddress && Date.parse(truck.temporaryUntil) > Date.now() ? truck.temporaryAddress : truck.address;
 
 const collator = new Intl.Collator('es', {sensitivity:'base'});
-const locationKey = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu,'')
-  .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const {locationKey,stateNames,usStates} = require('./pb-business-locations');
 const townSlugs = new Map(require('../data/pb-municipalities').map(([slug,name])=>[locationKey(name),slug]));
 const puertoRico = new Set(['puerto rico','pr','p r','estado libre asociado de puerto rico']);
-const stateNames = new Map(Object.entries({
-  AL:'Alabama', AK:'Alaska', AZ:'Arizona', AR:'Arkansas', CA:'California', CO:'Colorado',
-  CT:'Connecticut', DE:'Delaware', DC:'Washington D. C.', FL:'Florida', GA:'Georgia', HI:'Hawái',
-  ID:'Idaho', IL:'Illinois', IN:'Indiana', IA:'Iowa', KS:'Kansas', KY:'Kentucky', LA:'Luisiana',
-  ME:'Maine', MD:'Maryland', MA:'Massachusetts', MI:'Michigan', MN:'Minnesota', MS:'Misisipi',
-  MO:'Misuri', MT:'Montana', NE:'Nebraska', NV:'Nevada', NH:'New Hampshire', NJ:'Nueva Jersey',
-  NM:'Nuevo México', NY:'Nueva York', NC:'Carolina del Norte', ND:'Dakota del Norte', OH:'Ohio',
-  OK:'Oklahoma', OR:'Oregón', PA:'Pensilvania', RI:'Rhode Island', SC:'Carolina del Sur',
-  SD:'Dakota del Sur', TN:'Tennessee', TX:'Texas', UT:'Utah', VT:'Vermont', VA:'Virginia',
-  WA:'Washington', WV:'Virginia Occidental', WI:'Wisconsin', WY:'Wyoming'
-}).flatMap(([code,name])=>[[locationKey(code),name],[locationKey(name),name]]));
-Object.entries({
-  hawaii:'Hawái', louisiana:'Luisiana', mississippi:'Misisipi', missouri:'Misuri',
-  'new jersey':'Nueva Jersey','new mexico':'Nuevo México','new york':'Nueva York',
-  'north carolina':'Carolina del Norte','north dakota':'Dakota del Norte',
-  pennsylvania:'Pensilvania','south carolina':'Carolina del Sur','south dakota':'Dakota del Sur',
-  'west virginia':'Virginia Occidental','washington dc':'Washington D. C.','district of columbia':'Washington D. C.'
-}).forEach(([key,name])=>stateNames.set(key,name));
 
 function directoryUrl(filters = {}) {
   const query = new URLSearchParams(filters).toString();
@@ -161,7 +142,7 @@ function field(label, name, value = '', type = 'text', required = false) {
 
 const profileFields = [
   ['Dueño','owner',100],['Nombre del negocio','name',100],['Sobre tu negocio','description',2000],['Teléfono','phone',35],['WhatsApp con código de país','whatsapp',35],
-  ['Estado o territorio','state',60],['Ciudad o municipio','city',80],['Dirección habitual','address',180],['Horario','hours',180],
+  ['Estado o territorio (ej. Florida o Puerto Rico)','state',60],['Ciudad o municipio','city',80],['Dirección habitual','address',180],['Horario','hours',180],
   ['Dirección temporal','temporaryAddress',180],['Fin de la ubicación temporal (fecha y hora con zona)','temporaryUntil',40]
 ];
 
@@ -758,28 +739,39 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
   });
   return {
     publicForTown(town) {
-      const cards = [];
-      for (const account of Object.values(read())) {
-        if (account.demo) continue;
-        if (account.active && puertoRico.has(locationKey(account.state)) && townSlugs.get(locationKey(account.city))===town) {
-          const href = menuPath(account);
-          const image = account.logo ? href+'/logo' : hasPhoto(account) ? href+'/foto' : '';
-          cards.push({href,name:account.name,category:'comida',description:account.description || '',photos:image ? [{url:image,alt:''}] : []});
-        }
-        for (const type of pageTypes) {
-          const profile = servicePages.publishedProfile(account,type);
-          if (!profile) continue;
-          const location = profile.town || townSlugs.get(locationKey(profile.area));
-          if (location!==town) continue;
-          const href = type.publicBase+'/'+encodeURIComponent(account.id);
-          const photo = profile.gallery?.[0]?.id || profile.products?.find(product=>product.photo)?.photo || (profile.gallery ? null : profile.photo);
-          const image = profile.logo ? href+'/logo' : photo ? href+'/trabajos/'+encodeURIComponent(photo) : '';
-          const category = type.profile==='service' && profile.category==='professional' ? 'professional' : type.profile;
-          cards.push({href,name:profile.name,category,description:profile.description || profile.work || '',photos:image ? [{url:image,alt:''}] : []});
-        }
-      }
-      return cards;
+      return publishedBusinesses(town);
+    },
+    publicForUSA() {
+      return publishedBusinesses();
     },
   };
+
+  function publishedBusinesses(town) {
+    const cards = [];
+    for (const account of Object.values(read())) {
+      if (account.demo) continue;
+      const state = stateNames.get(locationKey(account.state));
+      const foodLocation = town
+        ? puertoRico.has(locationKey(account.state)) && townSlugs.get(locationKey(account.city))===town
+        : state && locationKey(account.city);
+      if (account.active && foodLocation) {
+        const href = menuPath(account);
+        const image = account.logo ? href+'/logo' : hasPhoto(account) ? href+'/foto' : '';
+        cards.push({href,name:account.name,category:'comida',state,city:account.city,description:account.description || '',photos:image ? [{url:image,alt:''}] : []});
+      }
+      for (const type of pageTypes) {
+        const profile = servicePages.publishedProfile(account,type);
+        if (!profile) continue;
+        const location = profile.town || townSlugs.get(locationKey(profile.area));
+        if (town ? profile.usState || location!==town : !Object.hasOwn(usStates,profile.usState) || !locationKey(profile.usCity)) continue;
+        const href = type.publicBase+'/'+encodeURIComponent(account.id);
+        const photo = profile.gallery?.[0]?.id || profile.products?.find(product=>product.photo)?.photo || (profile.gallery ? null : profile.photo);
+        const image = profile.logo ? href+'/logo' : photo ? href+'/trabajos/'+encodeURIComponent(photo) : '';
+        const category = type.profile==='service' && profile.category==='professional' ? 'professional' : type.profile;
+        cards.push({href,name:profile.name,category,state:usStates[profile.usState],city:profile.usCity,description:profile.description || profile.work || '',photos:image ? [{url:image,alt:''}] : []});
+      }
+    }
+    return cards;
+  }
 
 };

@@ -47,7 +47,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
   const canonical = 'https://www.masboricuaqueunmofongo.com' + (businessPath === base ? '/tu-negocio' : businessPath) + (english ? '/en' : '');
   const socialCover = 'https://www.masboricuaqueunmofongo.com/img/pb-business/tu-negocio-emprendedora-social-20261120.jpg';
   const shareTitle = t('Tu negocio, con su propia web en PB', 'Your business, with its own website on PB');
-  const shareDescription = t('Una mini web para comida, tiendas y servicios. Muestra lo que ofreces y facilita el contacto por WhatsApp, en Puerto Rico y Florida.', 'A mini website for food businesses, shops and services. Show what you offer and make it easy to contact you on WhatsApp, in Puerto Rico and Florida.');
+  const shareDescription = t('Una mini web para comida, tiendas y servicios. Muestra lo que ofreces y facilita el contacto por WhatsApp, en Puerto Rico y Estados Unidos.', 'A mini website for food businesses, shops and services. Show what you offer and make it easy to contact you on WhatsApp, in Puerto Rico and the United States.');
   const shareAlt = t('Ejemplo ilustrativo de una emprendedora mostrando la mini web de su negocio en Planeta Boricua.', 'Illustrative example of an entrepreneur showing her business mini website on Planeta Boricua.');
   return `<!doctype html>
 <html lang="${english ? 'en' : 'es'}">
@@ -101,6 +101,7 @@ function renderBusinessLanding({language = 'es', preview = false, businessPath =
 
   <section class="wrap section business-types" id="tipos" aria-labelledby="types-title">
     <h2 id="types-title">${t("¿Qué ofrece tu negocio?", "What does your business offer?")}</h2>
+    <p class="section-intro"><a href="/pueblos/">${t('Negocios en Puerto Rico','Businesses in Puerto Rico')}</a> · <a href="/negocios/estados-unidos">${t('Negocios en Estados Unidos','Businesses in the United States')}</a></p>
     <div class="type-grid">
       <article><h3>${t("Servicios", "Services")}</h3><p>${t("Crea una página para tu oficio o práctica profesional. Muestra qué haces y cómo pedir una cita o cotización.", "Create a page for your trade or professional practice. Explain what you do and how to request an appointment or quote.")}</p><a class="button primary" href="${preview ? menuAction+'?tipo=servicios' : '/crea-tu-menu/servicios/empezar'}" data-pb-event="pb_business_type_open" data-pb-method="servicios">${t("Crear página de servicios", "Create a service page")}</a></article>
       <article><h3>${t("Tienda", "Shop")}</h3><p>${t("Crea tu catálogo con productos, fotos y precios.", "Build your catalog with products, photos and prices.")}</p><a class="button primary" href="${shopAction}" data-pb-event="pb_business_type_open" data-pb-method="tienda">${t("Crear catálogo", "Create a catalog")}</a></article>

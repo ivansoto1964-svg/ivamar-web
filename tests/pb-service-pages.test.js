@@ -211,4 +211,11 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   await shopPost('/producto/'+product.id+'/retirar',{});
   await shopPost('/publicar',{});
   assert.equal((await get(shopUrl+photoPath)).status,404);
+
+  assert.equal((await shopPost('',{...shopBusiness,town:'',usState:'FL'})).status,400);
+  assert.equal((await shopPost('',{...shopBusiness,town:'',usState:'FL',usCity:'Lake Wales'})).status,303);
+  assert.deepEqual(pages.publicForUSA(),[]);
+  await shopPost('/publicar',{});
+  assert.deepEqual(pages.publicForTown('arecibo'),[]);
+  assert.deepEqual(pages.publicForUSA().map(({href,state,city})=>({href,state,city})),[{href:shopUrl,state:'Florida',city:'Lake Wales'}]);
 });
