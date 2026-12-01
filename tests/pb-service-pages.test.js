@@ -91,12 +91,19 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   assert.match(owner.html,/Taller de prueba/);
   assert.equal(record(first.email).service.area,'Hatillo');
   assert.match(owner.html,/<option value="professional" selected>Servicios profesionales<\/option>/);
-  assert.match(owner.html,promo ? /Activación gratis hasta el 31 de diciembre de 2026[\s\S]+Publicar por \$9\.99/ : /\$49 al publicar[\s\S]+\$9\.99 al mes/);
+  assert.match(owner.html,promo ? /Activación gratis hasta el 31 de diciembre de 2026[\s\S]+Ir al pago de \$9\.99/ : /\$49 al publicar[\s\S]+Ir al pago de \$49/);
+  assert.match(owner.html,/Galería de trabajos[\s\S]+form="business-draft">Guardar borrador[\s\S]+Ir al pago/);
   assert.equal((await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie})).status,409);
 
   assert.match(owner.html,/Logo de tu negocio[\s\S]+Galería de trabajos/);
   const media = await sharp({create:{width:24,height:24,channels:4,background:{r:25,g:50,b:75,alpha:0.5}}}).png().toBuffer();
   const ownerHeaders = {Cookie:owner.Cookie};
+  const sentBeforeSave = sent.length;
+  const saved = await post(editor,{...registration,csrf:owner.csrf},ownerHeaders);
+  assert.equal(saved.status,303);
+  assert.equal(saved.headers.get('location'),editor+'?estado=guardado#publicacion');
+  assert.match(await (await get(saved.headers.get('location'),ownerHeaders)).text(),/Borrador guardado[\s\S]+Guardar borrador[\s\S]+Ir al pago/);
+  assert.equal(sent.length,sentBeforeSave);
   const upload = (kind, caption = '') => post(editor+'/foto',{kind,caption,photo:media.toString('base64'),csrf:owner.csrf},ownerHeaders);
   assert.equal((await post(editor+'/foto',{kind:'logo',photo:'invalid',csrf:owner.csrf},ownerHeaders)).status,400);
   assert.equal((await upload('legacy')).status,303);
@@ -116,7 +123,10 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   const galleryIds = record(first.email).service.gallery.map(work=>work.id);
   assert.equal(galleryIds.length,2);
   assert.equal(galleryIds[0],existing);
-  assert.match(await (await get(editor+'/vista-previa',ownerHeaders)).text(),/Logo de Taller de prueba[\s\S]+Sobre el negocio[\s\S]+Trabajos realizados[\s\S]+Techo sellado en Hatillo/);
+  const ownerPreview=await (await get(editor+'/vista-previa',ownerHeaders)).text();
+  assert.match(ownerPreview,/Logo de Taller de prueba[\s\S]+Sobre el negocio[\s\S]+Trabajos realizados[\s\S]+Techo sellado en Hatillo/);
+  assert.match(ownerPreview,/Volver al editor/);
+  assert.doesNotMatch(ownerPreview,/Ir al pago/);
 
   const checkout=await post(editor+'/activar',{csrf:owner.csrf},{Cookie:owner.Cookie});
   assert.equal(checkout.headers.get('location'),session.url);

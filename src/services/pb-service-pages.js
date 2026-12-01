@@ -86,7 +86,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   const script = '<script src="/js/pb-service-onboarding.js" defer></script>';
   const previewFields = info => Object.entries(info).map(([name,value])=>`<input type="hidden" name="${name}" value="${esc(value)}">`).join('');
   const startForm = (info={}, error='') => page(shop ? 'Crea el catálogo de tu tienda' : 'Crea tu página de servicios',`
-    <p>Guarda tu borrador y abre el enlace que te enviaremos. Desde el editor puedes revisar tu página, añadir tu logo y fotos, y publicarla.</p>${checkoutReady() ? price() : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
+    <p>Completa los datos y pide tu enlace de acceso por correo. Ábrelo para editar el borrador, añadir tu logo y fotos, y revisar la página antes de publicarla.</p>${checkoutReady() ? price() : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
     ${error ? `<p role="alert">${esc(error)}</p>` : ''}
     <form class="card" method="post" action="${access}" data-pb-service-submit="${eventPrefix}request_access"><input type="hidden" name="createProfile" value="1">${basics(info,true)}${field('Correo electrónico','email',info.email,'email',true)}<button>Guardar borrador y enviarme el enlace</button></form>
     <p><a href="${access}">Ya tengo una página o un borrador</a></p>
@@ -112,7 +112,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     if (demo || entitled(account)) return `<form method="post" action="${editor}/publicar">${csrf(account)}<button>${demo?'Publicar página de prueba':account[publishedKey]?'Publicar cambios':'Publicar mi página'}</button></form>`;
     if (account[billingKey]?.subscription) return '<p>Revisa el estado de tu suscripción desde Facturación.</p>';
     if (!checkoutReady() || account[billingKey]?.hold) return '<p>La activación está pendiente. Puedes seguir editando tu borrador.</p>';
-    return `${price()}<form method="post" action="${editor}/activar" data-pb-service-submit="${eventPrefix}checkout">${csrf(account)}<button>Publicar por ${promoActive() ? '$9.99' : '$49'}</button></form>`;
+    return `${price()}<form method="post" action="${editor}/activar" data-pb-service-submit="${eventPrefix}checkout" data-draft-checkout>${csrf(account)}<button>Ir al pago de ${promoActive() ? '$9.99' : '$49'}</button></form>`;
   };
   const uploadForm = (account, kind) => `<form method="post" action="${editor}/foto" data-menu-photo data-service-image="${kind}">${csrf(account)}
     <input type="hidden" name="kind" value="${kind}">
@@ -147,15 +147,14 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     return page(shop ? 'Mi catálogo' : 'Mi página de servicios',`
       ${account.demo ? '<p class="notice">Usa información ficticia. Si publicas la demo, cualquiera con su enlace puede abrirla.</p>' : ''}
       ${error ? `<p role="alert" class="notice">${esc(error)}</p>` : ''}
-      ${notice ? `<p role="status" class="notice">${esc(notice)}</p>` : ''}
-      <form method="post" class="card">${csrf(account)}
+      ${notice && notice !== savedNotice ? `<p role="status" class="notice">${esc(notice)}</p>` : ''}
+      <form method="post" class="card" id="business-draft">${csrf(account)}
         ${basics(info)}
         ${field('Horario o disponibilidad','hours',info.hours)}
         <fieldset><legend>Redes sociales (opcional)</legend>
           <p>Pega el enlace completo de cada perfil que quieras mostrar.</p>
           ${Object.entries(networks).map(([key,[label]])=>field(label,key,info.social?.[key],'url')).join('')}
         </fieldset>
-        <button>Guardar borrador</button>
       </form>
       <section class="card" id="logo"><h2>Logo de tu negocio</h2>
         ${info.logo ? `<img class="service-logo" src="${editor}/logo" alt="Logo actual">` : ''}
@@ -171,9 +170,12 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
         <div class="service-gallery">${workGallery(info,editor,account)}</div>
         ${gallery(info).length < galleryLimit ? uploadForm(account,'work') : '<p>Quita una foto para añadir otra.</p>'}
       </section>`}
-      <section class="card"><h2>Vista previa y publicación</h2>
-        <a class="action" href="${editor}/vista-previa">Vista previa</a>
-        ${controls(account)}
+      <section class="card" id="publicacion"><h2>Guardar y publicar</h2>
+        ${notice === savedNotice ? `<p role="status" class="notice">${esc(notice)}</p>` : ''}
+        <p>Guardar aquí actualiza tu perfil. El correo solo se usa para darte acceso al editor.</p>
+        <button type="submit" form="business-draft">Guardar borrador</button>
+        <p role="status" data-draft-status></p>
+        ${error ? '<p>Corrige los datos y guarda tu borrador para continuar.</p>' : `<a class="action" href="${editor}/vista-previa">Vista previa</a>${controls(account)}`}
         ${renewal ? `<p>Primer cobro mensual previsto para el ${esc(renewal)}.</p>` : ''}
         ${account[billingKey]?.customer ? `<form method="post" action="${editor}/facturacion">${csrf(account)}<button class="secondary-action">Facturación y cancelación</button></form>` : ''}
         ${isPublished(account) ? `<label${shop ? '' : ` data-service-published="${esc(account.id)}" data-service-paid="${account[billingKey]?.active ? 'yes' : 'no'}"`}>Enlace para compartir<input type="url" readonly data-service-link value="${esc(origin+link)}"></label><a class="action" href="${link}">Ver mi página</a><button class="secondary-action" type="button" data-service-copy>Copiar enlace</button><a class="action" href="${link}/qr" data-pb-event="${eventPrefix}qr_download" data-pb-method="owner">Descargar QR</a><p role="status" data-service-copy-status></p>
@@ -222,7 +224,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       ${socials ? `<nav aria-label="Redes sociales">${socials}</nav>` : ''}
       <section class="card"><h2>${shop ? 'Ubicación y contacto' : 'Zona de servicio y citas'}</h2><p>${esc(info.area)}</p>
         ${info.usState && info.usCity ? `<p>${esc(info.usCity)}, ${esc(usStates[info.usState])}</p>` : ''}
-        ${info.hours ? `<p>${esc(info.hours)}</p>` : ''}${appointment}</section>${preview ? `<section class="card">${previewContent || `<h2>Publica o sigue editando</h2><a class="action" href="${editor}">Seguir editando</a>${controls(account)}`}</section>` : shop ? '' : reviews.publicSection(account,'service')}${script}`);
+        ${info.hours ? `<p>${esc(info.hours)}</p>` : ''}${appointment}</section>${preview ? `<section class="card">${previewContent || `<a class="action" href="${editor}#publicacion">Volver al editor</a>`}</section>` : shop ? '' : reviews.publicSection(account,'service')}${script}`);
   };
 
   function contactButton(info, preview) {
@@ -234,15 +236,16 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     return preview ? `<button type="button" disabled>${label}</button>`
       : `<a class="action" href="${esc(href)}" data-pb-event="${eventPrefix}contact" data-pb-method="${type}" rel="noreferrer">${label}</a>`;
   }
+  const savedNotice = 'Borrador guardado. Puedes revisar la vista previa o continuar a la publicación.';
   app.get(editor,owner,(req,res)=>{
     const account = req.truck;
     const notices = {
-      guardado:'Guardamos tu borrador. Ya puedes ver la vista previa.',
+      guardado:savedNotice,
       confirmando:isPublished(account) ? 'Tu página está publicada.' : 'Estamos confirmando el pago. Puedes volver a esta página para verificar.',
       'pago-no-disponible':'El pago no se pudo iniciar. Guarda tu borrador y vuelve a intentarlo.',
       cancelada:'El pago se canceló. Tu borrador sigue guardado.',
       publicado:isPublished(account) ? 'Tu página está publicada.' : '',
-      acceso:account[profileKey] ? 'Abre tu borrador o revisa los datos antes de publicar.' : 'Completa los datos de tu página.'
+      acceso:'Ya estás en el editor. El correo te da acceso. Los próximos cambios se guardan aquí sin enviar otro correo.'
     };
     const status = Object.hasOwn(notices,req.query.estado) ? notices[req.query.estado] : '';
     return res.send(form(account,'',status));
@@ -257,7 +260,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     if (!info) return res.status(400).send(form(draft,'Revisa los datos y el contacto. Si eliges un estado de EE. UU., indica también la ciudad y deja el municipio de Puerto Rico en blanco.'));
     if (!social) return res.status(400).send(form(draft,'Verifica que cada enlace corresponda a su red social y empiece con https://.'));
     update(req,account=>{account[profileKey]={...account[profileKey],...info,social};});
-    res.redirect(303,editor+'?estado=guardado');
+    res.redirect(303,editor+'?estado=guardado#publicacion');
   });
 
   app.get(editor+'/vista-previa',owner,(req,res)=>res.send(servicePage(req.truck,true)));
