@@ -4,7 +4,8 @@ const {shoppingRouteTime} = require('./nayeli-route');
 const origins = {hatillo:'Plaza de Recreo de Hatillo, Hatillo, Puerto Rico',arecibo:'Plaza de Recreo de Arecibo, Arecibo, Puerto Rico'};
 const prDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'});
 const money = cents=>(cents<0?'-':'')+'$'+(Math.abs(cents)/100).toFixed(2);
-const byAlias = new Map(products.flatMap(product=>product[2].map(alias=>[alias,product])));
+const normalize = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
+const byAlias = new Map(products.flatMap(product=>[...product[2],normalize(product[0])].map(alias=>[alias,product])));
 
 function routeLink(origin,destination,stop) {
   const params = new URLSearchParams({api:'1',origin,destination,travelmode:'driving'});
@@ -21,7 +22,7 @@ function quote(product,branch,day) {
 }
 
 function parseItem(name) {
-  const normalized = name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
+  const normalized = normalize(name);
   // Allow an exact quantity in pounds for goods sold by weight only.
   const weight = /^(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:lb|lbs|libras?)\s+de\s+(.+)$/.exec(normalized);
   const product = byAlias.get(weight ? weight[2] : normalized);

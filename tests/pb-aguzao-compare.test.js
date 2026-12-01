@@ -29,3 +29,9 @@ test('checks the exact detour, fuel cost and circular end date',async ()=>{
   assert.equal(expired.rows[2].stop,null);
   assert.equal(expired.splitRoute,null);
 });
+
+test('compares the same product name the offer search adds to the notebook',async ()=>{
+  const result = await comparePurchase({...input,items:['Papas amarillas o rojas','Aceite vegetal']},active);
+  assert.equal(result.rows[0].stop.price,'$3.00');
+  assert.equal(result.comparable,1);
+});

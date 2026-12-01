@@ -92,7 +92,9 @@
         body:JSON.stringify({...fields,items}),signal:AbortSignal.timeout(14000),
       });
       if (!response.ok) throw new Error();
-      render(await response.json());
+      const data = await response.json();
+      render(data);
+      if (typeof window.gtag === 'function') window.gtag('event','bori_aguzao_compare_result',{has_comparison:Boolean(data.comparable)});
       status.textContent = '';
     } catch {
       status.textContent = 'No pudimos comparar tu compra ahora mismo. Intenta nuevamente.';

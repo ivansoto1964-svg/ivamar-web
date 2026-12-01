@@ -89,3 +89,6 @@ body:has(.aguzao){margin:0;background:#f6f6ed;color:#193127}
 .ba-compare [data-compare-result] li{margin-bottom:.5rem}
 .ba-compare-routes{display:flex;flex-wrap:wrap;gap:.55rem 1rem}
 .ba-compare-routes a{display:inline-flex;align-items:center;min-height:44px;font-weight:750}
+
+.ba-offer-search input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .7rem;font:inherit}
+.ba-offer-search button{align-self:end}

@@ -2,6 +2,10 @@
   const page = document.querySelector('.aguzao');
   const list = window.pbAguzaoList;
   if (!page || !list) return;
+  const offerResult = page.querySelector('[data-offer-result]');
+  if (offerResult && typeof window.gtag === 'function') {
+    window.gtag('event','bori_aguzao_offer_search',{result:offerResult.dataset.offerResult});
+  }
   const entries = page.querySelector('[data-list-items]');
   const status = page.querySelector('[data-list-status]');
   const pdf = page.querySelector('[data-list-pdf]');

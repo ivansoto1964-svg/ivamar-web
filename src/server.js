@@ -116,7 +116,7 @@ app.use((req, res, next) => {
 // PB analytics: set PB_GA_MEASUREMENT_ID=G-XXXXXXXXXX in Render to activate.
 app.use((req, res, next) => {
   // Keep administrative traffic out of GA4, including the login and nested tools.
-  if (/^\/(?:pb-control|crea-tu-menu\/acceso)(?:\/|$)/i.test(req.path)) return next();
+  if (/^\/(?:pb-control|crea-tu-menu\/acceso)(?:\/|$)|^\/negocios\/acceso\//i.test(req.path)) return next();
   if (pbGroupRoutes.privatePath(req.path) || pbTalent.isPrivatePath(req.path) || req.path === '/turistiando/presentacion') return next();
   const measurementId = String(process.env.PB_GA_MEASUREMENT_ID || '').trim();
   if (!/^G-[A-Z0-9]+$/i.test(measurementId)) return next();
@@ -148,7 +148,7 @@ app.use((req, res, next) => {
         .replace(/href=(['"])\/terminos\1/g, 'href=$1/terminos-boricua$1')
         .replace(/href=(['"])\/privacidad\1/g, 'href=$1/privacidad-boricua$1')
         .replace(/connect@ivamarai\.com/gi, 'masboricuaqueunmofongo@gmail.com');
-      const privatePath = /^\/crea-tu-menu\/(?:acceso|servicios|panel)(?:\/|$)/.test(publicPath) || req.path === '/turistiando/presentacion' || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(String(req.path || '')) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path) || pbGroupRoutes.privatePath(req.path);
+      const privatePath = /^\/crea-tu-menu\/(?:acceso|servicios|tienda|panel)(?:\/|$)/.test(publicPath) || req.path === '/turistiando/presentacion' || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(String(req.path || '')) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path) || pbGroupRoutes.privatePath(req.path);
       if (!privatePath) {
         body = withPBSiteFooter(body, { social: renderPBSocialFollow() });
         body = withPBSiteShell(body, publicPath);
@@ -2909,13 +2909,19 @@ app.get("/api/blog-feed", async (req, res) => {
 const renderBoriAguzao = require('./views/planetaboricua/bori-aguzao');
 const aguzaoTools = require('./services/pb-aguzao-tools');
 const {comparePurchase} = require('./services/pb-aguzao-compare');
-function sendBoriAguzao(req,res,region) {
+function sendBoriAguzao(req,res,region,product='') {
   res.locals.skipAdSense = true;
-  const area = region==='fl' ? req.query.zona : req.query.pueblo;
-  res.send(renderBoriAguzao(area, region));
+  const area = product ? req.body.pueblo : region==='fl' ? req.query.zona : req.query.pueblo;
+  res.send(renderBoriAguzao(area, region, product));
 }
 app.get('/bori-aguzao', (req,res)=>sendBoriAguzao(req,res,'pr'));
 app.get('/bori-aguzao/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));
+app.post('/bori-aguzao/buscar', pbArtisanMetricsLimiter, (req,res)=>{
+  const product = typeof req.body?.producto === 'string' ? req.body.producto.trim() : '';
+  if (!product || product.length>100) return res.redirect(303,'/bori-aguzao#ofertas');
+  res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex'});
+  sendBoriAguzao(req,res,'pr',product);
+});
 app.post('/bori-aguzao/libreta.pdf', pbArtisanMetricsLimiter, aguzaoTools.downloadList);
 app.post('/api/bori-aguzao/comparar', aiLimiter, async (req,res)=>{
   res.set('Cache-Control','no-store');
