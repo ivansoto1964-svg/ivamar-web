@@ -5,6 +5,7 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const sharp = require('sharp');
 const QRCode = require('qrcode');
+const {usStates,stateSelect,locationKey} = require('./pb-business-locations');
 const towns = new Map(require('../data/pb-municipalities'));
 
 const editor = '/crea-tu-menu/servicios';
@@ -52,10 +53,13 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       if (/^\d{10}$/.test(contact)) contact = '1'+contact;
     } else contact = bookingUrl(contact);
     const category = !shop && Object.hasOwn(serviceTypes,body.category) ? body.category : 'service';
+    const usState = Object.hasOwn(usStates,body.usState) ? body.usState : '';
+    const usCity = clean(body.usCity,80);
+    if (Boolean(usState)!==Boolean(locationKey(usCity)) || (usState && towns.has(body.town))) return null;
     const info = {
       name:clean(body.name,100),area:clean(body.area,200),work:clean(body.work,1000),
       category:category==='mechanic' && contactType!=='whatsapp' ? 'service' : category,
-      town:towns.has(body.town) ? body.town : '',
+      town:towns.has(body.town) ? body.town : '',usState,usCity,
       description:clean(body.description,2000),hours:clean(body.hours,160),contactType,whatsapp:contact
     };
     return complete(info) ? info : null;
@@ -65,9 +69,11 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     ${shop ? '' : `<label>Tipo de servicio<select name="category">${Object.entries(serviceTypes).map(([id,name])=>
       `<option value="${id}"${id===info.category?' selected':''}>${name}</option>`).join('')}</select></label>`}
     ${field(shop ? 'Pueblo, ciudad o zonas de entrega' : 'Pueblos o zonas que cubres','area',info.area,'text',true)}
-    <label>Municipio donde quieres aparecer en PB
-      <select name="town"><option value="">Selecciona un municipio si tu negocio está en Puerto Rico</option>${[...towns].map(([id,name])=>`<option value="${id}" ${id===info.town?'selected':''}>${esc(name)}</option>`).join('')}</select>
-    </label>
+    <fieldset><legend>Ubicación en el directorio de PB</legend><p>Para Puerto Rico, escoge un municipio. Para Estados Unidos, indica la ciudad y el estado.</p>
+      <label>Municipio de Puerto Rico<select name="town"><option value="">Selecciona un municipio</option>${[...towns].map(([id,name])=>`<option value="${id}" ${id===info.town?'selected':''}>${esc(name)}</option>`).join('')}</select></label>
+      <label>Estado en EE. UU.${stateSelect('usState',info.usState)}</label>
+      ${field('Ciudad en EE. UU.','usCity',info.usCity)}
+    </fieldset>
     <label>Sobre tu negocio (opcional)<textarea name="description" rows="4" maxlength="2000" placeholder="Cuenta quién eres y qué distingue tu trabajo.">${esc(info.description)}</textarea></label>
     <label>${shop ? '¿Qué vendes?' : '¿Qué servicios ofreces?'}<textarea name="work" rows="4" maxlength="1000" required>${esc(info.work)}</textarea></label>
     <label>¿Cómo te contactan?<select name="contactType">
@@ -88,7 +94,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     privatePage(res);
     if (!sameOrigin(req)) return res.sendStatus(403);
     const info = parseDraft(req.body);
-    if (!info) return res.status(400).send(startForm(req.body || {},'Completa los datos y verifica que el contacto coincida con el método que elegiste.'));
+    if (!info) return res.status(400).send(startForm(req.body || {},'Revisa los datos y el contacto. Si eliges un estado de EE. UU., indica también la ciudad y deja el municipio de Puerto Rico en blanco.'));
     return res.send(servicePage({[profileKey]:info},true,`<h2>Tu vista previa</h2><p>Guarda con tu correo para subir tu logo, ${shop ? 'añadir tus productos' : 'añadir fotos de trabajos'} y seguir editando.</p>
       <form action="${access}" method="post" data-pb-service-submit="${eventPrefix}request_access">${previewFields(info)}${field('Correo electrónico','email','','email',true)}<button>Guardar y enviarme el enlace</button></form>
       <form method="post" action="${start}/editar">${previewFields(info)}<button class="secondary-action">Cambiar datos</button></form>`));
@@ -213,6 +219,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       ${gallery(info).length ? `<section class="card"><h2>Trabajos realizados</h2><div class="service-gallery">${workGallery(info,mediaBase)}</div></section>` : ''}
       ${socials ? `<nav aria-label="Redes sociales">${socials}</nav>` : ''}
       <section class="card"><h2>${shop ? 'Ubicación y contacto' : 'Zona de servicio y citas'}</h2><p>${esc(info.area)}</p>
+        ${info.usState && info.usCity ? `<p>${esc(info.usCity)}, ${esc(usStates[info.usState])}</p>` : ''}
         ${info.hours ? `<p>${esc(info.hours)}</p>` : ''}${appointment}</section>${preview ? `<section class="card">${previewContent || `<h2>Publica o sigue editando</h2><a class="action" href="${editor}">Seguir editando</a>${controls(account)}`}</section>` : shop ? '' : reviews.publicSection(account,'service')}${script}`);
   };
 
@@ -241,11 +248,11 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
   app.post(editor,owner,(req,res)=>{
     const info = parseDraft(req.body);
     const social = parseSocialLinks(req.body);
-    const fields = ['name','area','work','description','category','town','hours','contactType','whatsapp'];
+    const fields = ['name','area','work','description','category','town','usState','usCity','hours','contactType','whatsapp'];
     const draft = {...req.truck,[profileKey]:{...req.truck[profileKey],...Object.fromEntries(fields.map(key=>[key,clean(req.body[key],2000)])),social:Object.fromEntries(
       Object.keys(networks).map(key=>[key,clean(req.body[key],500)])
     )}};
-    if (!info) return res.status(400).send(form(draft,'Completa los datos y verifica que el contacto coincida con el método que elegiste.'));
+    if (!info) return res.status(400).send(form(draft,'Revisa los datos y el contacto. Si eliges un estado de EE. UU., indica también la ciudad y deja el municipio de Puerto Rico en blanco.'));
     if (!social) return res.status(400).send(form(draft,'Verifica que cada enlace corresponda a su red social y empiece con https://.'));
     update(req,account=>{account[profileKey]={...account[profileKey],...info,social};});
     res.redirect(303,editor+'?estado=guardado');

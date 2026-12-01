@@ -3094,7 +3094,7 @@ function businessesForTown(town) {
     .sort((first,second)=>first.name.localeCompare(second.name,'es-PR'));
 }
 app.use(pbBusinessRoutes.createRouter({
-  newRegistrations:false,publicForTown:businessesForTown,
+  newRegistrations:false,publicForTown:businessesForTown,publicForUSA:()=>pbBusinessPages?.publicForUSA() || [],
   store:pbBusinessStore,billing:pbBusinessBilling,
   secret:String(process.env.PB_BUSINESS_MAGIC_SECRET || process.env.PB_ARTISAN_MAGIC_SECRET || '').trim(),
   cloudName:process.env.CLOUDINARY_CLOUD_NAME,
