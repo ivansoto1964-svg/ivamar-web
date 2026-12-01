@@ -193,7 +193,7 @@ function renderMenu(truck, preview = false, palette = truck.palette, photo = '',
   return page(truck.name || 'Vista previa del menú', `${previewActions}${identity}${kitchenStatus(truck)}<p>${esc(where)}</p><p>${esc(truck.hours)}</p><nav aria-label="Contacto y ubicación">${where ? `<a href="${esc(maps)}">Ver en Google Maps</a>` : ''}${contact}${renderSocialLinks(truck.social)}</nav>${special ? renderSpecial(special) : ''}${offer}${menuPhoto}${items ? `<div class="grid">${items}</div>` : menuPhoto ? '' : '<p>Aún no hay platos en este menú.</p>'}${cart}`,palette);
 }
 
-module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing,rawBody,webhookRouter=app,inviteEmail,openDraftRegistration=false,demoAccess=false,serviceCheckoutEnabled=false,promoThrough='',now=Date.now,requireAdmin,requireAdminCsrf}) {
+module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing,rawBody,webhookRouter=app,inviteEmail,openDraftRegistration=false,demoAccess=false,serviceCheckoutEnabled=false,promoThrough='',sellerDisplayName='',now=Date.now,requireAdmin,requireAdminCsrf}) {
   function read() {
     try { return JSON.parse(fs.readFileSync(file,'utf8')); }
     catch (error) { if(error.code==='ENOENT') return {}; throw error; }
@@ -225,6 +225,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     next();
   }
 
+  const sellerName = clean(sellerDisplayName,100);
   const billingReady=Boolean(stripe && billing.monthly && billing.webhook);
   const checkoutConfigured=billingReady && (billing.live !== true || ['automatic','none'].includes(billing.taxMode));
   const localDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'});
@@ -256,7 +257,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
   }
 
   const reviews = require('./pb-business-reviews')(app,{origin,owner,update,read,edit,csrf,clean,esc,page,limiter,privatePage,sameOrigin});
-  const pageOptions = {file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:()=>checkoutReady() && serviceCheckoutEnabled,checkoutTerms,promoActive,requireAdmin,requireAdminCsrf};
+  const pageOptions = {file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:()=>checkoutReady() && serviceCheckoutEnabled,checkoutTerms,promoActive,sellerName,requireAdmin,requireAdminCsrf};
   const editors = Object.fromEntries(Object.keys(servicePages.routes).map(type=>[type,servicePages.mountServicePages(app,pageOptions,type)]));
   require('./pb-food-sales')(app,{panel,page,esc,owner,csrf,update});
   const publicOffer = require('./pb-food-coupons')(app,{panel,menuPath,directory,origin,page,esc,read,edit,owner,csrf,update,privatePage,sameOrigin,limiter});
@@ -377,6 +378,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     if (canActivate(truck)) {
       return `<form method="post" action="${panel}/activar">${csrf(truck)}
         <p>${checkoutTerms()} PB cobra $0 por pedido.</p>
+        ${sellerName ? `<p>Vendedor: ${esc(sellerName)}.</p>` : ''}
         <button>Publicar</button>
         <p>Te llevamos a Stripe. Tu menú se hace público cuando se confirme el pago.</p>
       </form>`;
@@ -597,22 +599,29 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
         await verifyCatalog(promo);
         let session=state.checkout && await stripe.checkout.sessions.retrieve(state.checkout);
         if(session?.status==='complete') return res.redirect(303,editor+'?'+key+'=confirmando');
-        if(session?.status==='open' && Boolean(session.metadata?.pbFreeSetup==='true')!==promo){
+        if(session?.status==='open' && (Boolean(session.metadata?.pbFreeSetup==='true')!==promo ||
+          (session.metadata?.pbSellerDisplay || '')!==sellerName)){
           await stripe.checkout.sessions.expire(session.id);
           session=null;
         }
         if(session?.status!=='open'){
           const metadata=type ? {[type.profile==='shop' ? 'pbShopPage' : 'pbServicePage']:truck.id} : {pbFoodTruck:truck.id};
           if (promo) metadata.pbFreeSetup='true';
+          if (sellerName) metadata.pbSellerDisplay=sellerName;
           session=await stripe.checkout.sessions.create({
             mode:'subscription',customer_email:truck.email,locale:'es',client_reference_id:truck.id,
             integration_identifier:'pb-food-hzrmyqvk',
             ...(billing.taxMode === 'automatic' ? {automatic_tax:{enabled:true},billing_address_collection:'required'} : {}),
-            ...(type ? {custom_text:{submit:{message:`Activa tu ${title} de Planeta Boricua. ${checkoutTerms(promo)}`}}} : {}),
+            ...(sellerName ? {branding_settings:{display_name:sellerName}} : {}),
+            ...((type || sellerName) ? {custom_text:{submit:{message:[
+              type ? `Activa tu ${title} de Planeta Boricua.` : '',
+              sellerName ? 'Vendedor: '+sellerName+'.' : '',
+              checkoutTerms(promo)
+            ].filter(Boolean).join(' ')}}} : {}),
             line_items:[...(promo ? [] : [{price:billing.setup,quantity:1}]),{price:billing.monthly,quantity:1}],
             subscription_data:{...(promo ? {} : {trial_period_days:30}),metadata},metadata,
             success_url:origin+editor+'?'+key+'=confirmando',cancel_url:origin+editor+'?'+key+'=cancelada'
-          },{idempotencyKey:('pb-'+(type?.profile || 'food')+'-')+truck.id+'-'+(state.checkout || 'initial')+(promo ? '-free-setup' : '')});
+          },{idempotencyKey:('pb-'+(type?.profile || 'food')+'-')+truck.id+'-'+(state.checkout || 'initial')+(promo ? '-free-setup' : '')+(sellerName ? '-'+hash(sellerName).slice(0,12) : '')});
           update(req,record=>{
             if (type) record[type.billing]={...record[type.billing],checkout:session.id};
             else record.checkout=session.id;

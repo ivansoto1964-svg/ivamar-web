@@ -2966,6 +2966,7 @@ if (process.env.PB_FOOD_TRUCKS_ENABLED === 'true') {
     openDraftRegistration:true,
     serviceCheckoutEnabled:process.env.PB_SERVICE_CHECKOUT_ENABLED === 'true',
     promoThrough:process.env.PB_BUSINESS_FREE_SETUP_THROUGH || '',
+    sellerDisplayName:process.env.PB_BUSINESS_SELLER_DISPLAY_NAME || '',
     requireAdmin:requirePBAdmin,
     requireAdminCsrf:requirePBCsrf,
     stripe:foodStripe,

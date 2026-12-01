@@ -35,7 +35,7 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   };
   let clock = Date.parse('2027-01-01T03:59:59Z');
   const pages = mount(app,{file,origin,openDraftRegistration:true,serviceCheckoutEnabled:true,stripe,webhookRouter,
-    ...(promo ? {promoThrough:'2026-12-31',now:()=>clock} : {}),
+    ...(promo ? {promoThrough:'2026-12-31',sellerDisplayName:'Iván Soto',now:()=>clock} : {}),
     rawBody:express.raw({type:'application/json'}),limiter:(_req,_res,next)=>next(),
     billing:{setup:promo ? undefined : 'setup',monthly:'monthly',webhook:'fixture',live:false,account:'acct_test'},
     sendLink:async(email,url)=>sent.push({email,url}),
@@ -116,6 +116,11 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   assert.deepEqual(checkoutRequest.data.line_items,promo ? [{price:'monthly',quantity:1}] : [{price:'setup',quantity:1},{price:'monthly',quantity:1}]);
   assert.equal(checkoutRequest.data.subscription_data.trial_period_days,promo ? undefined : 30);
   assert.match(checkoutRequest.options.idempotencyKey,/^pb-service-/);
+  if (promo) {
+    assert.match(owner.html,/Vendedor: Iván Soto/);
+    assert.deepEqual(checkoutRequest.data.branding_settings,{display_name:'Iván Soto'});
+    assert.match(checkoutRequest.data.custom_text.submit.message,/Vendedor: Iván Soto/);
+  } else assert.equal(checkoutRequest.data.branding_settings,undefined);
   const url='/servicios-pb/'+record(first.email).id;
   assert.deepEqual(pages.publicForTown('hatillo'),[]);
   const payment={id:session.id,subscription:subscription.id,customer:subscription.customer,payment_status:'paid'};

@@ -35,7 +35,7 @@ function bookingUrl(value) {
   return '';
 }
 
-function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,checkoutTerms,promoActive,requireAdmin,requireAdminCsrf,edit}, type = 'service') {
+function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,checkoutTerms,promoActive,sellerName,requireAdmin,requireAdminCsrf,edit}, type = 'service') {
   const shop = type === 'shop';
   const {editor,publicBase,access,admin,profile:profileKey,published:publishedKey,billing:billingKey,courtesy:courtesyKey} = routes[type];
   const start = editor + '/empezar';
@@ -80,7 +80,7 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       ${[['whatsapp','WhatsApp'],['phone','Llamada'],['booking',shop ? 'Enlace de la tienda' : 'Enlace de citas']].map(([value,label])=>`<option value="${value}" ${info.contactType===value?'selected':''}>${label}</option>`).join('')}
     </select></label>
     ${field(shop ? 'Número con código de país o enlace HTTPS' : 'Número con código de país o enlace de citas HTTPS','whatsapp',info.whatsapp,'text',true)}`;
-  const price = () => `<p>${checkoutTerms()} Puedes cancelar la próxima renovación desde el portal de facturación.</p>`;
+  const price = () => `<p>${checkoutTerms()} Puedes cancelar la próxima renovación desde el portal de facturación.</p>${sellerName ? `<p>Vendedor: ${esc(sellerName)}.</p>` : ''}`;
   const script = '<script src="/js/pb-service-onboarding.js" defer></script>';
   const previewFields = info => Object.entries(info).map(([name,value])=>`<input type="hidden" name="${name}" value="${esc(value)}">`).join('');
   const startForm = (info={}, error='') => page(shop ? 'Crea el catálogo de tu tienda' : 'Crea tu página de servicios',`
