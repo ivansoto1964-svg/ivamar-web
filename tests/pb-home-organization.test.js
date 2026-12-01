@@ -64,3 +64,4 @@ const renderBusinessLanding = require('../src/views/planetaboricua/pb-business-l
 const businessLanding = renderBusinessLanding({checkoutTerms:terms});
 assert.match(businessLanding,/¿Qué ganas con tu espacio en PB\?[\s\S]*Comparte un enlace o un código QR[\s\S]*Puerto Rico o Estados Unidos[\s\S]*Actualiza tu página desde el celular[\s\S]*Activación gratis[\s\S]*href="#tipos">Comienza ahora/);
 assert.doesNotMatch(renderBusinessLanding(),/id="oferta"/);
+assert.equal((businessLanding.match(/href="\/crea-tu-menu\/panel\/empezar"/g)||[]).length,2);

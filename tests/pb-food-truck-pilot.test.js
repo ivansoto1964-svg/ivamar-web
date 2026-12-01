@@ -11,6 +11,45 @@ const sharp = require('sharp');
 const QRCode = require('qrcode');
 const mount = require('../src/services/pb-food-trucks');
 
+test('food signup starts with a draft and applies it only after email confirmation', async t => {
+  const folder = mkdtempSync(join(tmpdir(),'pb-food-signup-'));
+  const file = join(folder,'trucks.json');
+  const app = express();
+  app.use(cookieParser(),express.urlencoded({extended:false}));
+  const server = app.listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  t.after(()=>{server.close();rmSync(folder,{recursive:true,force:true});});
+  const origin = 'http://127.0.0.1:'+server.address().port;
+  const panel = origin+'/crea-tu-menu/panel';
+  const access = origin+'/crea-tu-menu/acceso';
+  const sent = [];
+  const fields = {createProfile:'1',name:'Fogón de prueba',city:'Ponce',state:'Puerto Rico',whatsapp:'7875550123',email:'fogon@example.com'};
+  mount(app,{file,origin,openDraftRegistration:true,billing:{},rawBody:express.raw({type:'application/json'}),
+    limiter:(_req,_res,next)=>next(),sendLink:async (_email,link)=>sent.push(link)});
+  const post = (url,body) => fetch(url,{method:'POST',headers:{Origin:origin},body:new URLSearchParams(body),redirect:'manual'});
+  const record = () => Object.values(JSON.parse(readFileSync(file,'utf8')))[0];
+  const start = await fetch(panel+'/empezar');
+  assert.equal(start.status,200);
+  assert.match(await start.text(),/Nombre del negocio[\s\S]*Correo electrónico[\s\S]*Guardar borrador y enviarme el enlace/);
+  const invalid = await post(access,{...fields,whatsapp:''});
+  assert.equal(invalid.status,400);
+  assert.match(await invalid.text(),/value="Fogón de prueba"/);
+  assert.equal(sent.length,0);
+  assert.match(await (await post(access,fields)).text(),/Revisa tu correo/);
+  assert.equal(record().name,undefined);
+  assert.equal(record().foodIntake.name,fields.name);
+  const login = await post(sent[0],{});
+  assert.equal(login.headers.get('location'),'/crea-tu-menu/panel');
+  const Cookie = login.headers.get('set-cookie').split(';')[0];
+  assert.match(await (await fetch(panel,{headers:{Cookie}})).text(),/value="Fogón de prueba"/);
+  assert.equal(record().foodIntake,undefined);
+  const existing = record();
+  writeFileSync(file,JSON.stringify({[existing.id]:{...existing,loginRequestedAt:0}}));
+  await post(access,{...fields,name:'Otro nombre'});
+  await post(sent[1],{});
+  assert.equal(record().name,fields.name);
+});
+
 test('pilot gates signup and handles signed payment, renewal and risk events', async t => {
   const folder = mkdtempSync(join(tmpdir(),'pb-food-pilot-'));
   const file = join(folder,'trucks.json');
