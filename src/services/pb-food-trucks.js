@@ -193,7 +193,7 @@ function renderMenu(truck, preview = false, palette = truck.palette, photo = '',
   return page(truck.name || 'Vista previa del menú', `${previewActions}${identity}${kitchenStatus(truck)}<p>${esc(where)}</p><p>${esc(truck.hours)}</p><nav aria-label="Contacto y ubicación">${where ? `<a href="${esc(maps)}">Ver en Google Maps</a>` : ''}${contact}${renderSocialLinks(truck.social)}</nav>${special ? renderSpecial(special) : ''}${offer}${menuPhoto}${items ? `<div class="grid">${items}</div>` : menuPhoto ? '' : '<p>Aún no hay platos en este menú.</p>'}${cart}`,palette);
 }
 
-module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing,rawBody,webhookRouter=app,inviteEmail,openDraftRegistration=false,demoAccess=false,serviceCheckoutEnabled=false,requireAdmin,requireAdminCsrf}) {
+module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing,rawBody,webhookRouter=app,inviteEmail,openDraftRegistration=false,demoAccess=false,serviceCheckoutEnabled=false,promoThrough='',now=Date.now,requireAdmin,requireAdminCsrf}) {
   function read() {
     try { return JSON.parse(fs.readFileSync(file,'utf8')); }
     catch (error) { if(error.code==='ENOENT') return {}; throw error; }
@@ -225,28 +225,38 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     next();
   }
 
-  const billingReady=Boolean(stripe && billing.setup && billing.monthly && billing.webhook);
-  const checkoutReady=billingReady && (billing.live !== true || ['automatic','none'].includes(billing.taxMode));
-  let catalog;
-  function verifyCatalog() {
+  const billingReady=Boolean(stripe && billing.monthly && billing.webhook);
+  const checkoutConfigured=billingReady && (billing.live !== true || ['automatic','none'].includes(billing.taxMode));
+  const localDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'});
+  const promoDate = new Date(promoThrough+'T12:00:00Z');
+  const validPromo = Number.isFinite(promoDate.getTime()) && promoDate.toISOString().slice(0,10)===promoThrough;
+  const promoActive = () => validPromo && localDay.format(now())<=promoThrough;
+  const checkoutReady = () => checkoutConfigured && Boolean(billing.setup || promoActive());
+  const checkoutTerms = (promo=promoActive()) => promo
+    ? 'Activación gratis hasta el '+new Intl.DateTimeFormat('es-PR',{dateStyle:'long',timeZone:'UTC'}).format(promoDate)+
+      '. Paga $9.99 por el primer mes al publicar. Luego, $9.99 al mes con renovación automática.'
+    : '$49 al publicar. Incluye 30 días. Luego, $9.99 al mes con renovación automática.';
+  const catalog = new Map();
+  function verifyCatalog(promo) {
     if (!billing.account) return Promise.resolve();
-    if (!catalog) {
-      catalog = Promise.all([stripe.accounts.retrieve(), stripe.prices.retrieve(billing.setup), stripe.prices.retrieve(billing.monthly)])
-        .then(([account, setup, monthly]) => {
-          const matches = (price, cents, type) => price.livemode === billing.live && price.active &&
-            price.currency === 'usd' && price.unit_amount === cents && price.type === type;
-          if (account.id !== billing.account || !account.charges_enabled ||
-              !matches(setup,4900,'one_time') || !matches(monthly,999,'recurring') ||
-              monthly.recurring?.interval !== 'month' || monthly.recurring.interval_count !== 1) {
+    if (!catalog.has(promo)) {
+      const verify = Promise.all([stripe.accounts.retrieve(),promo ? null : stripe.prices.retrieve(billing.setup),stripe.prices.retrieve(billing.monthly)])
+        .then(([account,setup,monthly])=>{
+          const matches = (price,cents,type) => price?.livemode===billing.live && price.active &&
+            price.currency==='usd' && price.unit_amount===cents && price.type===type;
+          if (account.id!==billing.account || !account.charges_enabled ||
+              (!promo && !matches(setup,4900,'one_time')) || !matches(monthly,999,'recurring') ||
+              monthly.recurring?.interval!=='month' || monthly.recurring.interval_count!==1) {
             throw new Error('La cuenta o los precios de Stripe no corresponden al plan de negocios de PB.');
           }
-        }).catch(error=>{catalog=undefined;throw error;});
+        }).catch(error=>{catalog.delete(promo);throw error;});
+      catalog.set(promo,verify);
     }
-    return catalog;
+    return catalog.get(promo);
   }
 
   const reviews = require('./pb-business-reviews')(app,{origin,owner,update,read,edit,csrf,clean,esc,page,limiter,privatePage,sameOrigin});
-  const pageOptions = {file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:checkoutReady && serviceCheckoutEnabled,requireAdmin,requireAdminCsrf};
+  const pageOptions = {file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:()=>checkoutReady() && serviceCheckoutEnabled,checkoutTerms,promoActive,requireAdmin,requireAdminCsrf};
   const editors = Object.fromEntries(Object.keys(servicePages.routes).map(type=>[type,servicePages.mountServicePages(app,pageOptions,type)]));
   require('./pb-food-sales')(app,{panel,page,esc,owner,csrf,update});
   const publicOffer = require('./pb-food-coupons')(app,{panel,menuPath,directory,origin,page,esc,read,edit,owner,csrf,update,privatePage,sameOrigin,limiter});
@@ -325,7 +335,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
 
   const photoFile = truck => path.join(file + '.photos', truck.id + '.webp');
   const hasPhoto = truck => fs.existsSync(photoFile(truck));
-  const canActivate=truck=>checkoutReady && canJoin(truck.email) && !truck.subscription && truck.name && truck.city && truck.state && truck.whatsapp && (hasPhoto(truck) || truck.items.some(item=>item.available));
+  const canActivate=truck=>checkoutReady() && (canJoin(truck.email) || openDraftRegistration && serviceCheckoutEnabled) && !truck.demo && !truck.subscription && truck.name && truck.city && truck.state && truck.whatsapp && (hasPhoto(truck) || truck.items.some(item=>item.available));
   function specialEditor(truck, draft = currentSpecial(truck) || {}, error = '') {
     const special = currentSpecial(truck);
     const url = truck.active && special ? origin + specialPath(truck,special) : '';
@@ -366,7 +376,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
 
     if (canActivate(truck)) {
       return `<form method="post" action="${panel}/activar">${csrf(truck)}
-        <p>$49 al publicar. Los primeros 30 días van incluidos. Después, $9.99 al mes. PB cobra $0 por pedido.</p>
+        <p>${checkoutTerms()} PB cobra $0 por pedido.</p>
         <button>Publicar</button>
         <p>Te llevamos a Stripe. Tu menú se hace público cuando se confirme el pago.</p>
       </form>`;
@@ -571,7 +581,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
       const truck=req.truck;
       const state=type ? truck[type.billing] || {} : truck;
       const eligible=type
-        ? checkoutReady && serviceCheckoutEnabled && !truck.demo && !truck[type.courtesy] && !state.subscription && !state.hold && servicePages.complete(truck[type.profile])
+        ? checkoutReady() && serviceCheckoutEnabled && !truck.demo && !truck[type.courtesy] && !state.subscription && !state.hold && servicePages.complete(truck[type.profile])
         : canActivate(truck);
       if (!eligible) return res.sendStatus(409);
       const key=type ? 'estado' : 'publicacion';
@@ -583,20 +593,26 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
         return true;
       })) return res.redirect(303,editor+'?estado=confirmando');
       try {
-        await verifyCatalog();
+        const promo = promoActive();
+        await verifyCatalog(promo);
         let session=state.checkout && await stripe.checkout.sessions.retrieve(state.checkout);
         if(session?.status==='complete') return res.redirect(303,editor+'?'+key+'=confirmando');
+        if(session?.status==='open' && Boolean(session.metadata?.pbFreeSetup==='true')!==promo){
+          await stripe.checkout.sessions.expire(session.id);
+          session=null;
+        }
         if(session?.status!=='open'){
           const metadata=type ? {[type.profile==='shop' ? 'pbShopPage' : 'pbServicePage']:truck.id} : {pbFoodTruck:truck.id};
+          if (promo) metadata.pbFreeSetup='true';
           session=await stripe.checkout.sessions.create({
             mode:'subscription',customer_email:truck.email,locale:'es',client_reference_id:truck.id,
             integration_identifier:'pb-food-hzrmyqvk',
             ...(billing.taxMode === 'automatic' ? {automatic_tax:{enabled:true},billing_address_collection:'required'} : {}),
-            ...(type ? {custom_text:{submit:{message:`Activa tu ${title} de Planeta Boricua. Incluye los primeros 30 días.`}}} : {}),
-            line_items:[{price:billing.setup,quantity:1},{price:billing.monthly,quantity:1}],
-            subscription_data:{trial_period_days:30,metadata},metadata,
+            ...(type ? {custom_text:{submit:{message:`Activa tu ${title} de Planeta Boricua. ${checkoutTerms(promo)}`}}} : {}),
+            line_items:[...(promo ? [] : [{price:billing.setup,quantity:1}]),{price:billing.monthly,quantity:1}],
+            subscription_data:{...(promo ? {} : {trial_period_days:30}),metadata},metadata,
             success_url:origin+editor+'?'+key+'=confirmando',cancel_url:origin+editor+'?'+key+'=cancelada'
-          },{idempotencyKey:('pb-'+(type?.profile || 'food')+'-')+truck.id+'-'+(state.checkout || 'initial')});
+          },{idempotencyKey:('pb-'+(type?.profile || 'food')+'-')+truck.id+'-'+(state.checkout || 'initial')+(promo ? '-free-setup' : '')});
           update(req,record=>{
             if (type) record[type.billing]={...record[type.billing],checkout:session.id};
             else record.checkout=session.id;
