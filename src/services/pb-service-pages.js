@@ -35,7 +35,7 @@ function bookingUrl(value) {
   return '';
 }
 
-function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,requireAdmin,requireAdminCsrf,edit}, type = 'service') {
+function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady,checkoutTerms,promoActive,sellerName,requireAdmin,requireAdminCsrf,edit}, type = 'service') {
   const shop = type === 'shop';
   const {editor,publicBase,access,admin,profile:profileKey,published:publishedKey,billing:billingKey,courtesy:courtesyKey} = routes[type];
   const start = editor + '/empezar';
@@ -80,11 +80,11 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
       ${[['whatsapp','WhatsApp'],['phone','Llamada'],['booking',shop ? 'Enlace de la tienda' : 'Enlace de citas']].map(([value,label])=>`<option value="${value}" ${info.contactType===value?'selected':''}>${label}</option>`).join('')}
     </select></label>
     ${field(shop ? 'Número con código de país o enlace HTTPS' : 'Número con código de país o enlace de citas HTTPS','whatsapp',info.whatsapp,'text',true)}`;
-  const price = '<p><strong>$49 al publicar.</strong> Incluye 30 días. Luego, $9.99 al mes con renovación automática. Puedes cancelar la próxima renovación desde el portal de facturación.</p>';
+  const price = () => `<p>${checkoutTerms()} Puedes cancelar la próxima renovación desde el portal de facturación.</p>${sellerName ? `<p>Vendedor: ${esc(sellerName)}.</p>` : ''}`;
   const script = '<script src="/js/pb-service-onboarding.js" defer></script>';
   const previewFields = info => Object.entries(info).map(([name,value])=>`<input type="hidden" name="${name}" value="${esc(value)}">`).join('');
   const startForm = (info={}, error='') => page(shop ? 'Crea el catálogo de tu tienda' : 'Crea tu página de servicios',`
-    <p>Escribe lo básico para ver tu perfil. Después de guardarlo con tu correo, podrás añadir tu logo y ${shop ? 'cargar productos con fotos y precios' : 'fotos de tus trabajos'}.</p>${checkoutReady ? price : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
+    <p>Escribe lo básico para ver tu perfil. Después de guardarlo con tu correo, podrás añadir tu logo y ${shop ? 'cargar productos con fotos y precios' : 'fotos de tus trabajos'}.</p>${checkoutReady() ? price() : '<p>Ya puedes preparar tu página. La activación de pago todavía no está disponible.</p>'}
     ${error ? `<p role="alert">${esc(error)}</p>` : ''}
     <form class="card" method="post" action="${start}" data-pb-service-submit="${eventPrefix}preview">${basics(info)}<button>Ver mi página</button></form>
     <p><a href="${access}">Ya tengo una página o un borrador</a></p>
@@ -109,8 +109,8 @@ function mountServicePages(app,{file,origin,owner,update,read,csrf,page,esc,clea
     const demo = demoAccess && account.demo;
     if (demo || entitled(account)) return `<form method="post" action="${editor}/publicar">${csrf(account)}<button>${demo?'Publicar página de prueba':account[publishedKey]?'Publicar cambios':'Publicar mi página'}</button></form>`;
     if (account[billingKey]?.subscription) return '<p>Revisa el estado de tu suscripción desde Facturación.</p>';
-    if (!checkoutReady || account[billingKey]?.hold) return '<p>La activación está pendiente. Puedes seguir editando tu borrador.</p>';
-    return `${price}<form method="post" action="${editor}/activar" data-pb-service-submit="${eventPrefix}checkout">${csrf(account)}<button>Publicar por $49</button></form>`;
+    if (!checkoutReady() || account[billingKey]?.hold) return '<p>La activación está pendiente. Puedes seguir editando tu borrador.</p>';
+    return `${price()}<form method="post" action="${editor}/activar" data-pb-service-submit="${eventPrefix}checkout">${csrf(account)}<button>Publicar por ${promoActive() ? '$9.99' : '$49'}</button></form>`;
   };
   const uploadForm = (account, kind) => `<form method="post" action="${editor}/foto" data-menu-photo data-service-image="${kind}">${csrf(account)}
     <input type="hidden" name="kind" value="${kind}">

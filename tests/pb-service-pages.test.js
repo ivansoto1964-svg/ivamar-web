@@ -11,7 +11,7 @@ const QRCode = require('qrcode');
 const sharp = require('sharp');
 const mount = require('../src/services/pb-food-trucks');
 
-test('service owner previews, recovers access, pays, publishes and downloads QR with existing routes', async t => {
+for (const promo of [false,true]) test(`business owner previews, pays, publishes and downloads QR (${promo ? 'free setup' : 'regular setup'})`, async t => {
   const folder = mkdtempSync(join(tmpdir(),'pb-service-'));
   const file = join(folder,'accounts.json');
   const app = express(), webhookRouter = express.Router();
@@ -33,9 +33,11 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
     subscriptions:{retrieve:async()=>subscription},
     billingPortal:{sessions:{create:async()=>({url:'https://billing.stripe.com/test'})}}
   };
+  let clock = Date.parse('2027-01-01T03:59:59Z');
   const pages = mount(app,{file,origin,openDraftRegistration:true,serviceCheckoutEnabled:true,stripe,webhookRouter,
+    ...(promo ? {promoThrough:'2026-12-31',sellerDisplayName:'Iván Soto',now:()=>clock} : {}),
     rawBody:express.raw({type:'application/json'}),limiter:(_req,_res,next)=>next(),
-    billing:{setup:'setup',monthly:'monthly',webhook:'fixture',live:false,account:'acct_test'},
+    billing:{setup:promo ? undefined : 'setup',monthly:'monthly',webhook:'fixture',live:false,account:'acct_test'},
     sendLink:async(email,url)=>sent.push({email,url}),
     requireAdmin:(req,res,next)=>{
       if (req.get('x-admin-test')!=='yes') return res.sendStatus(401);
@@ -82,7 +84,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   const owner=await signIn(sent[1]);
   assert.match(owner.html,/Taller de prueba/);
   assert.match(owner.html,/<option value="professional" selected>Servicios profesionales<\/option>/);
-  assert.match(owner.html,/\$49 al publicar[\s\S]+\$9\.99 al mes/);
+  assert.match(owner.html,promo ? /Activación gratis hasta el 31 de diciembre de 2026[\s\S]+Publicar por \$9\.99/ : /\$49 al publicar[\s\S]+\$9\.99 al mes/);
   assert.equal((await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie})).status,409);
 
   assert.match(owner.html,/Logo de tu negocio[\s\S]+Galería de trabajos/);
@@ -111,9 +113,14 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
 
   const checkout=await post(editor+'/activar',{csrf:owner.csrf},{Cookie:owner.Cookie});
   assert.equal(checkout.headers.get('location'),session.url);
-  assert.deepEqual(checkoutRequest.data.line_items,[{price:'setup',quantity:1},{price:'monthly',quantity:1}]);
-  assert.equal(checkoutRequest.data.subscription_data.trial_period_days,30);
+  assert.deepEqual(checkoutRequest.data.line_items,promo ? [{price:'monthly',quantity:1}] : [{price:'setup',quantity:1},{price:'monthly',quantity:1}]);
+  assert.equal(checkoutRequest.data.subscription_data.trial_period_days,promo ? undefined : 30);
   assert.match(checkoutRequest.options.idempotencyKey,/^pb-service-/);
+  if (promo) {
+    assert.match(owner.html,/Vendedor: Iván Soto/);
+    assert.deepEqual(checkoutRequest.data.branding_settings,{display_name:'Iván Soto'});
+    assert.match(checkoutRequest.data.custom_text.submit.message,/Vendedor: Iván Soto/);
+  } else assert.equal(checkoutRequest.data.branding_settings,undefined);
   const url='/servicios-pb/'+record(first.email).id;
   assert.deepEqual(pages.publicForTown('hatillo'),[]);
   const payment={id:session.id,subscription:subscription.id,customer:subscription.customer,payment_status:'paid'};
@@ -218,4 +225,11 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   await shopPost('/publicar',{});
   assert.deepEqual(pages.publicForTown('arecibo'),[]);
   assert.deepEqual(pages.publicForUSA().map(({href,state,city})=>({href,state,city})),[{href:shopUrl,state:'Florida',city:'Lake Wales'}]);
+  if (promo) {
+    assert.deepEqual(checkoutRequest.data.line_items,[{price:'monthly',quantity:1}]);
+    assert.equal(checkoutRequest.data.metadata.pbFreeSetup,'true');
+    clock = Date.parse('2027-01-01T04:00:00Z');
+    assert.match(await (await get(shop+'/empezar')).text(),/La activación de pago todavía no está disponible/);
+    assert.doesNotMatch(await (await get(shop+'/empezar')).text(),/Activación gratis/);
+  }
 });
