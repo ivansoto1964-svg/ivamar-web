@@ -282,7 +282,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
   }
 
   const reviews = require('./pb-business-reviews')(app,{origin,owner,update,read,edit,csrf,clean,esc,page,limiter,privatePage,sameOrigin});
-  const pageOptions = {file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:()=>checkoutReady() && serviceCheckoutEnabled,checkoutTerms,promoActive,sellerName,requireAdmin,requireAdminCsrf};
+  const pageOptions = {file,origin,owner,update,read,edit,csrf,page,esc,clean,field,demoAccess,reviews,networks,parseSocialLinks,renderSocialLinks,privatePage,sameOrigin,limiter,checkoutReady:()=>checkoutReady() && serviceCheckoutEnabled,checkoutTerms,promoActive,sellerName,requireAdmin,requireAdminCsrf,billingControls};
   const editors = Object.fromEntries(Object.keys(servicePages.routes).map(type=>[type,servicePages.mountServicePages(app,pageOptions,type)]));
   require('./pb-food-sales')(app,{panel,page,esc,owner,csrf,update});
   const publicOffer = require('./pb-food-coupons')(app,{panel,menuPath,directory,origin,page,esc,read,edit,owner,csrf,update,privatePage,sameOrigin,limiter});
@@ -453,6 +453,23 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     return `<p>${message}</p>`;
   }
 
+  function billingControls(account, state, editor) {
+    if (!billingReady || !state?.customer) return '';
+    let message = '';
+    if (state.subscriptionStatus === 'canceled') {
+      message = 'Tu suscripción terminó. Conservamos tu borrador en el panel.';
+    } else if (state.cancellationScheduled) {
+      const date = state.cancelAt && new Intl.DateTimeFormat('es-PR',{dateStyle:'long',timeZone:'America/Puerto_Rico'}).format(state.cancelAt*1000);
+      message = date ? `Cancelación programada. Tu suscripción termina el ${date}.` : 'Cancelación programada para el final del período actual.';
+    }
+    return `<form method="post" action="${editor}/facturacion">${csrf(account)}
+      ${message ? `<p class="notice" role="status">${esc(message)}</p>` : ''}
+      <button class="secondary-action">Gestionar facturación</button>
+      ${state.subscription && state.subscriptionStatus !== 'canceled' && !state.cancellationScheduled
+        ? '<button class="secondary-action" name="action" value="cancel">Cancelar suscripción</button>' : ''}
+    </form>`;
+  }
+
   function ownerPanel(truck, error = '', photoExists = hasPhoto(truck), specialDraft, specialError, notice = '') {
     const colors=Object.entries(palettes).map(([key,label])=>`<label><input type="radio" name="palette" value="${key}" ${theme(truck.palette)===key?'checked':''}> ${label} <a href="${panel}/vista-previa?paleta=${key}">Vista previa</a></label>`).join('');
     const social=Object.entries(networks).map(([key,[label]])=>field(label,key,truck.social?.[key],'url')).join('');
@@ -504,7 +521,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
         <a class="action" href="${panel}/plato/nuevo">Añadir plato</a>
       </section>
       <section class="card" id="publicar"><h2>Publicar y compartir</h2>${publishControls(truck)}
-        ${billingReady && truck.customer ? `<form method="post" action="${panel}/facturacion">${csrf(truck)}<button>Gestionar suscripción</button></form>` : ''}
+        ${billingControls(truck,truck,panel)}
       </section>`);
   }
 
@@ -703,10 +720,22 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
       }
     });
     app.post(editor+'/facturacion',owner,async(req,res)=>{
-      const customer=type ? req.truck[type.billing]?.customer : req.truck.customer;
-      if(!billingReady || !customer) return res.sendStatus(409);
-      const session=await stripe.billingPortal.sessions.create({customer,return_url:origin+editor,configuration:billing.portal || undefined});
-      res.redirect(303,session.url);
+      const state=type ? req.truck[type.billing] : req.truck;
+      if(!billingReady || !state?.customer) return res.sendStatus(409);
+      const returnUrl = origin+editor+(type ? '#publicacion' : '#publicar');
+      const flow = req.body.action === 'cancel' && state.subscription &&
+        state.subscriptionStatus !== 'canceled' && !state.cancellationScheduled
+        ? {type:'subscription_cancel',subscription_cancel:{subscription:state.subscription}} : undefined;
+      try {
+        const session=await stripe.billingPortal.sessions.create({
+          customer:state.customer,return_url:returnUrl,configuration:billing.portal || undefined,
+          locale:'es',flow_data:flow
+        });
+        return res.redirect(303,session.url);
+      } catch (error) {
+        logCheckoutError(type?.profile || 'food','billing-portal',error);
+        return res.status(503).send(page('Facturación no disponible',`<p>El portal de Stripe no abrió. Intenta de nuevo o escribe a <a href="mailto:masboricuaqueunmofongo@gmail.com">Planeta Boricua</a> si necesitas cancelar tu renovación.</p><p><a href="${returnUrl}">Volver a mi panel</a></p>`));
+      }
     });
   }
   function matchProfile(records, matches) {
@@ -773,19 +802,25 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     edit(list=>{
       const record=list[truck.id];
       const active=['active','trialing'].includes(current.status);
+      const monthlyItem = current.items?.data?.find(item=>stripeId(item.price)===billing.monthly);
+      const cancellationScheduled = current.status !== 'canceled' && Boolean(current.cancel_at || current.cancel_at_period_end);
+      const cancelAt = cancellationScheduled ? (current.cancel_at || monthlyItem?.current_period_end || current.current_period_end || current.trial_end || null) : null;
+      const subscriptionState = {subscription:current.id,customer,active,subscriptionStatus:current.status,cancellationScheduled,cancelAt};
       if (profile) {
         const {type} = profile;
         const state=record[type.billing];
         if (state.subscription && state.subscription!==current.id) return;
+        if (state.subscriptionStatus==='canceled' && current.status!=='canceled') return;
         if (checkout && state.checkout!==object.id) return;
         if (checkout && !state.subscription && servicePages.complete(record[type.profile])) {
           record[type.published]={...record[type.profile]};
         }
-        Object.assign(state,{subscription:current.id,customer,active,trialEnd:current.trial_end || state.trialEnd || null});
+        Object.assign(state,subscriptionState,{trialEnd:current.trial_end || state.trialEnd || null});
         return;
       }
       if (record.subscription && record.subscription !== current.id) return;
-      Object.assign(record,{subscription:current.id,customer,active});
+      if (record.subscriptionStatus==='canceled' && current.status!=='canceled') return;
+      Object.assign(record,subscriptionState);
       startSpecial(record);
     });
     res.sendStatus(200);
