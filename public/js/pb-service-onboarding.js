@@ -3,6 +3,23 @@
 const submitEvents = new Set(['pb_service_preview','pb_service_request_access','pb_service_checkout','pb_shop_preview','pb_shop_request_access','pb_shop_checkout']);
 const clickEvents = new Set(['pb_service_contact','pb_service_qr_download','pb_shop_contact','pb_shop_qr_download']);
 
+const draftForm = document.getElementById('business-draft');
+const checkoutButton = document.querySelector('[data-draft-checkout] button');
+const draftStatus = document.querySelector('[data-draft-status]');
+
+if (draftForm && checkoutButton && draftStatus) {
+  const snapshot = () => new URLSearchParams(new FormData(draftForm)).toString();
+  const savedValues = snapshot();
+  const updateCheckout = () => {
+    const hasChanges = snapshot() !== savedValues;
+    checkoutButton.disabled = hasChanges;
+    draftStatus.textContent = hasChanges ? 'Guarda tus cambios para continuar al pago.' : '';
+  };
+  draftForm.addEventListener('input', updateCheckout);
+  draftForm.addEventListener('change', updateCheckout);
+  window.addEventListener('pageshow', updateCheckout);
+}
+
 document.addEventListener('submit', event => {
   const name = event.target.dataset.pbServiceSubmit;
   if (submitEvents.has(name) && typeof window.gtag === 'function') window.gtag('event',name);
