@@ -63,7 +63,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
     return fetch(origin+'/crea-tu-menu/stripe-webhook',{method:'POST',headers:{'content-type':'application/json','stripe-signature':signature},body:payload});
   }
 
-  const business={name:'Taller de prueba',area:'Hatillo',work:'Pintura y sellado',description:'Trabajamos en el norte de Puerto Rico.',contactType:'phone',whatsapp:'7875550123'};
+  const business={name:'Taller de prueba',category:'professional',area:'Hatillo',work:'Pintura y sellado',description:'Trabajamos en el norte de Puerto Rico.',contactType:'phone',whatsapp:'7875550123'};
   const preview=await post(editor+'/empezar',business);
   assert.equal(preview.status,200);
   assert.match(await preview.text(),/Taller de prueba[\s\S]+Guardar y enviarme el enlace/);
@@ -81,6 +81,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   await post(access,{email:first.email});
   const owner=await signIn(sent[1]);
   assert.match(owner.html,/Taller de prueba/);
+  assert.match(owner.html,/<option value="professional" selected>Servicios profesionales<\/option>/);
   assert.match(owner.html,/\$49 al publicar[\s\S]+\$9\.99 al mes/);
   assert.equal((await post(editor+'/publicar',{csrf:owner.csrf},{Cookie:owner.Cookie})).status,409);
 
@@ -142,7 +143,7 @@ test('service owner previews, recovers access, pays, publishes and downloads QR 
   assert.equal((await get(url+'/trabajos/'+galleryIds[0])).status,200);
   assert.equal((await post(editor+'/facturacion',{csrf:owner.csrf},{Cookie:owner.Cookie})).headers.get('location'),'https://billing.stripe.com/test');
   subscription.status='past_due';
-  assert.deepEqual(pages.publicForTown('hatillo').map(item=>item.href),[url]);
+  assert.deepEqual(pages.publicForTown('hatillo').map(({category,href})=>({category,href})),[{category:'professional',href:url}]);
   await webhook('invoice.payment_failed',{customer:subscription.customer,subscription:subscription.id});
   assert.deepEqual(pages.publicForTown('hatillo'),[]);
   assert.equal((await get(url+'/qr')).status,404);
