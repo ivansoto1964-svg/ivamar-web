@@ -55,7 +55,12 @@ const { withBusinessPromo } = require('../src/views/planetaboricua/business-prom
 const terms = 'Activación gratis hasta el 31 de diciembre de 2026. Paga $9.99 por el primer mes al publicar. Luego, $9.99 al mes con renovación automática.';
 const homeWithPromo = withBusinessPromo(home,'/',terms);
 assert.match(homeWithPromo,/data-pb-business-promo[\s\S]*Activación gratis[\s\S]*Paga \$9\.99 por el primer mes[\s\S]*\/tu-negocio\?desde=portada/);
+assert.match(homeWithPromo,/class="pb-business-promo-photo"[\s\S]+href="\/tu-negocio\?desde=portada"[^>]*>Comienza ahora/);
 assert.equal(withBusinessPromo(homeWithPromo,'/',terms),homeWithPromo);
 assert.equal(withBusinessPromo(home,'/',''),home);
 const story = '<main>Contenido de la nota</main><footer>Planeta Boricua</footer>';
 assert.match(withBusinessPromo(story,'/lo-mas-reciente/noticia',terms),/<\/main><section[^>]+data-pb-business-promo[\s\S]*<\/section><footer>/);
+const renderBusinessLanding = require('../src/views/planetaboricua/pb-business-landing');
+const businessLanding = renderBusinessLanding({checkoutTerms:terms});
+assert.match(businessLanding,/¿Qué ganas con tu espacio en PB\?[\s\S]*Comparte un enlace o un código QR[\s\S]*Puerto Rico o Estados Unidos[\s\S]*Actualiza tu página desde el celular[\s\S]*Activación gratis[\s\S]*href="#tipos">Comienza ahora/);
+assert.doesNotMatch(renderBusinessLanding(),/id="oferta"/);
