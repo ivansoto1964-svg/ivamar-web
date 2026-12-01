@@ -152,7 +152,7 @@ app.use((req, res, next) => {
       if (!privatePath) {
         body = withPBSiteFooter(body, { social: renderPBSocialFollow() });
         body = withPBSiteShell(body, publicPath);
-        if (res.statusCode===200 && !/noindex/i.test(res.get('X-Robots-Tag') || '') &&
+        if (res.statusCode===200 && (publicPath === '/bori-aguzao/buscar' || !/noindex/i.test(res.get('X-Robots-Tag') || '')) &&
             ['www.masboricuaqueunmofongo.com','masboricuaqueunmofongo.com'].includes(host) && nayeliPublic.enabled()) {
           body = withNayeli(body,publicPath);
         }
@@ -2909,6 +2909,8 @@ app.get("/api/blog-feed", async (req, res) => {
 const renderBoriAguzao = require('./views/planetaboricua/bori-aguzao');
 const aguzaoTools = require('./services/pb-aguzao-tools');
 const {comparePurchase} = require('./services/pb-aguzao-compare');
+const {searchPublishedShoppers} = require('./services/nayeli-shopper-search');
+const shopperTowns = new Map(require('./data/pb-municipalities'));
 function sendBoriAguzao(req,res,region,product='') {
   res.locals.skipAdSense = true;
   const area = product ? req.body.pueblo : region==='fl' ? req.query.zona : req.query.pueblo;
@@ -2921,6 +2923,18 @@ app.post('/bori-aguzao/buscar', pbArtisanMetricsLimiter, (req,res)=>{
   if (!product || product.length>100) return res.redirect(303,'/bori-aguzao#ofertas');
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex'});
   sendBoriAguzao(req,res,'pr',product);
+});
+app.post('/api/bori-aguzao/ofertas', pbArtisanMetricsLimiter, (req,res)=>{
+  res.set('Cache-Control','no-store');
+  if (!req.is('application/json')) return res.sendStatus(415);
+  const {items,town} = req.body || {};
+  if (!Array.isArray(items) || !items.length || items.length>100 ||
+      !items.every(item=>typeof item==='string' && item.trim() && item.length<=100) ||
+      typeof town!=='string' || town.length>50 ||
+      (town && !shopperTowns.has(town))) {
+    return res.status(400).json({error:'Revisa los artículos y el municipio de tu lista.'});
+  }
+  res.json(searchPublishedShoppers({items,town,linkLimit:400}));
 });
 app.post('/bori-aguzao/libreta.pdf', pbArtisanMetricsLimiter, aguzaoTools.downloadList);
 app.post('/api/bori-aguzao/comparar', aiLimiter, async (req,res)=>{

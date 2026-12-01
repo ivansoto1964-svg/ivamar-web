@@ -48,8 +48,8 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
     ${offers ? `<p class="ba-results" role="status" data-offer-result="${offers.links.length ? 'found' : 'empty'}">${escape(offers.reply)}</p>
       ${offers.links.length ? `<div class="shoppers-grid">${offers.links.map(offer=>`<article class="shopper">
         <h3>${escape(offer.shoppingItem || product)}</h3><p>${escape(offer.detail)}</p>
+        ${offer.shoppingItem ? `<button class="ba-secondary" type="button" data-list-add="${escape(offer.shoppingItem)}" data-list-target="${escape(product)}" data-list-offer="${escape(JSON.stringify(offer.shoppingOffer))}">Guardar esta oferta</button>` : ''}
         <a href="${escape(offer.href)}" target="_blank" rel="noopener noreferrer" data-pb-event="bori_aguzao_shopper_open" data-pb-method="product_search">${escape(offer.label)} ↗</a>
-        ${offer.shoppingItem ? `<button class="ba-secondary" type="button" data-list-add="${escape(offer.shoppingItem)}" data-list-note="${escape(offer.detail)}">Añadir a mi libreta</button>` : ''}
       </article>`).join('')}</div>` : '<p><a href="#shoppers">Ver shoppers oficiales de tu zona</a></p>'}` : ''}
   </section>`;
   const cards = matching.map(store=>{
@@ -87,8 +87,8 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
     : 'Escoge tu municipio. Consulta la vigencia y las condiciones de cada especial en el shopper del supermercado.';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
-  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=3">
-  <script src="/js/pb-aguzao-list.js?v=2" defer></script><script src="/js/pb-aguzao.js?v=2" defer></script><script src="/js/pb-aguzao-compare.js?v=2" defer></script>
+  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=4">
+  <script src="/js/pb-aguzao-list.js?v=3" defer></script><script src="/js/pb-aguzao.js?v=3" defer></script><script src="/js/pb-aguzao-compare.js?v=2" defer></script>
   </head><body><main class="aguzao">
   <nav class="ba-nav" aria-label="Bori-Aguza’o">
     <a class="ba-brand" href="${path}"><span aria-hidden="true">↗</span> Bori-Aguza’o</a>
@@ -97,10 +97,11 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
   <section class="ahorro-hero" aria-labelledby="ba-hero-title">
     <div class="ba-hero-copy"><p class="ba-kicker">Ofertas locales · Planeta Boricua</p>
     <h1 id="ba-hero-title">Haz la compra<br>con ventaja.</h1>
-    <p>${isFlorida ? 'Abre los shoppers de tu zona y prepara tu lista. Por ahora, las rutas de compra que comparamos son de Hatillo y Arecibo.' : 'Busca un producto en especial, abre el shopper y prepara tu lista con Nayeli.'}</p>
-    <div class="ba-hero-actions">${isFlorida ? '<a class="ba-primary" href="#shoppers">Buscar shoppers ↓</a>' : '<a class="ba-primary" href="#ofertas">Buscar ofertas ↓</a><a class="ba-secondary" href="#shoppers">Ver shoppers</a>'}</div></div>
+    <p>${isFlorida ? 'Abre los shoppers de tu zona y prepara tu lista. Por ahora, las rutas de compra que comparamos son de Hatillo y Arecibo.' : 'Arma tu lista, busca especiales y guarda las ofertas que vas a comprar.'}</p>
+    <div class="ba-hero-actions">${isFlorida ? '<a class="ba-primary" href="#shoppers">Buscar shoppers ↓</a>' : '<a class="ba-primary" href="#mi-libreta">Preparar mi compra ↓</a><a class="ba-secondary" href="#ofertas">Buscar un producto</a>'}</div></div>
     <div class="ba-hero-photo" aria-hidden="true"><div class="ba-sticker">Compra<br>local.</div></div>
   </section>
+  ${notebook({offersAvailable:!isFlorida,selectOptions})}
   ${productSearch}
   <section id="shoppers" class="shoppers-section ba-section" aria-labelledby="shopper-title">
   <div class="ba-section-head"><div><p class="ba-kicker">Directorio oficial</p><h2 id="shopper-title">${escape(title)}</h2><p>${instructions}</p></div></div>
@@ -110,7 +111,6 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
   ${cards?`<div class="shoppers-grid">${cards}</div>`:'<p class="ba-empty">Todavía no tenemos un enlace oficial a un shopper para este municipio.</p>'}</section>
   ${directoryCards?`<section class="ba-section"><h2>Comercios locales</h2><p>Consulta sus especiales directamente con el comercio.</p><div class="shoppers-grid">${directoryCards}</div></section>`:''}
   <aside class="ba-nayeli-card"><img src="/img/nayeli-soto-cruz.webp" alt="" width="104" height="104" loading="lazy"><div><h2>Haz tu lista con Nayeli</h2><p>Escríbele «Anota pollo, arroz y leche» y abre tu libreta desde el chat.</p></div><button type="button" class="ba-primary" data-open-nayeli hidden>Hablar con Nayeli</button></aside>
-  ${notebook}
   ${isFlorida || (selected && !['hatillo','arecibo'].includes(selected)) ? '<p class="ba-results">Comparación de rutas disponible en <a href="/bori-aguzao?pueblo=hatillo#compara-mi-compra">Hatillo y Arecibo</a>.</p>' : compare}
   ${business}
   </main></body></html>`;
