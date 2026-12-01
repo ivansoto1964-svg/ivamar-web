@@ -50,3 +50,12 @@ const context = {document:{getElementById:element},console,Date,encodeURICompone
 })().catch(error=>{console.error(error);process.exitCode=1});
 
 assert.doesNotMatch(home,/PB_HOME_WEEKLY_ARTISAN|Artesano de la Semana/i);
+
+const { withBusinessPromo } = require('../src/views/planetaboricua/business-promo');
+const terms = 'Activación gratis hasta el 31 de diciembre de 2026. Paga $9.99 por el primer mes al publicar. Luego, $9.99 al mes con renovación automática.';
+const homeWithPromo = withBusinessPromo(home,'/',terms);
+assert.match(homeWithPromo,/data-pb-business-promo[\s\S]*Activación gratis[\s\S]*Paga \$9\.99 por el primer mes[\s\S]*\/tu-negocio\?desde=portada/);
+assert.equal(withBusinessPromo(homeWithPromo,'/',terms),homeWithPromo);
+assert.equal(withBusinessPromo(home,'/',''),home);
+const story = '<main>Contenido de la nota</main><footer>Planeta Boricua</footer>';
+assert.match(withBusinessPromo(story,'/lo-mas-reciente/noticia',terms),/<\/main><section[^>]+data-pb-business-promo[\s\S]*<\/section><footer>/);

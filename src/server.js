@@ -46,6 +46,7 @@ const salaPrensaPB = require('./views/planetaboricua/sala-prensa');
 const { renderPBSocialFollow } = require('./views/planetaboricua/social-follow');
 const { withPBSiteFooter } = require('./views/planetaboricua/site-footer');
 const { withPBSiteShell } = require('./views/planetaboricua/site-shell');
+const { withBusinessPromo } = require('./views/planetaboricua/business-promo');
 const { isIndexablePBArtisan, wordCount } = require('./utils/pb-seo');
 const { CATEGORIES:PB_BLOG_CATEGORIES, categorySlug:pbBlogCategorySlug } = require('./utils/pb-editorial');
 const PB_ARTISAN_DESCRIPTION_REPAIRS = require('./data/pb-artisan-description-repairs');
@@ -150,6 +151,7 @@ app.use((req, res, next) => {
         .replace(/connect@ivamarai\.com/gi, 'masboricuaqueunmofongo@gmail.com');
       const privatePath = /^\/crea-tu-menu\/(?:acceso|servicios|tienda|panel)(?:\/|$)/.test(publicPath) || req.path === '/turistiando/presentacion' || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(String(req.path || '')) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path) || pbGroupRoutes.privatePath(req.path);
       if (!privatePath) {
+        if (res.statusCode === 200) body = withBusinessPromo(body, publicPath, pbBusinessPages?.publicCheckoutTerms());
         body = withPBSiteFooter(body, { social: renderPBSocialFollow() });
         body = withPBSiteShell(body, publicPath);
         if (res.statusCode===200 && (publicPath === '/bori-aguzao/buscar' || !/noindex/i.test(res.get('X-Robots-Tag') || '')) &&
@@ -2955,8 +2957,11 @@ if (process.env.PB_FOOD_TRUCKS_ENABLED === 'true') {
   const origin = 'https://www.masboricuaqueunmofongo.com';
   const key = process.env.PB_FOOD_BILLING_ENABLED === 'true' ? process.env.PB_FOOD_STRIPE_KEY : '';
   const foodStripe = /^(rk|sk)_live_/.test(key || '') ? new Stripe(key) : null;
-  app.get(['/crea-tu-menu','/tu-negocio'], (_req,res) => res.set('X-Robots-Tag','noindex').send(renderBusinessLanding({businessPath:'/tu-negocio'})));
-  app.get(['/crea-tu-menu/en','/tu-negocio/en'], (_req,res) => res.set('X-Robots-Tag','noindex').send(renderBusinessLanding({language:'en',businessPath:'/tu-negocio'})));
+  const showBusinessLanding = language => (_req,res) => res.set('X-Robots-Tag','noindex').send(renderBusinessLanding({
+    language,businessPath:'/tu-negocio',checkoutTerms:pbBusinessPages.publicCheckoutTerms(language)
+  }));
+  app.get(['/crea-tu-menu','/tu-negocio'], showBusinessLanding('es'));
+  app.get(['/crea-tu-menu/en','/tu-negocio/en'], showBusinessLanding('en'));
   pbBusinessPages = require('./services/pb-food-trucks')(app,{
     file:'/data/pb-food-trucks.json',
     origin,

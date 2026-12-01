@@ -134,6 +134,8 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
   assert.equal(checkoutRequest.data.subscription_data.trial_period_days,promo ? undefined : 30);
   assert.match(checkoutRequest.options.idempotencyKey,/^pb-service-/);
   if (promo) {
+    assert.match(pages.publicCheckoutTerms(),/Activación gratis hasta el 31 de diciembre de 2026[\s\S]*\$9\.99 por el primer mes/);
+    assert.match(pages.publicCheckoutTerms('en'),/Free setup through December 31, 2026/);
     assert.match(owner.html,/Vendedor: Iván Soto/);
     assert.deepEqual(checkoutRequest.data.branding_settings,{display_name:'Iván Soto'});
     assert.match(checkoutRequest.data.custom_text.submit.message,/Vendedor: Iván Soto/);
@@ -247,6 +249,7 @@ for (const promo of [false,true]) test(`business owner previews, pays, publishes
     assert.deepEqual(checkoutRequest.data.line_items,[{price:'monthly',quantity:1}]);
     assert.equal(checkoutRequest.data.metadata.pbFreeSetup,'true');
     clock = Date.parse('2027-01-01T04:00:00Z');
+    assert.equal(pages.publicCheckoutTerms(),'');
     assert.match(await (await get(shop+'/empezar')).text(),/La activación de pago todavía no está disponible/);
     assert.doesNotMatch(await (await get(shop+'/empezar')).text(),/Activación gratis/);
   }

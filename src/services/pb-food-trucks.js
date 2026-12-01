@@ -237,6 +237,13 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     ? 'Activación gratis hasta el '+new Intl.DateTimeFormat('es-PR',{dateStyle:'long',timeZone:'UTC'}).format(promoDate)+
       '. Paga $9.99 por el primer mes al publicar. Luego, $9.99 al mes con renovación automática.'
     : '$49 al publicar. Incluye 30 días. Luego, $9.99 al mes con renovación automática.';
+  const publicCheckoutTerms = (language = 'es') => {
+    if (!serviceCheckoutEnabled || !checkoutReady()) return '';
+    if (language !== 'en') return checkoutTerms();
+    if (!promoActive()) return '$49 when you publish, including the first 30 days. Then $9.99 per month with automatic renewal.';
+    const date = new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'UTC'}).format(promoDate);
+    return `Free setup through ${date}. Pay $9.99 for the first month when you publish, then $9.99 per month with automatic renewal.`;
+  };
   const catalog = new Map();
   function logCheckoutError(profile, step, error) {
     const reason = /^[a-zA-Z0-9_]+$/.test(error.code || '') ? error.code : 'request_failed';
@@ -794,6 +801,7 @@ module.exports = function mount(app,{file,origin,sendLink,limiter,stripe,billing
     res.set('Cache-Control','no-store').attachment('menu-pb.png').type('png').send(await QRCode.toBuffer(origin+directory+'/'+truck.id,{width:640}));
   });
   return {
+    publicCheckoutTerms,
     publicForTown(town) {
       return publishedBusinesses(town);
     },
