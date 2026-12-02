@@ -60,7 +60,7 @@ function compare(selected) {
   <a class="ba-secondary" href="#mi-libreta">Editar mi libreta</a></div>
   ${ready ? '' : '<p class="ba-compare-note">Faltan precios vigentes de las dos cadenas para comparar. Puedes abrir los shoppers oficiales mientras se actualizan los datos.</p>'}
   <form data-compare-form class="ba-compare-form">
-    <label>Desde dónde sales<select name="origin"><option value="hatillo">Plaza de Hatillo</option><option value="arecibo"${selected==='arecibo'?' selected':''}>Plaza de Arecibo</option></select></label>
+    <label>Tu ubicación<select name="origin"><option value="hatillo">Plaza de Hatillo</option><option value="arecibo"${selected==='arecibo'?' selected':''}>Plaza de Arecibo</option></select></label>
     <label>Supermercado de destino<select name="destination">${branchOptions('kash-arecibo')}</select></label>
     <label>Parada que quieres evaluar<select name="stop">${branchOptions('econo-hatillo')}</select></label>
     <details class="ba-compare-options"><summary>Ajustar minutos y gasolina</summary><div>
