@@ -7,8 +7,24 @@ const money = cents=>(cents<0?'-':'')+'$'+(Math.abs(cents)/100).toFixed(2);
 const normalize = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim().replace(/\s+/g,' ');
 const byAlias = new Map(products.flatMap(product=>[...product[2],normalize(product[0])].map(alias=>[alias,product])));
 
+function resolveOrigin(origin) {
+  if (typeof origin==='string') return Object.hasOwn(origins,origin) ? origins[origin] : null;
+  if (!origin || typeof origin!=='object') return null;
+  if (typeof origin.address==='string') {
+    const address = origin.address.trim().replace(/\s+/g,' ');
+    if (address.length<3 || address.length>180) return null;
+    return /\b(?:puerto rico|pr)(?: \d{5}(?:-\d{4})?)?$/i.test(address) ? address : address+', Puerto Rico';
+  }
+  const {latitude,longitude} = origin;
+  // The comparison serves routes starting in Puerto Rico, including its island municipalities.
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      latitude<17.7 || latitude>18.65 || longitude<-67.99 || longitude>-65.15) return null;
+  return {latitude:Number(latitude.toFixed(4)),longitude:Number(longitude.toFixed(4))};
+}
+
 function routeLink(origin,destination,stop) {
-  const params = new URLSearchParams({api:'1',origin,destination,travelmode:'driving'});
+  const start = typeof origin==='string' ? origin : `${origin.latitude},${origin.longitude}`;
+  const params = new URLSearchParams({api:'1',origin:start,destination,travelmode:'driving'});
   if (stop) params.set('waypoints',stop);
   return 'https://www.google.com/maps/dir/?'+params;
 }
@@ -32,7 +48,7 @@ function parseItem(name) {
 }
 
 async function comparePurchase({items,origin,destination,stop,maxMinutes,extraCost=0}, {day=prDay.format(new Date()),routeTime=shoppingRouteTime} = {}) {
-  const start = Object.hasOwn(origins,origin) && origins[origin];
+  const start = resolveOrigin(origin);
   const main = branches.find(branch=>branch.id===destination);
   const other = branches.find(branch=>branch.id===stop && branch.market!==main?.market);
   if (!start || !main || !other || !Array.isArray(items) || !items.length || items.length>100

@@ -1,6 +1,7 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {comparePurchase} = require('../src/services/pb-aguzao-compare');
+const {shoppingRouteTime} = require('../src/services/nayeli-route');
 
 const input = {
   items:['aceite','2 lb de pernil','papas','leche'],
@@ -34,4 +35,28 @@ test('compares the same product name the offer search adds to the notebook',asyn
   const result = await comparePurchase({...input,items:['Papas amarillas o rojas','Aceite vegetal']},active);
   assert.equal(result.rows[0].stop.price,'$3.00');
   assert.equal(result.comparable,1);
+});
+
+test('passes the real origin to Google Maps and keeps the pilot store coverage',async ()=>{
+  const bodies = [];
+  const fetcher = async (_url, options)=>{
+    const body = JSON.parse(options.body);
+    bodies.push(body);
+    return {ok:true,json:async()=>({routes:[{duration:body.intermediates?'780s':'600s'}]})};
+  };
+  const routeTime = (origin,destination,stop)=>shoppingRouteTime(origin,destination,stop,{
+    env:{NAYELI_GOOGLE_MAPS_KEY:'fixture'},fetcher,
+  });
+  const location = {latitude:18.486251,longitude:-66.824931};
+  const result = await comparePurchase({...input,origin:location},{...active,routeTime});
+  assert.equal(result.extraMinutes,3);
+  assert.equal(new URL(result.directRoute).searchParams.get('origin'),'18.4863,-66.8249');
+  assert.equal(bodies.length,2);
+  assert.deepEqual(bodies[0].origin,{location:{latLng:{latitude:18.4863,longitude:-66.8249}}});
+  assert.ok(bodies[1].intermediates);
+  const manual = await comparePurchase({...input,origin:{address:'PR-2, Hatillo'}},{...active,routeTime});
+  assert.equal(new URL(manual.directRoute).searchParams.get('origin'),'PR-2, Hatillo, Puerto Rico');
+  assert.deepEqual(bodies[2].origin,{address:'PR-2, Hatillo, Puerto Rico'});
+  assert.equal(await comparePurchase({...input,origin:{latitude:28,longitude:-81}},active),null);
+  assert.equal(await comparePurchase({...input,origin:{address:'x'.repeat(181)}},active),null);
 });

@@ -149,7 +149,8 @@ async function shoppingRouteTime(origin,destination,stop,{env = process.env,fetc
   if (!key) return null;
   const route = async intermediate => {
     const body = {
-      origin:{address:origin},destination:{address:destination},
+      origin:typeof origin==='string' ? {address:origin} : {location:{latLng:origin}},
+      destination:{address:destination},
       travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE',
     };
     if (intermediate) body.intermediates = [{address:intermediate}];
