@@ -67,7 +67,8 @@
     return [offer.name,offer.store,localDate.format(new Date())>offer.end
       ? 'Oferta vencida el '+displayDate.format(date)
       : '$'+(offer.price/100).toFixed(2)+' por '+offer.unit+' · hasta '+displayDate.format(date),
-      offer.terms,offer.general?'Confirma que aplique en tu sucursal':''].filter(Boolean).join(' · ');
+      localDate.format(new Date())<=offer.end ? offer.unitPrice : '',offer.terms,
+      offer.general?'Confirma que aplique en tu sucursal':''].filter(Boolean).join(' · ');
   }
 
   window.pbAguzaoList = {read,write,add,addWithDetails,saveOffer,offerText,key};

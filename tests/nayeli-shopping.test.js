@@ -284,6 +284,7 @@ test('the notebook receives verified offer data and retains a single pending row
   const offer = links.find(link=>link.shoppingOffer?.price===300).shoppingOffer;
   assert.equal(offer.store,'Econo · Hatillo');
   assert.equal(offer.unit,'bolsa de 5 lb');
+  assert.equal(offer.unitPrice,'$0.60 por libra');
   assert.equal(offer.end,'2026-12-02');
   assert.match(offer.href,/pr-shoppers/);
   const window = {};
@@ -314,4 +315,13 @@ test('web search understands category queries and keeps branch-specific addresse
   const page = require('../src/views/planetaboricua/bori-aguzao');
   assert.match(page('','pr','papas','00659'),/Buscando en Hatillo/);
   assert.match(page('','pr','papas','99999'),/Todavía no tenemos ese ZIP/);
+  const ponce = page('ponce','pr','artículo sin coincidencias 89734');
+  assert.match(ponce,/id="zona"[\s\S]*<option value="ponce" selected>Ponce<\/option>[\s\S]*id="ofertas"/);
+  assert.equal((ponce.match(/type="hidden" name="pueblo" value="ponce"/g)||[]).length,2);
+  assert.match(ponce,/data-offer-result="(?:empty|no_coverage)"[\s\S]*Shoppers oficiales en Ponce/);
+  assert.doesNotMatch(ponce,/id="compara-mi-compra"/);
+  const florida = page('kissimmee','fl');
+  assert.match(florida,/data-region="fl" data-zone="kissimmee"[\s\S]*Shoppers en Kissimmee/);
+  assert.match(florida,/Shopper de Kissimmee · Fortune Rd/);
+  assert.doesNotMatch(florida,/id="ofertas"|Shopper de Winter Garden · S Dillard St/);
 });

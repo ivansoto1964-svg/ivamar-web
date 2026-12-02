@@ -5,6 +5,7 @@
   const status = document.querySelector('[data-compare-status]');
   const submit = form.querySelector('[type=submit]');
   const sample = form.querySelector('[data-compare-sample]');
+  const zone = form.closest('.aguzao').dataset.zone || 'all';
 
   function element(tag,text,parent) {
     const node = document.createElement(tag);
@@ -32,23 +33,38 @@
 
   function render(data) {
     result.replaceChildren();
-    element('h3',data.recommendStop ? 'Haz una parada primero' : 'Tu compra por sucursal',result);
+    element('h3',data.recommendStop ? 'La parada podría convenirte' : 'Tu compra por sucursal',result);
     if (data.comparable) {
+      const summary = element('div','',result);
+      summary.className = 'ba-compare-summary';
+      for (const [value,label] of [
+        [data.savings,'Ahorro en productos'],
+        [data.extraMinutes===null ? 'Sin estimado' : '+'+data.extraMinutes+' min','Desvío estimado'],
+        [data.comparable+' de '+data.rows.length,'Artículos comparados'],
+      ]) {
+        const metric = element('p','',summary);
+        element('strong',value,metric);
+        element('small',label,metric);
+      }
       element('p',`Comparación de ${data.comparable} de ${data.rows.length} artículos: ${data.directTotal} en ${data.main} frente a ${data.splitTotal} con las mejores ofertas de las dos tiendas.`,result);
-      element('p',data.hasSavings ? `Ahorro en artículos: ${data.savings}, antes de gasolina e impuestos.` : 'En los artículos comparables, la segunda tienda no reduce el costo.',result);
+      element('p',data.hasSavings ? 'El ahorro en productos es antes de gasolina e impuestos.' : 'En los artículos comparables, la segunda tienda no reduce el costo.',result);
       if (data.hasSavings) {
-        if (data.hasGasCost) element('p','Después de la gasolina indicada: '+data.netSavings+' de ahorro.',result);
-        const timing = data.extraMinutes===null ? 'Tiempo de desvío por confirmar en el mapa.'
-          : `+${data.extraMinutes} min de manejo estimado${data.exceedsMax?' · supera tu límite':''}.`;
-        element('p',timing,result);
+        if (data.hasGasCost) element('p','Ahorro después de la gasolina indicada: '+data.netSavings+'.',result);
+        if (data.exceedsMax) element('p','El desvío supera tu límite de tiempo.',result);
       }
     } else {
       element('p','No hay precios comparables vigentes para estos artículos en ambas tiendas. A continuación ves los precios disponibles en cada una.',result);
     }
     const routes = element('div','',result);
     routes.className = 'ba-compare-routes';
-    link('Ver ruta directa',data.directRoute,routes);
-    if (data.splitRoute) link('Ver ruta con parada',data.splitRoute,routes);
+    const direct = link('Ver ruta directa',data.directRoute,routes);
+    direct.dataset.pbEvent = 'bori_aguzao_route_open';
+    direct.dataset.pbMethod = 'direct';
+    if (data.splitRoute) {
+      const split = link('Ver ruta con parada',data.splitRoute,routes);
+      split.dataset.pbEvent = 'bori_aguzao_route_open';
+      split.dataset.pbMethod = 'stop';
+    }
 
     const group = (title,rows,field)=>{
       if (!rows.length) return;
@@ -57,8 +73,10 @@
       for (const row of rows) {
         const offer = row[field];
         const item = element('li',`${row.name} · ${offer.price} por ${row.unit}${row.quantity!==1?` × ${row.quantity} = ${offer.subtotal}`:''}`,list);
-        element('small',`Hasta ${new Intl.DateTimeFormat('es-PR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(offer.end+'T12:00:00Z'))}${offer.terms?' · '+offer.terms:''} · `,item);
-        link('Ver shopper',offer.source,item);
+        const source = element('small',`Vigente hasta el ${new Intl.DateTimeFormat('es-PR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(offer.end+'T12:00:00Z'))}${offer.terms?' · '+offer.terms:''} · `,item);
+        const shopper = link('Ver shopper',offer.source,source);
+        shopper.dataset.pbEvent = 'bori_aguzao_shopper_open';
+        shopper.dataset.pbMethod = 'compare';
       }
     };
     // Keep the route aligned with the recommendation. If the detour is
@@ -68,14 +86,14 @@
     group((data.recommendStop?'Primera parada: ':'Precios en ')+data.other,atStop,'stop');
     group((data.recommendStop?'Destino: ':'Precios en ')+data.main,atMain,'direct');
 
-    const missing = data.rows.filter(row=>!row.direct && !row.stop && !row.reason);
+    const missing = data.rows.filter(row=>!(row.direct && row.stop) && !row.reason);
     const duplicates = data.rows.filter(row=>row.reason);
     if (duplicates.length) element('p','Combina las cantidades de estos artículos repetidos en una sola línea: '+duplicates.map(row=>row.input).join(', ')+'.',result);
-    if (missing.length) element('p','Sin precio vigente verificado: '+missing.map(row=>row.input).join(', ')+'.',result);
+    if (missing.length) element('p','Fuera del total comparado porque falta precio en una o ambas tiendas: '+missing.map(row=>row.input).join(', ')+'.',result);
     element('small','Precios publicados en los circulares. El surtido puede variar por sucursal. Confirma disponibilidad antes de salir.',result);
   }
 
-  async function compare(items) {
+  async function compare(items, method) {
     result.replaceChildren();
     if (!items.length) {
       status.textContent = 'Añade artículos pendientes a tu libreta o prueba con tres artículos.';
@@ -94,20 +112,24 @@
       if (!response.ok) throw new Error();
       const data = await response.json();
       render(data);
-      if (typeof window.gtag === 'function') window.gtag('event','bori_aguzao_compare_result',{has_comparison:Boolean(data.comparable)});
-      status.textContent = '';
+      if (typeof window.gtag === 'function') window.gtag('event','bori_aguzao_compare_result',{has_comparison:Boolean(data.comparable),method,zone});
+      status.textContent = data.comparable ? 'Comparación lista.' : 'No se encontraron precios comparables.';
     } catch {
       status.textContent = 'No pudimos comparar tu compra ahora mismo. Intenta nuevamente.';
     } finally { submit.disabled = sample.disabled = false; }
   }
 
   form.elements.destination.addEventListener('change',chooseStop);
+  form.addEventListener('invalid',event=>{
+    const options = event.target.closest('details');
+    if (options) options.open = true;
+  },true);
   chooseStop();
   form.addEventListener('submit',event=>{
     event.preventDefault();
-    compare(window.pbAguzaoList.read().filter(item=>!item.checked).map(item=>item.name));
+    compare(window.pbAguzaoList.read().filter(item=>!item.checked).map(item=>item.name),'notebook');
   });
   sample.addEventListener('click',()=>{
-    if (form.reportValidity()) compare(['aceite vegetal','pernil','papas']);
+    if (form.reportValidity()) compare(['aceite vegetal','pernil','papas'],'example');
   });
 })();
