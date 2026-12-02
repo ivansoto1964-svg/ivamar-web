@@ -118,15 +118,15 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
     : 'Escoge tu municipio. Consulta la vigencia y las condiciones de cada especial en el shopper del supermercado.';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
-  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=5">
-  <script src="/js/pb-aguzao-list.js?v=4" defer></script><script src="/js/pb-aguzao.js?v=5" defer></script><script src="/js/pb-aguzao-compare.js?v=3" defer></script>
+  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=6">
+  <script src="/js/pb-aguzao-list.js?v=4" defer></script><script src="/js/pb-aguzao.js?v=5" defer></script><script src="/js/pb-aguzao-compare.js?v=4" defer></script>
   </head><body><main class="aguzao" data-region="${isFlorida?'fl':'pr'}" data-zone="${selected}">
   <nav class="ba-nav" aria-label="Bori-Aguza’o">
     <a class="ba-brand" href="${path}${areaQuery}">Bori-Aguza’o</a>
     <div>${isFlorida ? '' : '<a href="#ofertas">Ofertas</a>'}<a href="#shoppers">Shoppers</a><a href="#mi-libreta">Mi libreta <span data-list-count hidden></span></a><a href="#comercios">Para comercios</a></div>
   </nav>
   <section class="ahorro-hero" aria-labelledby="ba-hero-title">
-    <div class="ba-hero-copy"><h1 id="ba-hero-title">Haz la compra con ventaja.</h1>
+    <div class="ba-hero-copy"><h1 id="ba-hero-title">Haz la compra <span>con ventaja.</span></h1>
     <p>Encuentra especiales y shoppers de tu zona, y prepara tu lista antes de salir.</p></div>
     <div class="ba-hero-photo" aria-hidden="true"></div>
   </section>

@@ -60,7 +60,15 @@ function compare(selected) {
   <a class="ba-secondary" href="#mi-libreta">Editar mi libreta</a></div>
   ${ready ? '' : '<p class="ba-compare-note">Faltan precios vigentes de las dos cadenas para comparar. Puedes abrir los shoppers oficiales mientras se actualizan los datos.</p>'}
   <form data-compare-form class="ba-compare-form">
-    <label>Tu ubicación<select name="origin"><option value="hatillo">Plaza de Hatillo</option><option value="arecibo"${selected==='arecibo'?' selected':''}>Plaza de Arecibo</option></select></label>
+    <fieldset class="ba-origin">
+      <legend>Tu ubicación</legend>
+      <div class="ba-origin-controls">
+        <button type="button" class="ba-location-button" data-use-location hidden>Usar mi ubicación</button>
+        <label for="ba-origin-address">O escribe una dirección en Puerto Rico<input id="ba-origin-address" name="address" type="text" maxlength="180" autocomplete="off" placeholder="Calle, lugar o dirección y municipio"></label>
+      </div>
+      <p class="ba-location-status" data-location-status role="status"></p>
+      <p>Al comparar, usamos tu punto de salida para calcular la ruta con Google Maps.</p>
+    </fieldset>
     <label>Supermercado de destino<select name="destination">${branchOptions('kash-arecibo')}</select></label>
     <label>Parada que quieres evaluar<select name="stop">${branchOptions('econo-hatillo')}</select></label>
     <details class="ba-compare-options"><summary>Ajustar minutos y gasolina</summary><div>
@@ -68,7 +76,7 @@ function compare(selected) {
       <label>Costo extra estimado en gasolina ($)<input name="extraCost" type="number" min="0" max="30" step=".01" value="0" required></label>
     </div></details>
     <div class="ba-compare-buttons"><button type="submit" class="ba-primary">Comparar mi lista</button>
-    <button type="button" class="ba-secondary" data-compare-sample>Probar con 3 artículos</button></div>
+    <button type="button" class="ba-secondary" data-compare-sample data-sample-origin="${selected==='arecibo'?'arecibo':'hatillo'}">Probar con 3 artículos</button></div>
   </form>
   <p class="ba-results" data-compare-status role="status"></p>
   <div data-compare-result></div>
