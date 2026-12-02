@@ -166,10 +166,12 @@ function indexedOffer(row,uncertain) {
     'hasta '+dateFormat.format(new Date(row.end+'T12:00:00Z')),row.terms,
     row.general?'Confirma que aplique en tu sucursal':'',
   ].filter(Boolean).join(' · ');
+  const weight = /^(?:bolsa|paquete|bandeja|lata|barra|caja) de (\d+(?:\.\d+)?) (lb|oz)$/.exec(row.unit);
+  const unitPrice = weight && Number(weight[1])>0 ? money.format(row.price/100/Number(weight[1]))+' por '+(weight[2]==='lb'?'libra':'onza') : '';
   return {label:'Ver shopper de '+row.label,href:source,detail,...(!uncertain && {
     shoppingItem:row.name,
     shoppingOffer:{name:row.name,store:row.label,price:row.price,unit:row.unit,end:row.end,href:source,
-      terms:row.terms || '',general:Boolean(row.general),address:row.branchAddress},
+      terms:row.terms || '',general:Boolean(row.general),address:row.branchAddress,unitPrice},
   })};
 }
 
@@ -195,7 +197,7 @@ function searchPublishedShoppers({items,category,town,retailer,day=dayFormat.for
     const count = categoryRows.length;
     return {reply:(count ? 'Encontré '+count+(count===1?' oferta de ':' ofertas de ')+category.label+'. '
       : 'No encontré ofertas verificadas de '+category.label+' en los precios cargados. ')+coverage+partial
-      +(count>links.length?' Muestro las primeras '+links.length+' ofertas.':''),links};
+      +(count>links.length?' Muestro las primeras '+links.length+' ofertas.':''),links,indexedStores:seen};
   }
   let found = 0;
   const links = [];
@@ -216,6 +218,7 @@ function searchPublishedShoppers({items,category,town,retailer,day=dayFormat.for
       +(links.length>linkLimit?' Muestro las primeras '+linkLimit+' ofertas.':''),
     links:links.slice(0,linkLimit),
     found,
+    indexedStores:seen,
   };
 }
 
@@ -232,4 +235,6 @@ function searchOfferQuery(query,town,day) {
   return searchPublishedShoppers({items:[subject || query],category:categoryFor(subject),town,day});
 }
 
-module.exports = {categoryFor, searchOfferQuery, searchPublishedShoppers, unindexedShopper};
+const indexedStores = (town,day=dayFormat.format(new Date()))=>published(town,day).seen;
+
+module.exports = {categoryFor, searchOfferQuery, searchPublishedShoppers, unindexedShopper, indexedStores};

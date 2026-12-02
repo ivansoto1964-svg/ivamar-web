@@ -1,4 +1,4 @@
-const {branches} = require('../../data/pb-aguzao-prices');
+const {branches,markets} = require('../../data/pb-aguzao-prices');
 const { date, places, offers } = require('../../data/pb-aguzao-demo');
 
 function demoOffers({ selected, path }) {
@@ -29,7 +29,7 @@ function demoOffers({ selected, path }) {
   </section>`;
 }
 
-const notebook = ({offersAvailable,selectOptions}) => `<section id="mi-libreta" class="ba-section" aria-labelledby="ba-list-title">
+const notebook = ({offersAvailable,selected}) => `<section id="mi-libreta" class="ba-section" aria-labelledby="ba-list-title">
   <div class="ba-section-head">
     <div><h2 id="ba-list-title">Mi libreta de compra</h2><p>Pega tu lista o añade artículos. Se guarda en este navegador.</p></div>
     <button type="button" class="ba-secondary" data-list-pdf disabled>Descargar PDF</button>
@@ -39,10 +39,10 @@ const notebook = ({offersAvailable,selectOptions}) => `<section id="mi-libreta" 
   <div data-list-items></div>
   <div data-saved-route></div>
   ${offersAvailable ? `<form data-list-offers class="aguzao-filters ba-offer-search">
-    <label for="ba-list-town">¿Dónde compras?<select id="ba-list-town" name="pueblo">${selectOptions}</select></label>
+    <input type="hidden" name="pueblo" value="${selected}">
     <button class="ba-primary" type="submit" disabled>Buscar especiales de mi lista</button>
     <button class="ba-secondary" type="button" data-nayeli-list-search hidden>Pedirle ayuda a Nayeli</button>
-  </form><p data-list-offers-status class="ba-results" role="status"></p><div data-list-offers-results></div>` : ''}
+  </form><p data-list-offers-status class="ba-results" role="status" tabindex="-1"></p><div data-list-offers-results></div>` : ''}
   <p data-list-status class="ba-results" role="status"></p>
   <noscript>Activa JavaScript para guardar tu lista y descargarla.</noscript>
 </section>`;
@@ -51,22 +51,30 @@ const branchOptions = selected=>branches.map(branch=>
   `<option value="${branch.id}" data-market="${branch.market}"${selected===branch.id?' selected':''}>${branch.label}</option>`
 ).join('');
 
-const compare = `<section id="compara-mi-compra" class="ba-section ba-compare" aria-labelledby="ba-compare-title">
+const prDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'});
+function compare(selected) {
+  const today = prDay.format(new Date());
+  const ready = Object.values(markets).every(market=>market.start<=today && today<=market.end);
+  return `<section id="compara-mi-compra" class="ba-section ba-compare" aria-labelledby="ba-compare-title">
   <div class="ba-section-head"><div><p class="ba-kicker">Piloto · Hatillo y Arecibo</p><h2 id="ba-compare-title">Compara mi compra</h2><p>Usa los artículos pendientes de tu libreta para ver si conviene parar en otro supermercado.</p></div>
   <a class="ba-secondary" href="#mi-libreta">Editar mi libreta</a></div>
-  <form data-compare-form class="ba-demo-filter">
-    <label>Desde dónde sales<select name="origin"><option value="hatillo">Plaza de Hatillo</option><option value="arecibo">Plaza de Arecibo</option></select></label>
+  ${ready ? '' : '<p class="ba-compare-note">Faltan precios vigentes de las dos cadenas para comparar. Puedes abrir los shoppers oficiales mientras se actualizan los datos.</p>'}
+  <form data-compare-form class="ba-compare-form">
+    <label>Desde dónde sales<select name="origin"><option value="hatillo">Plaza de Hatillo</option><option value="arecibo"${selected==='arecibo'?' selected':''}>Plaza de Arecibo</option></select></label>
     <label>Supermercado de destino<select name="destination">${branchOptions('kash-arecibo')}</select></label>
     <label>Parada que quieres evaluar<select name="stop">${branchOptions('econo-hatillo')}</select></label>
-    <label>Máximo de minutos extra<input name="maxMinutes" type="number" min="0" max="30" value="10" required></label>
-    <label>Costo extra estimado en gasolina ($)<input name="extraCost" type="number" min="0" max="30" step=".01" value="0" required></label>
-    <button type="submit" class="ba-primary">Comparar mi lista</button>
-    <button type="button" class="ba-secondary" data-compare-sample>Probar con 3 artículos</button>
+    <details class="ba-compare-options"><summary>Ajustar minutos y gasolina</summary><div>
+      <label>Máximo de minutos extra<input name="maxMinutes" type="number" min="0" max="30" value="10" required></label>
+      <label>Costo extra estimado en gasolina ($)<input name="extraCost" type="number" min="0" max="30" step=".01" value="0" required></label>
+    </div></details>
+    <div class="ba-compare-buttons"><button type="submit" class="ba-primary">Comparar mi lista</button>
+    <button type="button" class="ba-secondary" data-compare-sample>Probar con 3 artículos</button></div>
   </form>
   <p class="ba-results" data-compare-status role="status"></p>
   <div data-compare-result></div>
   <noscript>Activa JavaScript para comparar tu compra.</noscript>
 </section>`;
+}
 
 const business = `<section id="comercios" class="ba-business" aria-labelledby="ba-business-title">
   <div><p class="ba-kicker">Para comercios</p><h2 id="ba-business-title">Publica tus ofertas locales</h2>

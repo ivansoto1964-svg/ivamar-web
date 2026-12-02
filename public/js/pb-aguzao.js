@@ -2,10 +2,26 @@
   const page = document.querySelector('.aguzao');
   const list = window.pbAguzaoList;
   if (!page || !list) return;
+  const locationContext = {region:page.dataset.region,zone:page.dataset.zone || 'all'};
+  try {
+    const region = page.dataset.region;
+    if (region) {
+      sessionStorage.setItem('pb-aguzao-zone-'+region,page.dataset.zone);
+      for (const link of page.querySelectorAll('[data-buy-region]:not([aria-current])')) {
+        const targetRegion = link.dataset.buyRegion;
+        const zone = sessionStorage.getItem('pb-aguzao-zone-'+targetRegion);
+        if (!zone) continue;
+        const url = new URL(link.href);
+        url.searchParams.set(targetRegion==='fl'?'zona':'pueblo',zone);
+        link.href = url.href;
+      }
+    }
+  } catch {}
+  const track = (name, data) => {
+    if (typeof window.gtag==='function') window.gtag('event',name,{...locationContext,...data});
+  };
   const offerResult = page.querySelector('[data-offer-result]');
-  if (offerResult && typeof window.gtag === 'function') {
-    window.gtag('event','bori_aguzao_offer_search',{result:offerResult.dataset.offerResult});
-  }
+  if (offerResult) track('bori_aguzao_offer_search',{result:offerResult.dataset.offerResult});
   const entries = page.querySelector('[data-list-items]');
   const status = page.querySelector('[data-list-status]');
   const pdf = page.querySelector('[data-list-pdf]');
@@ -17,9 +33,6 @@
   const offersResults = page.querySelector('[data-list-offers-results]');
   const askNayeli = page.querySelector('[data-nayeli-list-search]');
   const pending = () => list.read().filter(item=>!item.checked);
-  const track = (name, data) => {
-    if (typeof window.gtag==='function') window.gtag('event',name,data);
-  };
   let searching = false;
 
   function text(parent,tag,value) {
@@ -37,6 +50,8 @@
       link.href = url.href;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+      link.dataset.pbEvent = 'bori_aguzao_route_open';
+      link.dataset.pbMethod = 'saved_offers';
       link.dataset.pbEvent = 'bori_aguzao_shopper_open';
       link.dataset.pbMethod = 'notebook';
     } catch {}
@@ -98,7 +113,7 @@
         updateCount();
         renderSavedRoute();
       });
-      const text = document.createElement('div');
+      const details = document.createElement('div');
       const input = document.createElement('input');
       input.type = 'text';
       input.value = item.name;
@@ -120,11 +135,11 @@
           renderList();
         }
       });
-      text.append(input);
+      details.append(input);
       if (item.note) {
         const note = document.createElement('small');
         note.textContent = item.note;
-        text.append(note);
+        details.append(note);
       }
       const remove = document.createElement('button');
       remove.type = 'button';
@@ -141,10 +156,22 @@
       if (offer) {
         const detail = document.createElement('small');
         detail.textContent = offer;
-        text.append(detail);
-        shopperLink(text,item.offer.href,'Ver fuente');
+        details.append(detail);
+        shopperLink(details,item.offer.href,'Ver fuente');
       }
-      row.append(checkbox,text,remove);
+      if (offersForm) {
+        const search = document.createElement('button');
+        search.type = 'button';
+        search.className = 'ba-list-search';
+        search.textContent = 'Buscar especial';
+        search.hidden = item.checked;
+        search.setAttribute('aria-label','Buscar especial de '+item.name);
+        search.addEventListener('click',()=>findOffers([item.name],'item'));
+        details.append(search);
+        checkbox.addEventListener('change',()=>{ search.hidden = item.checked; });
+        input.addEventListener('input',()=>search.setAttribute('aria-label','Buscar especial de '+item.name));
+      }
+      row.append(checkbox,details,remove);
       groups.get(store).append(row);
     });
     renderSavedRoute();
@@ -214,19 +241,13 @@
     }
   }
 
-  if (offersForm) {
-    offersForm.elements.pueblo.addEventListener('change',()=>{
-      offersResults.replaceChildren();
-      offersStatus.textContent = '';
-    });
-    offersForm.addEventListener('submit',async event=>{
-      event.preventDefault();
-      const items = pending().map(item=>item.name);
+  async function findOffers(items,method) {
       if (searching || !items.length) return;
       searching = true;
       updateCount();
       offersResults.replaceChildren();
       offersStatus.textContent = 'Buscando precios vigentes…';
+      offersStatus.focus();
       const town = offersForm.elements.pueblo.value;
       try {
         const response = await fetch('/api/bori-aguzao/ofertas',{
@@ -235,16 +256,26 @@
         });
         if (!response.ok) throw new Error();
         const data = await response.json();
-        if (town!==offersForm.elements.pueblo.value) return;
-        offersStatus.textContent = data.reply;
+        offersStatus.textContent = data.indexedStores?.length ? data.reply : 'Todavía no hay precios vigentes verificados para esta zona.';
         showOffers(data);
-        track('bori_aguzao_notebook_search',{result:data.found ? 'found' : 'empty'});
+        if (!data.found) {
+          const fallback = text(offersResults,'a','Ver shoppers oficiales de tu zona');
+          fallback.className = 'ba-secondary';
+          fallback.href = '#shoppers';
+        }
+        track('bori_aguzao_notebook_search',{result:data.found ? 'found' : data.indexedStores?.length ? 'empty' : 'no_coverage',method});
       } catch {
         offersStatus.textContent = 'No pudimos buscar los especiales. Tu lista sigue guardada.';
       } finally {
         searching = false;
         updateCount();
       }
+  }
+
+  if (offersForm) {
+    offersForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      findOffers(pending().map(item=>item.name),'list');
     });
   }
 
