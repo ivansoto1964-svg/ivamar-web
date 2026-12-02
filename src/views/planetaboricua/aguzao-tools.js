@@ -29,7 +29,7 @@ function demoOffers({ selected, path }) {
   </section>`;
 }
 
-const notebook = ({offersAvailable,selected}) => `<section id="mi-libreta" class="ba-section" aria-labelledby="ba-list-title">
+const notebook = ({offersAvailable,selected}) => `<section id="mi-libreta" class="ba-section" aria-labelledby="ba-list-title" data-ba-panel>
   <div class="ba-section-head">
     <div><h2 id="ba-list-title">Mi libreta de compra</h2><p>Pega tu lista o añade artículos. Se guarda en este navegador.</p></div>
     <button type="button" class="ba-secondary" data-list-pdf disabled>Descargar PDF</button>
@@ -44,6 +44,7 @@ const notebook = ({offersAvailable,selected}) => `<section id="mi-libreta" class
     <button class="ba-secondary" type="button" data-nayeli-list-search hidden>Pedirle ayuda a Nayeli</button>
   </form><p data-list-offers-status class="ba-results" role="status" tabindex="-1"></p><div data-list-offers-results></div>` : ''}
   <p data-list-status class="ba-results" role="status"></p>
+  <button type="button" class="ba-secondary" data-open-nayeli hidden>Ayuda de Nayeli</button>
   <noscript>Activa JavaScript para guardar tu lista y descargarla.</noscript>
 </section>`;
 
@@ -55,8 +56,8 @@ const prDay = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Puerto_Rico'});
 function compare(selected) {
   const today = prDay.format(new Date());
   const ready = Object.values(markets).every(market=>market.start<=today && today<=market.end);
-  return `<section id="compara-mi-compra" class="ba-section ba-compare" aria-labelledby="ba-compare-title">
-  <div class="ba-section-head"><div><p class="ba-kicker">Piloto · Hatillo y Arecibo</p><h2 id="ba-compare-title">Compara mi compra</h2><p>Usa los artículos pendientes de tu libreta para ver si conviene parar en otro supermercado.</p></div>
+  return `<section id="compara-mi-compra" class="ba-section ba-compare" aria-labelledby="ba-compare-title" data-ba-panel>
+  <div class="ba-section-head"><div><h2 id="ba-compare-title">Compara mi compra</h2><p>Compara tu libreta en las sucursales incluidas de Hatillo y Arecibo.</p></div>
   <a class="ba-secondary" href="#mi-libreta">Editar mi libreta</a></div>
   ${ready ? '' : '<p class="ba-compare-note">Faltan precios vigentes de las dos cadenas para comparar. Puedes abrir los shoppers oficiales mientras se actualizan los datos.</p>'}
   <form data-compare-form class="ba-compare-form">
@@ -84,7 +85,7 @@ function compare(selected) {
 </section>`;
 }
 
-const business = `<section id="comercios" class="ba-business" aria-labelledby="ba-business-title">
+const business = `<section id="comercios" class="ba-business" aria-labelledby="ba-business-title" data-ba-panel>
   <div><p class="ba-kicker">Para comercios</p><h2 id="ba-business-title">Publica tus ofertas locales</h2>
   <p>Envía tu shopper, cupón o especial vigente. Tu oferta aparece en Bori-Aguza’o en las zonas de las sucursales donde aplica.</p>
   <p>La ficha básica es gratis. La publicación de ofertas cuesta <strong>$10 al mes por cada sucursal que incluyas.</strong></p></div>

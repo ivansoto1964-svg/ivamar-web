@@ -128,14 +128,14 @@ function published(town,day,retailer) {
     for (const [name,unit,aliases,prices] of products) {
       const price = prices[branch.market];
       const family = pilotFamilyByName.get(name);
-      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],branchAddress:town ? branch.address : undefined,label:!town ? retailerName+' · circular general' : branch.label,general:!town,...edition});
+      if (price && family) rows.push({name,unit,aliases,family,price:price[0],terms:price[1],shopperId:marketId(branch),branchAddress:town ? branch.address : undefined,label:!town ? retailerName+' · circular general' : branch.label,general:!town,...edition});
     }
   }
   for (const edition of editions.filter(edition=>edition.rows.length && (!town || edition.retailer.towns.includes(town)) && (!retailer || edition.retailer.id===retailer.id) && active(edition,day))) {
     seen.add(edition.retailer.name);
     for (const [name,unit,price,terms,page,family] of edition.rows) {
       rows.push({name,unit,price,terms,family,aliases:[],end:edition.end,source:edition.source,page,
-        label:edition.retailer.name+' · circular general',general:true});
+        label:edition.retailer.name+' · circular general',general:true,shopperId:edition.retailer.id});
     }
   }
   return {rows,seen:[...seen]};
@@ -168,10 +168,10 @@ function indexedOffer(row,uncertain) {
   ].filter(Boolean).join(' · ');
   const weight = /^(?:bolsa|paquete|bandeja|lata|barra|caja) de (\d+(?:\.\d+)?) (lb|oz)$/.exec(row.unit);
   const unitPrice = weight && Number(weight[1])>0 ? money.format(row.price/100/Number(weight[1]))+' por '+(weight[2]==='lb'?'libra':'onza') : '';
-  return {label:'Ver shopper de '+row.label,href:source,detail,...(!uncertain && {
+  return {label:'Ver shopper de '+row.label,href:source,detail,shopperId:row.shopperId,...(!uncertain && {
     shoppingItem:row.name,
     shoppingOffer:{name:row.name,store:row.label,price:row.price,unit:row.unit,end:row.end,href:source,
-      terms:row.terms || '',general:Boolean(row.general),address:row.branchAddress,unitPrice},
+      terms:row.terms || '',general:Boolean(row.general),address:row.branchAddress,unitPrice,shopperId:row.shopperId},
   })};
 }
 
@@ -236,5 +236,7 @@ function searchOfferQuery(query,town,day) {
 }
 
 const indexedStores = (town,day=dayFormat.format(new Date()))=>published(town,day).seen;
+const shopperOffers = (town,retailer,day=dayFormat.format(new Date()))=>
+  published(town,day,retailer).rows.map(row=>indexedOffer(row,false).shoppingOffer);
 
-module.exports = {categoryFor, searchOfferQuery, searchPublishedShoppers, unindexedShopper, indexedStores};
+module.exports = {categoryFor, searchOfferQuery, searchPublishedShoppers, unindexedShopper, indexedStores, shopperOffers};

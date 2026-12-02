@@ -2918,7 +2918,9 @@ function sendBoriAguzao(req,res,region,product='') {
   const requestedZip = product ? req.body.zip : req.query.zip;
   const zip = region==='pr' && typeof requestedZip==='string' ? requestedZip.trim().slice(0,16) : '';
   const area = product ? req.body.pueblo : region==='fl' ? req.query.zona : req.query.pueblo;
-  res.send(renderBoriAguzao(area, region, product, zip));
+  const shopper = product ? null : req.query.shopper;
+  if (typeof shopper==='string' && shopper) res.set('X-Robots-Tag','noindex');
+  res.send(renderBoriAguzao(area, region, product, zip, shopper, req.query.sucursal));
 }
 app.get('/bori-aguzao', (req,res)=>sendBoriAguzao(req,res,'pr'));
 app.get('/bori-aguzao/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));

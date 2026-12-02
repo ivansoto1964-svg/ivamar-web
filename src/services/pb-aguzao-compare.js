@@ -34,7 +34,8 @@ function quote(product,branch,day) {
   const price = product?.[3][branch.market];
   if (!price || day<market.start || day>market.end) return null;
   const [cents,terms] = price;
-  return {cents,price:money(cents),terms,source:market.source,end:market.end};
+  return {cents,price:money(cents),terms,source:market.source,end:market.end,
+    shopperId:branch.market==='kash'?'hatillo-kash-n-karry':branch.market};
 }
 
 function parseItem(name) {
