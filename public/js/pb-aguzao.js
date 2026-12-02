@@ -1,7 +1,67 @@
 (() => {
   const page = document.querySelector('.aguzao');
   const list = window.pbAguzaoList;
-  if (!page || !list) return;
+  if (!page || !list || !page.querySelector('[data-list-form]')) return;
+  const panels = [...page.querySelectorAll('[data-ba-panel]')];
+  const tabs = [...page.querySelectorAll('[data-ba-tab]')];
+  const toolbar = page.querySelector('.ba-task-nav');
+  let activePanel = page.dataset.region==='fl' ? 'shoppers' : 'ofertas';
+
+  function showPanel() {
+    const target = location.hash.slice(1);
+    const panel = panels.find(section=>section.id===target);
+    if (panel) activePanel = panel.id;
+    if (target==='zona') page.querySelector('[data-ba-zone]').open = true;
+    for (const section of panels) section.hidden = section.id!==activePanel;
+    for (const tab of tabs) {
+      if (tab.hash==='#'+activePanel) tab.setAttribute('aria-current','true');
+      else tab.removeAttribute('aria-current');
+    }
+    if (panel) requestAnimationFrame(()=>(panel.id==='comercios' ? panel : toolbar).scrollIntoView({block:'nearest'}));
+  }
+  addEventListener('hashchange',showPanel);
+  showPanel();
+
+  const viewer = page.querySelector('[data-shopper-dialog]');
+  if (viewer && typeof viewer.showModal==='function') {
+    const content = viewer.querySelector('[data-shopper-content]');
+    let request;
+    let opener;
+    page.addEventListener('click',async event=>{
+      const link = event.target.closest('a[data-shopper-view]');
+      if (!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      opener = link;
+      request?.abort();
+      const load = new AbortController();
+      request = load;
+      const message = document.createElement('p');
+      message.setAttribute('role','status');
+      message.textContent = 'Abriendo el shopper…';
+      content.replaceChildren(message);
+      if (!viewer.open) viewer.showModal();
+      try {
+        const response = await fetch(link.href,{signal:AbortSignal.any([load.signal,AbortSignal.timeout(10000)])});
+        if (!response.ok) throw new Error();
+        const html = new DOMParser().parseFromString(await response.text(),'text/html');
+        const flyer = html.querySelector('#visor-shopper');
+        if (!flyer) throw new Error();
+        if (!load.signal.aborted) content.replaceChildren(flyer);
+      } catch {
+        if (load.signal.aborted) return;
+        message.textContent = 'No pudimos cargar el visor.';
+        const retry = document.createElement('a');
+        retry.href = link.href;
+        retry.textContent = 'Abrir en Bori-Aguza’o';
+        content.append(retry);
+      }
+    });
+    viewer.addEventListener('close',()=>{
+      request?.abort();
+      content.replaceChildren();
+      opener?.focus({preventScroll:true});
+    });
+  }
   const locationContext = {region:page.dataset.region,zone:page.dataset.zone || 'all'};
   try {
     const region = page.dataset.region;
@@ -42,16 +102,21 @@
     return node;
   }
 
-  function shopperLink(parent,href,label) {
+  function shopperLink(parent,href,label,shopperId) {
     try {
       const url = new URL(href);
       if (url.protocol!=='https:' || url.username || url.password) return;
       const link = text(parent,'a',label);
-      link.href = url.href;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.dataset.pbEvent = 'bori_aguzao_route_open';
-      link.dataset.pbMethod = 'saved_offers';
+      if (shopperId && /^[a-z0-9-]+$/.test(shopperId)) {
+        const params = new URLSearchParams({shopper:shopperId});
+        if (page.dataset.region==='pr' && page.dataset.zone) params.set('pueblo',page.dataset.zone);
+        link.href = '/bori-aguzao?'+params+'#visor-shopper';
+        link.dataset.shopperView = '';
+      } else {
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
       link.dataset.pbEvent = 'bori_aguzao_shopper_open';
       link.dataset.pbMethod = 'notebook';
     } catch {}
@@ -81,6 +146,8 @@
       link.href = map.href;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
+      link.dataset.pbEvent = 'bori_aguzao_route_open';
+      link.dataset.pbMethod = 'saved_offers';
       if (addresses.length>4) text(route,'p','La ruta incluye las primeras cuatro sucursales guardadas.');
     }
     if (offers.some(offer=>!offer.address)) text(route,'p','Para añadir una oferta general a la ruta, primero confirma en qué sucursal aplica.');
@@ -157,7 +224,8 @@
         const detail = document.createElement('small');
         detail.textContent = offer;
         details.append(detail);
-        shopperLink(details,item.offer.href,'Ver fuente');
+        const shopperId = item.offer.shopperId || item.offer.store?.split(' · ')[0].toLowerCase().replace(/[’']/g,'').replace(/\s+/g,'-');
+        shopperLink(details,item.offer.href,'Ver shopper',shopperId);
       }
       if (offersForm) {
         const search = document.createElement('button');
@@ -237,7 +305,7 @@
           if (saved) track('bori_aguzao_offer_saved',{method:'notebook'});
         });
       }
-      shopperLink(card,match.href,'Ver fuente');
+      shopperLink(card,match.href,'Ver shopper',match.shopperId);
     }
   }
 

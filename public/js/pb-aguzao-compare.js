@@ -133,7 +133,11 @@
         const offer = row[field];
         const item = element('li',`${row.name} · ${offer.price} por ${row.unit}${row.quantity!==1?` × ${row.quantity} = ${offer.subtotal}`:''}`,list);
         const source = element('small',`Vigente hasta el ${new Intl.DateTimeFormat('es-PR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(offer.end+'T12:00:00Z'))}${offer.terms?' · '+offer.terms:''} · `,item);
-        const shopper = link('Ver shopper',offer.source,source);
+        const shopper = element('a','Ver shopper',source);
+        const params = new URLSearchParams({shopper:offer.shopperId});
+        if (zone!=='all') params.set('pueblo',zone);
+        shopper.href = '/bori-aguzao?'+params+'#visor-shopper';
+        shopper.dataset.shopperView = '';
         shopper.dataset.pbEvent = 'bori_aguzao_shopper_open';
         shopper.dataset.pbMethod = 'compare';
       }
