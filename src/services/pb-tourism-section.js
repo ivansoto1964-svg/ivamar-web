@@ -85,7 +85,11 @@ function publicPost(id){
   return post&&isPublic(post)?post:null;
 }
 function editorialPost(post,coverSize=640){
-  const content=caribexBodies.get(post.id)||esc(post.body).split(/\n{2,}/).map(paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`).join('');
+  const article=caribexBodies.get(post.id)||esc(post.body).split(/\n{2,}/).map(paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`).join('');
+  const booking=typeof post.affiliateUrl==='string' && /^https:\/\/expedia\.com\/affiliate\/[a-z0-9]+$/i.test(post.affiliateUrl)
+    ? `<p><strong><a rel="sponsored" href="${esc(post.affiliateUrl)}">Compara vuelo + hotel para tus fechas en Expedia</a></strong></p><p><em>Enlace de afiliado. Planeta Boricua puede recibir una comisión si reservas.</em></p>`
+    : '';
+  const content=article+booking;
   const excerpt=post.summary||(caribexBodies.has(post.id)?String(post.body||'').split(/\n{2,}/)[0]:'');
   const historicalViews=caribexMetrics.articleViews[post.id];
   const archiveNote=Number.isInteger(historicalViews)
