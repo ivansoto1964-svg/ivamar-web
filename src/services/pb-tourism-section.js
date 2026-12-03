@@ -85,9 +85,13 @@ function publicPost(id){
   return post&&isPublic(post)?post:null;
 }
 function editorialPost(post,coverSize=640){
-  const article=caribexBodies.get(post.id)||esc(post.body).split(/\n{2,}/).map(paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`).join('');
+  const packageGuide=post.id==='viaje-6a0ea072640b49d1';
+  const body=packageGuide
+    ? post.body?.replace(/\n\nNueve opciones de vuelo y hospedaje para dos\n\n[\s\S]*?(?=\n\nPortada:)/,'')
+    : post.body;
+  const article=caribexBodies.get(post.id)||esc(body).split(/\n{2,}/).map(paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`).join('');
   const booking=typeof post.affiliateUrl==='string' && /^https:\/\/expedia\.com\/affiliate\/[a-z0-9]+$/i.test(post.affiliateUrl)
-    ? `<p><strong><a rel="sponsored" href="${esc(post.affiliateUrl)}">Compara vuelo + hotel para tus fechas en Expedia</a></strong></p><p><em>Enlace de afiliado. Planeta Boricua puede recibir una comisión si reservas.</em></p>`
+    ? `${packageGuide ? "<p>En este enlace encontrarás nueve hoteles para tu estadía.</p>" : ""}<p><strong><a rel="sponsored" href="${esc(post.affiliateUrl)}">Compara vuelo + hotel para tus fechas en Expedia</a></strong></p><p><em>Enlace de afiliado. Planeta Boricua puede recibir una comisión si reservas.</em></p>`
     : '';
   const content=article+booking;
   const excerpt=post.summary||(caribexBodies.has(post.id)?String(post.body||'').split(/\n{2,}/)[0]:'');
@@ -146,11 +150,14 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
    const nextPost=index>0?published[index-1]:null;
    const article=editorialPost(post,1200);
    const context={section:'turistiando',category:article.category,pageSlug:article.slug};
-   const top=ads?.select({...context,placement:'turistiando.top'});
-   const first=ads?.select({...context,placement:'turistiando.inline_1',excludeIds:[top?.id].filter(Boolean)});
-   const second=ads?.select({...context,placement:'turistiando.inline_2',excludeIds:[top?.id,first?.id].filter(Boolean)});
+   const exclusiveOffer=post.id==='viaje-6a0ea072640b49d1';
+   if(exclusiveOffer) res.locals.skipAdSense=true;
+   const articleAds=exclusiveOffer ? null : ads;
+   const top=articleAds?.select({...context,placement:'turistiando.top'});
+   const first=articleAds?.select({...context,placement:'turistiando.inline_1',excludeIds:[top?.id].filter(Boolean)});
+   const second=articleAds?.select({...context,placement:'turistiando.inline_2',excludeIds:[top?.id,first?.id].filter(Boolean)});
    res.send(renderEditorialPost(article,related,prev&&editorialPost(prev),nextPost&&editorialPost(nextPost),
-     loadComments(post.id),[],{top,first,second},{travel:true}));
+     loadComments(post.id),[],{top,first,second},{travel:true,stay22:!exclusiveOffer}));
  });
  r.get('/pb-control/turismo/metricas',safe,requireAdmin,(_req,res)=>{
    const siteViews=siteAnalytics.summary().allTime.pages;
