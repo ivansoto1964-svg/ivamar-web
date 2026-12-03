@@ -327,6 +327,13 @@ function renderPBHome() {
     .replace('<!--PB_HOME_HERO_PRELOAD-->',heroPreload)
     .replace('<!--PB_HOME_LEAD-->',()=>renderHomeLead(heroPost))
     .replace('<!--PB_HOME_NEWS-->',()=>renderHomeNewsRows(recentPosts))
+    .replace('<!--PB_HOME_TRAVEL-->', () => {
+      const trips = pbTourismSection.publicEditorialPosts().slice(0, 3).map(post => ({
+        ...post,
+        publishedAt: post.dateISO + 'T12:00:00Z',
+      }));
+      return renderHomeNewsRows(trips, {section:'turistiando', method:'portada_turistiando'});
+    })
     .replace('<!--PB_AD_HOME_AFTER_HERO-->',renderPBAd(top,{placement:'home.after_hero',pageSlug:'portada'}))
     .replace('<!--PB_AD_HOME_MIDDLE-->',renderPBAd(middle,{placement:'home.middle',pageSlug:'portada'}))
     .replace('<!--PB_AD_HOME_BEFORE_FOOTER-->',renderPBAd(bottom,{placement:'home.before_footer',pageSlug:'portada'}));

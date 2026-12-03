@@ -29,10 +29,10 @@ function renderHomeLead(item) {
     <div class="hero-meta">${newsDate(item)}<a href="${url}" class="hero-read" data-pb-event="pb_story_open" data-pb-method="portada_destacada">Leer artículo</a></div>`;
 }
 
-function renderHomeNewsRows(items) {
+function renderHomeNewsRows(items, {section = "lo-mas-reciente", method = "portada_recientes"} = {}) {
   return items.map(item => {
     const image = newsImage(item);
-    return `<a class="latest-card" href="${storyUrl(item)}" data-pb-event="pb_story_open" data-pb-method="portada_recientes">
+    return `<a class="latest-card" href="/${section}/${encodeURIComponent(item.slug)}" data-pb-event="pb_story_open" data-pb-method="${method}">
       <div class="latest-copy"><h3>${escape(item.title)}</h3><div class="latest-date">${newsDate(item)}</div></div>
       ${image ? `<img src="${escape(image)}" alt="" width="80" height="72" loading="lazy" decoding="async">` : '<span class="latest-placeholder" aria-hidden="true">🇵🇷</span>'}
     </a>`;
