@@ -89,11 +89,15 @@ function editorialPost(post,coverSize=640){
   const body=packageGuide
     ? post.body?.replace(/\n\nNueve opciones de vuelo y hospedaje para dos\n\n[\s\S]*?(?=\n\nPortada:)/,'')
     : post.body;
-  const article=caribexBodies.get(post.id)||esc(body).split(/\n{2,}/).map(paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`).join('');
+  const paragraphs=esc(body).split(/\n{2,}/);
+  const sourceIndex=packageGuide ? paragraphs.findIndex(paragraph=>paragraph.startsWith('Fuentes para preparar el viaje\n')) : -1;
+  const sources=sourceIndex>=0 ? paragraphs.splice(sourceIndex,1)[0] : '';
+  const renderParagraph=paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`;
+  const article=caribexBodies.get(post.id)||paragraphs.map(renderParagraph).join('');
   const booking=typeof post.affiliateUrl==='string' && /^https:\/\/expedia\.com\/affiliate\/[a-z0-9]+$/i.test(post.affiliateUrl)
     ? `${packageGuide ? "<p>En este enlace encontrarás nueve hoteles para tu estadía.</p>" : ""}<p><strong><a rel="sponsored" href="${esc(post.affiliateUrl)}">Compara vuelo + hotel para tus fechas en Expedia</a></strong></p><p><em>Enlace de afiliado. Planeta Boricua puede recibir una comisión si reservas.</em></p>`
     : '';
-  const content=article+booking;
+  const content=article+booking+(sources ? renderParagraph(sources) : '');
   const excerpt=post.summary||(caribexBodies.has(post.id)?String(post.body||'').split(/\n{2,}/)[0]:'');
   const historicalViews=caribexMetrics.articleViews[post.id];
   const archiveNote=Number.isInteger(historicalViews)
