@@ -10,6 +10,7 @@ const caribexMetrics=require('../../data/pb-caribex-metrics.json');
 const caribexPosts=require('../../data/pb-turistiando/archivo-caribex.json');
 const {covers:travelCovers,credits:travelCoverCredits}=require('../../data/pb-turistiando-portadas.json');
 const caribexSpanish=require('../../data/pb-caribex-es.json');
+const hotelLinks=require('../../data/pb-turistiando-hotel-links.json');
 const caribexRoutes=new Map(caribexPosts.map(post=>[post.originalUrl,`/turistiando/${post.id}`]));
 const ROOT=process.env.PB_TOURISM_DATA_DIR||'/data/pb-turismo';const SEED_DIR=path.join(__dirname,'../../data/pb-turistiando');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -85,7 +86,22 @@ function publicPost(id){
   return post&&isPublic(post)?post:null;
 }
 function editorialPost(post,coverSize=640){
-  const article=caribexBodies.get(post.id)||esc(post.body).split(/\n{2,}/).map(paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`).join('');
+  const hotels=hotelLinks[post.id];
+  const article=caribexBodies.get(post.id)||String(post.body??'').split(/\n{2,}/).map(paragraph=>{
+    const lines=paragraph.split('\n');
+    const names=lines.map(line=>line.split(',')[0]);
+    const text=lines.map((line,index)=>{
+      const name=names[index];
+      const url=hotels?.[name];
+      return url && line.startsWith(name+',')
+        ? `<a href="${esc(url)}">${esc(name)}</a>${esc(line.slice(name.length))}`
+        : esc(line);
+    }).join('<br>');
+    const note=hotels && names.some(name=>Object.hasOwn(hotels,name))
+      ? '<p>Los enlaces abren la ficha de cada hotel en Expedia. Para cotizar vuelo y hotel juntos, usa el enlace al final de la nota.</p>'
+      : '';
+    return `${note}<p>${text}</p>`;
+  }).join('');
   const booking=typeof post.affiliateUrl==='string' && /^https:\/\/expedia\.com\/affiliate\/[a-z0-9]+$/i.test(post.affiliateUrl)
     ? `<p><strong><a rel="sponsored" href="${esc(post.affiliateUrl)}">Compara vuelo + hotel para tus fechas en Expedia</a></strong></p><p><em>Enlace de afiliado. Planeta Boricua puede recibir una comisión si reservas.</em></p>`
     : '';
