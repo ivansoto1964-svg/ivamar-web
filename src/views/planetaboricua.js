@@ -433,6 +433,17 @@ ${renderStay22()}
   </div>
 </section>
 
+<section class="latest-home" id="turistiando-portada" aria-labelledby="home-travel-title">
+  <div class="latest-home-inner">
+    <div class="sec-divider-inner">
+      <h2 id="home-travel-title" class="sec-divider-label">Turistiando con Iván Soto</h2>
+      <div class="sec-divider-line"></div>
+      <a href="/turistiando" class="sec-divider-link">Ver todos →</a>
+    </div>
+    <div class="latest-grid"><!--PB_HOME_TRAVEL--></div>
+  </div>
+</section>
+
 <div class="pb-home-ad" aria-label="Publicidad"><!--PB_AD_HOME_MIDDLE--></div>
 
 <!-- DIRECTORIO -->
