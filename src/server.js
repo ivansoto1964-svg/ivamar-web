@@ -8,6 +8,7 @@ const { hasRequiredDetailsForNewCreations } = require('./utils/pb-artisan-creati
 const pbBlogStore = require('./services/pb-blog-store');
 const {withPBAdSense} = require('./services/pb-adsense');
 const pbSiteAnalytics = require('./services/pb-site-analytics');
+const {createBrowserAnalytics, ENDPOINT:PB_BROWSER_VIEW_ENDPOINT} = require('./services/pb-browser-analytics');
 const { buildPBExploreRecommendations } = require('./services/pb-ecosystem-explore');
 const pbArtisanMailBatches = require('./services/pb-artisan-mail-batches');
 const pbArtisanRetirement = require('./services/pb-artisan-retirement');
@@ -1143,34 +1144,15 @@ app.get('/media/pb-blog-optimized/:filename', async (req,res) => {
 });
 app.use(cookieParser());
 
-// Private, aggregate PB traffic counts. The cookie stores only the current
-// Puerto Rico date; no IP address or persistent visitor identifier is saved.
-app.use((req, res, next) => {
-  if (req.path === '/turistiando/presentacion' || !pbSiteAnalytics.shouldTrackRequest(req)) return next();
-  // Capture before mounted routers temporarily strip their prefix from req.url.
-  // Reading req.path inside "finish" stored /slug instead of /blog/slug.
-  const pagePath = req.path;
-  const dayKey = pbSiteAnalytics.puertoRicoDateKey();
-  const newVisitor = req.cookies?.pbVisitDay !== dayKey;
-  if (newVisitor) {
-    res.cookie('pbVisitDay', dayKey, {
-      httpOnly:true,
-      secure:true,
-      sameSite:'lax',
-      maxAge:48 * 60 * 60 * 1000
-    });
-  }
-  res.once('finish', () => {
-    const contentType = String(res.getHeader('content-type') || '');
-    if (res.statusCode < 200 || res.statusCode >= 300 || !contentType.includes('text/html')) return;
-    try {
-      pbSiteAnalytics.recordPageView({ pagePath, newVisitor });
-    } catch (error) {
-      console.error('[pb-analytics] Could not record page view:', error.message);
-    }
-  });
-  next();
+// Count visible browser loads in a new series. The old request counter is frozen.
+const pbBrowserAnalytics = createBrowserAnalytics({
+  isInternal:req => pbSessions.has(req.cookies?.pbAdminToken) ||
+    pbGroupRoutes.privatePath(req.path) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path)
 });
+try { pbBrowserAnalytics.initialize(); }
+catch (error) { console.error('[pb-browser-analytics] Initialization failed:',error.message); }
+app.use(pbBrowserAnalytics.middleware);
+app.post(PB_BROWSER_VIEW_ENDPOINT, pbBrowserAnalytics.confirm);
 
 function postJson(urlStr, payload, options = {}) {
   return new Promise((resolve, reject) => {
@@ -1874,6 +1856,7 @@ function buildPBControlModel(csrf) {
   pressRoom.distributions.sort((a,b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
   pressRoom.controlSummary = pbPressRoom.controlSummary(pressRoom);
   siteAnalytics.webVitals = webVitals;
+  siteAnalytics.browser = pbBrowserAnalytics.summary();
   return {csrf,runtimeHealth:pbRuntimeHealth(),latestPending,latestApproved,commentsPending,commentsApproved,artisansPending,artisansApproved,artisanNeedsImprovement,eventsPending,eventsApproved,subscribers,subscriberStats,blogPosts,affiliates,artisanEmailCount,artisanEmailAudit,artisanMailHistory,artisanMetrics,fairFunnel,siteAnalytics,externalMetrics,pressRoom,counts:{pendingLatest:latestPending.length,pendingComments:commentsPending.length,pendingArtisans:artisansPending.length,pendingEvents:eventsPending.length,pendingTotal:latestPending.length+commentsPending.length+artisansPending.length+eventsPending.length,blogPosts:blogPosts.length,subscribers:subscriberStats.active,affiliateClicks:affiliates.reduce((sum,item)=>sum+item.clicks,0),artisanViews:artisanMetrics.reduce((sum,item)=>sum+item.views,0),artisanClicks:artisanMetrics.reduce((sum,item)=>sum+item.clickTotal,0)}};
 }
 
@@ -1975,6 +1958,16 @@ app.post('/pb-control/nayeli/preview', requirePBAdmin, aiLimiter, express.json({
     console.error('Nayeli private preview:',error?.message || error);
     return res.status(502).json({ok:false,error:'Nayeli no pudo responder en este momento.',usage});
   }
+});
+
+app.get('/pb-control/trafico.json', requirePBAdmin, (_req,res) => {
+  res.set('Cache-Control','no-store, private');
+  res.json({browser:pbBrowserAnalytics.summary(), legacy:pbSiteAnalytics.summary()});
+});
+app.get('/pb-control/trafico.csv', requirePBAdmin, (_req,res) => {
+  res.set('Cache-Control','no-store, private');
+  res.set('Content-Disposition','attachment; filename="pb-cargas-confirmadas.csv"');
+  res.type('text/csv').send('\uFEFF' + pbBrowserAnalytics.csv());
 });
 
 app.get('/pb-control/estadisticas.csv', requirePBAdmin, (_req,res) => {
