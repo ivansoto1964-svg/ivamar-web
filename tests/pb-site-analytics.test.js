@@ -28,10 +28,9 @@ assert.equal(analytics.shouldTrackRequest(request({ pagePath:'/img/logo.png', ac
 assert.equal(analytics.shouldTrackRequest(request({ userAgent:'Googlebot/2.1' })), false, 'Search robots must not count as visitors.');
 assert.equal(analytics.shouldTrackRequest(request({ method:'POST' })), false, 'Form submissions must not count as page views.');
 assert.equal(analytics.shouldTrackRequest(request({ hostname:'example.com' })), false, 'Other hosts must not affect PB analytics.');
-assert.match(serverSource, /app\.use\(cookieParser\(\)\);[\s\S]*pbSiteAnalytics\.shouldTrackRequest\(req\)/, 'Analytics middleware must run after cookie parsing.');
-assert.match(serverSource, /res\.once\('finish'/, 'A visit must be recorded only after the response finishes.');
-assert.match(serverSource, /contentType\.includes\('text\/html'\)/, 'Only successful HTML pages must be counted.');
-assert.match(serverSource, /const pagePath = req\.path;[\s\S]*recordPageView\(\{ pagePath, newVisitor \}\)/, 'The full path must be captured before mounted routers strip their prefix.');
+assert.match(serverSource, /app\.use\(cookieParser\(\)\);[\s\S]*app\.use\(pbBrowserAnalytics\.middleware\)/, 'Browser analytics must run after cookie parsing.');
+assert.doesNotMatch(serverSource, /pbSiteAnalytics\.recordPageView/, 'The old HTTP-request series must be frozen, not mixed with browser loads.');
+assert.match(serverSource, /pbBrowserAnalytics\.summary\(\)/, 'The panel must expose the independent browser measurement.');
 assert.match(serverSource, /const legacyPBPath = `\/\$\{post\.slug\}`/, 'Previously misplaced El Balcón paths must be recovered.');
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-site-analytics-'));
@@ -73,7 +72,7 @@ const html = renderPBControl({
   artisanEmailAudit:{ counts:{}, issues:[] }
 });
 assert.match(html, /data-tab="estadisticas"/, 'PB Control must expose the analytics tab.');
-assert.match(html, /Visitantes hoy/);
+assert.match(html, /Accesos del día · método anterior/);
 assert.match(html, /Últimos 7 días/);
 assert.match(html, /Últimos 90 días/);
 assert.match(html, /Últimos 12 meses/);
@@ -99,3 +98,12 @@ assert.doesNotMatch(unifiedHtml, /<details class="section">/);
 
 console.log('PB site analytics contract: OK');
 require('./pb-external-metrics.test');
+
+const improved = renderPBControl({counts:{},siteAnalytics:{...summary,browser:{...summary,startedAt:'2026-12-05T14:00:00Z',sources:{'facebook.com':2}}}});
+assert.match(improved, /Visitas · medición mejorada/);
+assert.match(improved, /Navegadores hoy/);
+assert.match(improved, /Páginas visitadas hoy/);
+assert.match(improved, /Historial anterior · contador de solicitudes/);
+assert.match(improved, /no equivalen a personas verificadas/);
+assert.match(improved, /día de activación empieza a la hora indicada/);
+assert.match(serverSource, /app\.get\('\/pb-control\/trafico\.json', requirePBAdmin/, 'Traffic diagnostics must require the normal admin session.');
