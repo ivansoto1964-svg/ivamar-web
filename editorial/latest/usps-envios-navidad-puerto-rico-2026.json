@@ -1,0 +1,24 @@
+{
+  "editorialId": "pb-usps-envios-navidad-puerto-rico-2026",
+  "id": 1796567101001,
+  "slug": "usps-envios-navidad-puerto-rico-2026",
+  "title": "¿Vas a enviar regalos a Puerto Rico? Ground Advantage puede tardar 10 días o más",
+  "summary": "USPS recomienda enviar por Priority Mail a más tardar el 18 de diciembre o por Priority Mail Express el 19. Para Ground Advantage, consulta el estimado por código postal.",
+  "body": "<p>Si tienes una caja de regalos lista para salir de Florida rumbo a Puerto Rico, verifica cuándo se espera que llegue antes de pagar el envío. USPS calcula <strong>10 días o más</strong> para Ground Advantage entre la isla y los 48 estados contiguos. Eso también aplica si envías desde Puerto Rico hacia Florida.</p><h2>Qué cambió el 1 de octubre</h2><p>Según una carta del Congreso, desde el 1 de octubre de 2026 los paquetes Ground Advantage de menos de una libra en esas rutas viajan principalmente por superficie, lo que para Puerto Rico implica un tramo por mar. El 16 de noviembre, el comisionado residente Pablo José Hernández y otros ocho legisladores pidieron a USPS que restableciera el transporte aéreo para los paquetes elegibles.</p><h2>Cuándo enviar para Navidad</h2><ul><li><strong>Jueves 17 de diciembre:</strong> First-Class Mail para cartas y tarjetas.</li><li><strong>Viernes 18 de diciembre:</strong> Priority Mail.</li><li><strong>Sábado 19 de diciembre:</strong> Priority Mail Express.</li><li><strong>Ground Advantage:</strong> USPS pide consultar el estimado para la ruta específica.</li></ul><p>Estas fechas son recomendaciones para que el envío llegue antes del 25. En arroz y habichuelas, ten a mano los códigos postales de salida y llegada, y compara el estimado antes de escoger. La fecha real también puede variar según la hora en que USPS reciba el envío.</p><p><em>Portada: ilustración editorial generada para Planeta Boricua.</em></p><p>Comparte esta guía con tu gente en la isla y en Florida. Suscríbete al boletín de Planeta Boricua y síguenos en redes para más avisos de servicio.</p>",
+  "image": "/images/editorial/usps-envios-navidad-puerto-rico-2026.webp",
+  "publishedAt": "2026-12-06T14:05:00Z",
+  "sources": [
+    {
+      "label": "USPS — fechas recomendadas para Navidad de 2026",
+      "url": "https://www.usps.com/holidayshippingdates/"
+    },
+    {
+      "label": "USPS — estimado por código postal",
+      "url": "https://postcalc.usps.com/ServiceCommitments"
+    },
+    {
+      "label": "Congreso — carta del 16 de noviembre de 2026",
+      "url": "https://tokuda.house.gov/imo/media/doc/Letter%20to%20PMG%20Steiner%20Regarding%20Oct.%201%20Changes%20to%20USPS%20Ground%20Advantage%20Service%20for%20Noncontiguous%20States%20and%20Territories.pdf"
+    }
+  ]
+}
