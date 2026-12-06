@@ -135,9 +135,23 @@
 }
 .viejeyers-home-arrow {
   position: absolute;
-  top: .65rem;
-  right: .85rem;
-  font-size: 1.1rem;
+  top: 1rem;
+  right: .95rem;
+  width: .6rem;
+  height: .6rem;
+  border-top: 2px solid;
+  border-right: 2px solid;
+}
+.viejeyers-home-arrow::after {
+  content: "";
+  position: absolute;
+  top: -.05rem;
+  right: -.05rem;
+  width: .72rem;
+  height: 2px;
+  background: currentColor;
+  transform: rotate(-45deg);
+  transform-origin: right center;
 }
 .viejeyers-home-start {
   margin: 1.5rem 0;
@@ -207,6 +221,7 @@
   .viejeyers-home-cards { grid-template-columns: 1fr; gap: .55rem; }
   .viejeyers-home-cards a { min-height: auto; }
   .viejeyers-home-copy { padding: 1rem; }
+  .viejeyers-home-actions { column-gap: .55rem; }
   .viejeyers-home-headline { max-width: 15ch; text-wrap: wrap; }
 }
 .viejeyers-landing .feature-copy {

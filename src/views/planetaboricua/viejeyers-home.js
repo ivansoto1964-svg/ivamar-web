@@ -59,13 +59,13 @@ function renderTravelHome(language, languageControl) {
       </div>
       <a class="viejeyers-home-photo" href="${c.guidePath}">
         <img src="${homeImage}" width="1600" height="1063" fetchpriority="high" alt="${c.photoAlt}">
-        <span class="viejeyers-home-caption"><span>${c.region}</span><strong>${c.guide}</strong><span class="viejeyers-home-arrow" aria-hidden="true">↗</span></span>
+        <span class="viejeyers-home-caption"><span>${c.region}</span><strong>${c.guide}</strong><span class="viejeyers-home-arrow" aria-hidden="true"></span></span>
       </a>
     </header>
     <section class="viejeyers-home-start" aria-labelledby="viejeyers-start-label">
       <h2 id="viejeyers-start-label">${c.start}</h2>
       <div class="viejeyers-home-cards">
-        ${c.cards.map(([title, description, path]) => `<a href="${path}"><strong>${title}</strong><span>${description}</span><span class="viejeyers-home-arrow" aria-hidden="true">↗</span></a>`).join('')}
+        ${c.cards.map(([title, description, path]) => `<a href="${path}"><strong>${title}</strong><span>${description}</span><span class="viejeyers-home-arrow" aria-hidden="true"></span></a>`).join('')}
       </div>
     </section>
   </div>`;
