@@ -43,6 +43,19 @@ test('Viejeyers publishes matched English editions for the entire travel collect
     assert.ok(spanish.includes(`hreflang="en" href="${origin+englishHome}"`));
     assert.ok(english.includes(`hreflang="es" href="${origin+spanishHome}"`));
     assert.match(english, /45 stories/);
+    for (const [home, label, plan] of [
+      [spanish, '¿Y si nos vamos?', spanishHome + '/planifica'],
+      [english, 'Ready to get away?', englishHome + '/plan'],
+    ]) {
+      assert.ok(home.includes(label));
+      assert.match(home, /src="\/img\/viejeyers-travels\.webp"/);
+      assert.match(home, /class="viejeyers-home-photo"/);
+      assert.ok(home.includes(`href="${plan}"`));
+      assert.ok(home.includes('href="#viejeyers-historias"'));
+      assert.ok(home.includes('id="viejeyers-historias"'));
+    }
+    assert.doesNotMatch(await open(englishHome+'?page=2'), /class="viejeyers-home-hero"/);
+    assert.doesNotMatch(await open(spanishHome+'?q=Arecibo'), /class="viejeyers-home-hero"/);
     assert.match(await open(englishHome+'?topic=travel-advisories'), /Travel advisories/);
     assert.match(await open(englishHome+'?q=Orlando'), /noindex,follow/);
 

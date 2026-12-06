@@ -1,6 +1,7 @@
 'use strict';
 
 const { travelBrandName } = require('./editorial-sections');
+const { homeImage, homeStyles, renderTravelHome } = require('./viejeyers-home');
 const origin = 'https://www.masboricuaqueunmofongo.com';
 const spanishHome = '/turistiando';
 const englishHome = '/en/viejeyers-travels';
@@ -24,12 +25,14 @@ function withSpanishLanguage(html, spanish, english) {
   if (!english || !html.includes('</head>')) return html;
   const control = selector(english, 'es');
   if (!/<h1\b[^>]*>[\s\S]*?<\/h1>/i.test(html)) return html;
-  return html.replace('</head>', alternates(spanish, english) +
-    '<link rel="stylesheet" href="/css/pb-viejeyers-language.css?v=1"></head>')
-    .replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/i, heading => heading + control);
+  const page = html.replace('</head>', alternates(spanish, english) +
+    '<link rel="stylesheet" href="/css/pb-viejeyers-language.css?v=1"></head>');
+  return page.includes('<!--VIEJEYERS_LANGUAGE-->')
+    ? page.replace('<!--VIEJEYERS_LANGUAGE-->', control)
+    : page.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/i, heading => heading + control);
 }
 
-function page({title, description, spanish, english, noindex = false, image, article = false}, content) {
+function page({title, description, spanish, english, noindex = false, image, article = false, landing = false}, content) {
   const canonical = esc(origin + english);
   const socialImage = esc(image && (/^https:\/\//i.test(image) || /^\/(?!\/)/.test(image))
     ? new URL(image, origin).href : origin + '/img/og-planetaboricua.jpg');
@@ -39,8 +42,8 @@ function page({title, description, spanish, english, noindex = false, image, art
 <link rel="canonical" href="${canonical}">${noindex ? '<meta name="robots" content="noindex,follow">' : alternates(spanish, english)}
 <meta property="og:type" content="${article ? 'article' : 'website'}"><meta property="og:locale" content="en_US">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${socialImage}">
-<link rel="stylesheet" href="/css/pb-viejeyers-language.css?v=1"><link rel="stylesheet" href="/css/pb-viejeyers-english.css?v=1">
-</head><body class="viejeyers-en"><a class="vy-skip" href="#vy-main">Skip to content</a>
+<link rel="stylesheet" href="/css/pb-viejeyers-language.css?v=1"><link rel="stylesheet" href="/css/pb-viejeyers-english.css?v=1">${landing ? homeStyles : ''}
+</head><body class="viejeyers-en${landing ? ' viejeyers-landing' : ''}"><a class="vy-skip" href="#vy-main">Skip to content</a>
 <header class="vy-header"><a href="/"><img src="/img/pb-logo-header.webp" width="46" height="39" alt="">Planeta Boricua</a><nav aria-label="Travel navigation"><a href="${englishHome}">Travel stories</a><a href="${englishHome}/plan">Plan your trip</a></nav></header>
 <main id="vy-main">${content}</main>
 <footer class="vy-footer"><p>${travelBrandName} · A Planeta Boricua travel section</p><a href="/">Planeta Boricua</a> <a href="/privacidad-boricua">Privacy <span lang="es">(Español)</span></a></footer>
@@ -56,11 +59,13 @@ function index({posts, topics, current, pageNumber, totalPages, search, results,
   const title = current?.[1] || travelBrandName;
   const description = 'Travel stories and practical guides for retirees ready to explore on their own. From Puerto Rico, Florida and the Caribbean.';
   const chips = [['', 'All stories'], ...topics];
-  return page({title, description, spanish, english, noindex:!!search}, `
-<section class="vy-intro"><p class="vy-category">Travel with Iván Soto</p>
-<h1>${current ? esc(title) : '<img src="/img/viejeyers-travels.webp" width="960" height="320" alt="Viejeyers Travels">'}</h1>
-${selector(spanish, 'en')}<p class="vy-tagline">Travel at your own pace.</p><p>${description}</p></section>
-<section class="vy-tools" aria-label="Find travel stories">
+  const landing = !current && !search && pageNumber === 1;
+  const languageControl = selector(spanish, 'en');
+  const intro = landing ? renderTravelHome('en', languageControl)
+    : `<section class="vy-intro"><h1>${esc(title)}</h1>${languageControl}<p>${description}</p></section>`;
+  return page({title, description, spanish, english, noindex:!!search, landing, image:landing ? homeImage : undefined}, `
+${intro}
+<section class="vy-tools" id="viejeyers-historias" aria-label="Find travel stories">
 <form role="search" action="${englishHome}"><label for="vy-query">Search travel stories</label><div><input type="search" id="vy-query" name="q" value="${esc(search)}" maxlength="100"><button>Search</button></div></form>
 <nav aria-label="Travel topics">${chips.map(([slug,label]) => `<a href="${englishHome}${slug ? '?topic=' + esc(slug) : ''}"${(!current && !slug) || current?.[0] === slug ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav></section>
 <p class="vy-count">${results} ${results === 1 ? 'story' : 'stories'}${search ? ' for “' + esc(search) + '”' : ''}</p>
