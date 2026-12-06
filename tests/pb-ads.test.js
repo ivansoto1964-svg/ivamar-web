@@ -169,9 +169,9 @@ try {
   assert.ok(controlHtml.includes('Portada · Zona intermedia'));
   assert.ok(controlHtml.includes('Portada · Antes del footer'));
   assert.ok(controlHtml.includes('name="sections" value="turistiando"'));
-  assert.ok(controlHtml.includes('Turistiando · Debajo del encabezado'));
-  assert.ok(controlHtml.includes('Turistiando · Dentro del artículo 1'));
-  assert.ok(controlHtml.includes('Turistiando · Dentro del artículo 2'));
+  assert.ok(controlHtml.includes('Viejeyers Travels · Debajo del encabezado'));
+  assert.ok(controlHtml.includes('Viejeyers Travels · Dentro del artículo 1'));
+  assert.ok(controlHtml.includes('Viejeyers Travels · Dentro del artículo 2'));
   assert.ok(controlHtml.includes('hora de Puerto Rico'));
   assert.ok(controlHtml.includes('Información comercial interna'));
   assert.ok(controlHtml.includes('Descargar informe comercial CSV'));
