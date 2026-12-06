@@ -179,7 +179,10 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
    const archive=page===1&&!search?filtered.slice(perPage):[];
    const archiveNote=`${views(caribexMetrics.blogViews)} vistas históricas de Turistiando según Blogger al ${dateLabel(caribexMetrics.capturedOn)}. Las publicaciones conservan sus fechas originales.`;
    const html=renderEditorialIndex(visible,page,totalPages,category,search,categories,filtered.length,archive,{travel:true,archiveNote});
-   const pageWithBooking=html.replace('</head>','<link rel="stylesheet" href="/css/pb-travel-booking.css?v=1"></head>').replace('<div class="tools">',travelBooking.teaser()+'<div class="tools">');
+   const landing=!category&&!search&&page===1;
+   const pageWithBooking=landing ? html : html
+     .replace('</head>','<link rel="stylesheet" href="/css/pb-travel-booking.css?v=1"></head>')
+     .replace('<div class="tools">',travelBooking.teaser()+'<div class="tools">');
    res.send(english.withSpanishIndex(pageWithBooking,category,page,search));
  });
  r.get('/turistiando/:id',(req,res,next)=>{
