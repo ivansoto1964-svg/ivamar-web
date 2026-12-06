@@ -29,7 +29,7 @@ function init(){
 function get(id){if(!valid(id))return null;try{return JSON.parse(fs.readFileSync(path.join(ROOT,id+'.json'),'utf8'));}catch(e){if(e.code==='ENOENT')return null;throw e;}}
 function all(){init();return fs.readdirSync(ROOT).filter(x=>/^(caribex|viaje)-[a-f0-9]{16}\.json$/.test(x)).map(x=>get(x.slice(0,-5))).filter(Boolean).sort((a,b)=>String(b.originalDate).localeCompare(String(a.originalDate)));}
 function save(p){if(!valid(p.id))throw Error('Identificador inválido');init();const f=path.join(ROOT,p.id+'.json'),tmp=f+'.'+crypto.randomBytes(8).toString('hex')+'.tmp';try{fs.writeFileSync(tmp,JSON.stringify(p,null,2),{flag:'wx',mode:0o600});fs.renameSync(tmp,f);}finally{fs.rmSync(tmp,{force:true});}}
-function layout(title,body){return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Planeta Boricua</title><meta name="description" content="Turistiando con Iván Soto: experiencias, destinos e historias de viaje."><style>body{font:17px/1.6 system-ui;color:#19394c;background:#f8f9f6;margin:0}main{max-width:850px;padding:25px;margin:auto}a{color:#08757b}article,.card{background:white;border:1px solid #ddd;border-radius:12px;padding:22px;margin:14px 0}input,textarea,select{box-sizing:border-box;display:block;width:100%;font:16px system-ui;padding:12px;margin:6px 0 18px}textarea{height:340px}button{background:#08757b;color:white;padding:12px;border:0;border-radius:8px;cursor:pointer}img{max-width:100%;height:auto}label{font-weight:bold} .muted{color:#5b6d75}</style></head><body><main>${body}</main></body></html>`;}
+function layout(title,body){return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | Planeta Boricua</title><meta name="description" content="Viejeyers Travels con Iván Soto: experiencias, destinos e historias de viaje."><style>body{font:17px/1.6 system-ui;color:#19394c;background:#f8f9f6;margin:0}main{max-width:850px;padding:25px;margin:auto}a{color:#08757b}article,.card{background:white;border:1px solid #ddd;border-radius:12px;padding:22px;margin:14px 0}input,textarea,select{box-sizing:border-box;display:block;width:100%;font:16px system-ui;padding:12px;margin:6px 0 18px}textarea{height:340px}button{background:#08757b;color:white;padding:12px;border:0;border-radius:8px;cursor:pointer}img{max-width:100%;height:auto}label{font-weight:bold} .muted{color:#5b6d75}</style></head><body><main>${body}</main></body></html>`;}
 const archiveSections=[
   ['destinos','Destinos y rutas'],
   ['cultura','Historias y cultura'],
@@ -186,14 +186,14 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
      post,pbViews:siteViews[`/turistiando/${post.id}`]||0,
      bloggerViews:caribexMetrics.articleViews[post.id],
    }));
-   res.send(travelLayout('Métricas de Turistiando',`
-     <a href="/pb-control/turismo">← Turistiando</a><h1>Métricas de Turistiando</h1>
+   res.send(travelLayout('Métricas de Viejeyers Travels',`
+     <a href="/pb-control/turismo">← Viejeyers Travels</a><h1>Métricas de Viejeyers Travels</h1>
      <p><strong>${views(caribexMetrics.blogViews)}</strong> vistas históricas de Turistiando, según Blogger al ${postDate(caribexMetrics.capturedOn)}.</p>
-     <p><strong>${views(rows.reduce((total,row)=>total+row.pbViews,0))}</strong> vistas registradas en PB en las publicaciones de Turistiando.</p>
+     <p><strong>${views(rows.reduce((total,row)=>total+row.pbViews,0))}</strong> vistas registradas en PB en las publicaciones de Viejeyers Travels.</p>
      <table class="travel-report"><thead><tr><th scope="col">Artículo</th><th scope="col">Vistas históricas en Blogger</th><th scope="col">Vistas en PB</th></tr></thead>
      <tbody>${rows.map(({post,pbViews,bloggerViews})=>`<tr><th scope="row"><a href="/turistiando/${post.id}">${esc(post.title)}</a></th><td>${views(bloggerViews)}</td><td>${views(pbViews)}</td></tr>`).join('')}</tbody></table>`));
  });
- r.get('/pb-control/turismo',safe,requireAdmin,(req,res)=>res.send(layout('Turistiando · Panel',`<a href="/pb-control">← Panel de control</a><h1>Turistiando</h1><p><a href="/pb-control/turismo/vista-previa">Ver vista privada de Turistiando</a> · <a href="/pb-control/turismo/metricas">Ver métricas de Turistiando</a> · <a href="/pb-control/ads">Gestionar publicidad</a></p><form method="post" action="/pb-control/turismo/nuevo"><input type="hidden" name="csrf" value="${esc(req.pbAdminSession.csrf)}"><button>Crear artículo nuevo</button></form><p>Las fichas públicas de Turistiando incluyen el artículo completo en español. El campo Contenido permite editar la introducción de cada ficha.</p>${all().map(p=>`<article><a href="/pb-control/turismo/${p.id}">${esc(p.title)}</a> · ${esc(p.originalDate)} · ${p.status==='draft'?'Borrador':'Publicado'} · ${esc(p.language)}</article>`).join('')}`)));
+ r.get('/pb-control/turismo',safe,requireAdmin,(req,res)=>res.send(layout('Viejeyers Travels · Panel',`<a href="/pb-control">← Panel de control</a><h1>Viejeyers Travels</h1><p><a href="/pb-control/turismo/vista-previa">Ver vista privada de Viejeyers Travels</a> · <a href="/pb-control/turismo/metricas">Ver métricas de Viejeyers Travels</a> · <a href="/pb-control/ads">Gestionar publicidad</a></p><form method="post" action="/pb-control/turismo/nuevo"><input type="hidden" name="csrf" value="${esc(req.pbAdminSession.csrf)}"><button>Crear artículo nuevo</button></form><p>Las fichas públicas de Viejeyers Travels incluyen el artículo completo en español. El campo Contenido permite editar la introducción de cada ficha.</p>${all().map(p=>`<article><a href="/pb-control/turismo/${p.id}">${esc(p.title)}</a> · ${esc(p.originalDate)} · ${p.status==='draft'?'Borrador':'Publicado'} · ${esc(p.language)}</article>`).join('')}`)));
  // Private review is restricted to administrators; drafts never use public URLs.
  const reviewable=p=>p.language==='es'&&!/^\[(?:fusionar|integrado)\b/i.test(String(p.title||''));
  const previewLayout=(title,body)=>layout(title,body).replace('</head>',`<style>
@@ -209,9 +209,9 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
  const previewImg=p=>/^https:\/\//i.test(String(p.image||''))?`<img src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';
  r.get('/pb-control/turismo/vista-previa',safe,requireAdmin,(req,res)=>{
    const posts=all().filter(reviewable);
-   res.send(previewLayout('Vista previa privada · Turistiando',`
+   res.send(previewLayout('Vista previa privada · Viejeyers Travels',`
    <div class="preview-top"><a href="/pb-control/turismo">← Volver al panel</a><span>Vista privada · Solo administración</span></div>
-   <header class="preview-intro"><img src="/img/turistiando-logo.png" alt="Turistiando con Iván Soto"><h1>Turistiando con Iván Soto</h1><p>Viajes, lugares y experiencias para descubrir a nuestro ritmo.</p></header>
+   <header class="preview-intro"><img src="/img/viejeyers-travels.webp" alt="Viejeyers Travels con Iván Soto"><h1>Viejeyers Travels con Iván Soto</h1><p>Viajes, lugares y experiencias para descubrir a nuestro ritmo.</p></header>
    <p class="preview-note">Vista de revisión: aquí también aparecen borradores. Los artículos señalados para fusionar o ya integrados no aparecen en esta vista.</p>
    <div class="preview-grid">${posts.map(p=>`<article class="preview-card">${previewImg(p)}<div><h2><a href="/pb-control/turismo/vista-previa/${esc(p.id)}">${esc(p.title)}</a></h2><p>${esc(p.originalDate)} · ${p.status==='published'?'Publicado':'Borrador'}</p></div></article>`).join('')||'<p>Aún no hay artículos disponibles para revisar.</p>'}</div>`));
  });
@@ -220,7 +220,7 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
    init();
    const p=get(req.params.id);if(!p||!reviewable(p))return res.sendStatus(404);
    res.send(previewLayout(p.title,`
-   <div class="preview-top"><a href="/pb-control/turismo/vista-previa">← Vista de Turistiando</a><a href="/pb-control/turismo/${esc(p.id)}">Editar artículo</a></div>
+   <div class="preview-top"><a href="/pb-control/turismo/vista-previa">← Vista de Viejeyers Travels</a><a href="/pb-control/turismo/${esc(p.id)}">Editar artículo</a></div>
    <article class="preview-article"><p class="preview-note">Vista privada · ${p.status==='published'?'Publicado':'Borrador'}</p><h1>${esc(p.title)}</h1><p class="muted">${esc(p.originalDate)}</p>${previewImg(p)}<div>${esc(p.body)}</div></article>`));
  });
  r.post('/pb-control/turismo/nuevo',safe,requireAdmin,requireAdminCsrf,(req,res)=>{const id='viaje-'+crypto.randomBytes(8).toString('hex');const now=new Date().toISOString();save({id,title:'Artículo nuevo',originalTitle:'Artículo nuevo',originalDate:now.slice(0,10),image:'',body:'',status:'draft',language:'es',sourceId:'',updatedAt:now});res.redirect('/pb-control/turismo/'+id);});

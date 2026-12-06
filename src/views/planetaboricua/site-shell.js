@@ -1,4 +1,4 @@
-const { editorialSections } = require('./editorial-sections');
+const { editorialSections, travelBrandName } = require('./editorial-sections');
 const { navIcon } = require('./nav-icons');
 const { withGetYourGuide } = require('./getyourguide');
 const { renderSubscriberForm } = require('./subscriber-form');
@@ -97,7 +97,7 @@ function withPBSiteShell(html, pathname) {
     const related = [
       ['/lo-mas-reciente','Lee las últimas noticias','Read the latest news'],
       ['/blog','Historias de El Balcón','Stories from El Balcón'],
-      ['/turistiando','Explora Turistiando','Explore Turistiando'],
+      ['/turistiando',`Explora ${travelBrandName}`,`Explore ${travelBrandName}`],
       ['/agenda-boricua','Busca actividades','Find events'],
       ['/feria-artesanos','Conoce a los artesanos','Meet the artisans']
     ].filter(([href]) => current !== href && !current.startsWith(href+'/')).slice(0,3);

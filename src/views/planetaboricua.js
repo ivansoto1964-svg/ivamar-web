@@ -1,3 +1,4 @@
+const { travelBrandName } = require('./planetaboricua/editorial-sections');
 const { renderPBSocialFollow } = require('./planetaboricua/social-follow');
 const { renderPBSiteFooter } = require('./planetaboricua/site-footer');
 const { renderStay22 } = require('./planetaboricua/stay22');
@@ -436,7 +437,7 @@ ${renderStay22()}
 <section class="latest-home" id="turistiando-portada" aria-labelledby="home-travel-title">
   <div class="latest-home-inner">
     <div class="sec-divider-inner">
-      <h2 id="home-travel-title" class="sec-divider-label">Turistiando con Iván Soto</h2>
+      <h2 id="home-travel-title" class="sec-divider-label">${travelBrandName}</h2>
       <div class="sec-divider-line"></div>
       <a href="/turistiando" class="sec-divider-link">Ver todos →</a>
     </div>
