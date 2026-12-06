@@ -1,0 +1,35 @@
+.viejeyers-language {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  font: 700 .84rem/1.2 system-ui, sans-serif;
+  margin: .85rem 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  position: static;
+}
+.viejeyers-language a,
+.viejeyers-language span {
+  align-items: center;
+  background: #fffdf8;
+  border: 1px solid #b5c7c5;
+  border-radius: .35rem;
+  color: #173f46;
+  display: inline-flex;
+  min-height: 2.6rem;
+  padding: .45rem .85rem;
+}
+.viejeyers-language a[lang] {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.viejeyers-language [aria-current="page"] {
+  background: #173f46;
+  border-color: #173f46;
+  color: #fff;
+}
+.viejeyers-language a:focus-visible {
+  outline: 3px solid #b84c34;
+  outline-offset: 2px;
+}

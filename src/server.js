@@ -151,7 +151,8 @@ app.use((req, res, next) => {
         .replace(/href=(['"])\/privacidad\1/g, 'href=$1/privacidad-boricua$1')
         .replace(/connect@ivamarai\.com/gi, 'masboricuaqueunmofongo@gmail.com');
       const privatePath = /^\/crea-tu-menu\/(?:acceso|servicios|tienda|panel)(?:\/|$)/.test(publicPath) || req.path === '/turistiando/presentacion' || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(String(req.path || '')) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path) || pbGroupRoutes.privatePath(req.path);
-      if (!privatePath) {
+      const englishTravelPage = /^\/en\/viejeyers-travels(?:\/|$)/.test(publicPath) && /<html\b[^>]*\blang=["']en["']/i.test(body);
+      if (!privatePath && !englishTravelPage) {
         if (res.statusCode === 200) body = withBusinessPromo(body, publicPath, pbBusinessPages?.publicCheckoutTerms());
         body = withPBSiteFooter(body, { social: renderPBSocialFollow() });
         body = withPBSiteShell(body, publicPath);
@@ -161,6 +162,11 @@ app.use((req, res, next) => {
         }
         const adsensePrivate = pbTalent.isPrivatePath(publicPath) || pbBusinessRoutes.privatePath(publicPath) || pbGroupRoutes.privatePath(publicPath) || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(publicPath) || publicPath === '/turistiando/presentacion';
         if (!res.locals.skipAdSense) body = withPBAdSense(body, {hostname:host,statusCode:res.statusCode,privatePage:adsensePrivate});
+        if (res.statusCode === 200 && /^\/(?:blog|lo-mas-reciente)\/[a-z0-9-]+\/?$/.test(publicPath)) {
+          body = pbTourismSection.spanishTravelPage(body, publicPath.replace(/\/$/, ''));
+        }
+      } else if (englishTravelPage && !res.locals.skipAdSense) {
+        body = withPBAdSense(body, {hostname:host,statusCode:res.statusCode,privatePage:false});
       }
     }
     return send(body);
@@ -3388,7 +3394,7 @@ app.get("/sitemap.xml", async (req, res) => {
   const townUrls = ['', ...Object.keys(pbTownDirectory)]
     .map(slug => `<url><loc>https://www.masboricuaqueunmofongo.com/pueblos/${slug ? slug + '/' : ''}</loc></url>`).join('');
   res.set('Content-Type','application/xml');
-  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao/florida-central</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap()}</urlset>`);
+  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao/florida-central</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap({blog:pbBlogStore.loadPosts(),latest:readPBLatest('approved.json')})}</urlset>`);
 });
 
 app.get('/sala-de-prensa', (_req, res) => res.send(salaPrensaPB()));
