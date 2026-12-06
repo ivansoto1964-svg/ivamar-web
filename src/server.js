@@ -101,12 +101,13 @@ const RETIRED_PATHS = [
   '/es', '/en', '/about', '/sobre-nosotros', '/contact', '/privacy', '/terms'
 ];
 const RETIRED_EXACT_PATHS = new Set(['/admin']);
+const isViejeyersEnglishPath = path => /^\/en\/viejeyers-travels(?:\/|$)/i.test(path);
 
 app.use((req, res, next) => {
   const host = String(req.hostname || '').toLowerCase();
   const path = String(req.path || '/');
   const retiredPath = RETIRED_EXACT_PATHS.has(path) || RETIRED_PATHS.some(prefix => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}-`));
-  if (!RETIRED_HOSTS.has(host) && !retiredPath) return next();
+  if (!RETIRED_HOSTS.has(host) && (!retiredPath || isViejeyersEnglishPath(path))) return next();
 
   res.set('Cache-Control', 'no-store');
   if (path.startsWith('/api/')) {
@@ -151,7 +152,7 @@ app.use((req, res, next) => {
         .replace(/href=(['"])\/privacidad\1/g, 'href=$1/privacidad-boricua$1')
         .replace(/connect@ivamarai\.com/gi, 'masboricuaqueunmofongo@gmail.com');
       const privatePath = /^\/crea-tu-menu\/(?:acceso|servicios|tienda|panel)(?:\/|$)/.test(publicPath) || req.path === '/turistiando/presentacion' || /^\/(?:pb-control|api|auth)(?:\/|$)/.test(String(req.path || '')) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path) || pbGroupRoutes.privatePath(req.path);
-      const englishTravelPage = /^\/en\/viejeyers-travels(?:\/|$)/.test(publicPath) && /<html\b[^>]*\blang=["']en["']/i.test(body);
+      const englishTravelPage = isViejeyersEnglishPath(publicPath) && /<html\b[^>]*\blang=["']en["']/i.test(body);
       if (!privatePath && !englishTravelPage) {
         if (res.statusCode === 200) body = withBusinessPromo(body, publicPath, pbBusinessPages?.publicCheckoutTerms());
         body = withPBSiteFooter(body, { social: renderPBSocialFollow() });
