@@ -27,7 +27,7 @@ module.exports = function renderPBIndex(posts,page,totalPages,category,search,ca
   const pageUrl = number => `${base}${base.includes('?')?'&amp;':'?'}page=${number}`;
   const pagination = totalPages > 1 ? `<nav class="pagination" aria-label="Páginas">${page>1?`<a href="${pageUrl(page-1)}">← Anterior</a>`:'<span></span>'}<strong>Página ${page} de ${totalPages}</strong>${page<totalPages?`<a href="${pageUrl(page+1)}">Siguiente →</a>`:'<span></span>'}</nav>` : '';
   const pageTitle = search ? `Resultados para “${esc(search)}”` : category ? esc(categories.find(name => categorySlug(name)===category) || 'Categoría') : travel ? travelBrandName : 'Los Temas del Balcón';
-  const description = travel ? 'Guías y crónicas para quienes se retiraron y quieren viajar por su cuenta. Con Iván Soto, desde Puerto Rico, Florida Central y el Caribe.' : 'Historias, cultura, memoria, sabor y guías útiles escritas desde adentro de la experiencia boricua.';
+  const description = travel ? 'Guías y crónicas para quienes se retiraron y quieren viajar por su cuenta. Desde Puerto Rico, Florida Central y el Caribe.' : 'Historias, cultura, memoria, sabor y guías útiles escritas desde adentro de la experiencia boricua.';
   const showTravelLogo = travel && !category && !search && page === 1;
   const mastheadTitle = showTravelLogo
     ? `<img class="travel-masthead-logo" src="/img/viejeyers-travels.webp" width="960" height="320" alt="${travelBrandName}">`
