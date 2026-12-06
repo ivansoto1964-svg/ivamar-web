@@ -29,4 +29,4 @@ function editorialCategory(title = "", labels = []) {
   return "Cultura e identidad";
 }
 
-module.exports = { CATEGORIES, categorySlug, editorialCategory };
+module.exports = { CATEGORIES, plain, categorySlug, editorialCategory };

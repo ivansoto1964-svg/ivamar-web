@@ -69,7 +69,7 @@ function advisory(publishedAt, days) {
   return {category:'Avisos de viaje', until:dayKey.format(expiry)};
 }
 
-function linkedTravelPosts({blog = [],latest = [], now = new Date()} = {}) {
+function linkedTravelPosts({blog = [],latest = [], now = new Date(), includeExpired = false} = {}) {
   const today = dayKey.format(now);
   const articles = new Map();
   for (const [section, posts] of Object.entries({blog,latest})) {
@@ -81,7 +81,7 @@ function linkedTravelPosts({blog = [],latest = [], now = new Date()} = {}) {
       if (!Number.isFinite(published.valueOf()) || published > now) continue;
       const href = path+'/'+item.slug;
       const selection = curated.get(href) || classify(item,section,published);
-      if (!selection || (selection.until && selection.until<today)) continue;
+      if (!selection || (!includeExpired && selection.until && selection.until<today)) continue;
       const {category,until}=selection;
       articles.set(href,{
         href, sourceLabel:label, slug:item.slug, title:item.title, image:item.image,

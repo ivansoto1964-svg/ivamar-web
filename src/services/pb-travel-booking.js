@@ -10,11 +10,16 @@ const links = {
   kennedy: {provider:'GetYourGuide', label:'Consultar entrada a Kennedy Space Center', path:'merritt-island-l163722/merritt-island-kennedy-space-center-visitor-complex-ticket-t172620/'},
   oeste: {provider:'Expedia', label:'Comparar los cuatro alojamientos en Expedia', url:'https://expedia.com/affiliate/CveAXOc'}
 };
-function affiliateLink(key, campaign) {
+const affiliateLabelsEn = {
+  sanjuan:'Browse tours from San Juan', fajardo:'Browse activities in Fajardo',
+  orlando:'Compare Orlando tickets and activities', tampa:'Browse Tampa activities',
+  kennedy:'Check Kennedy Space Center admission', oeste:'Compare four stays on Expedia',
+};
+function affiliateLink(key, campaign, language = 'es') {
   const item=links[key]; if(!item) return '';
-  const url=new URL(item.url || 'https://www.getyourguide.com/'+item.path);
+  const url=new URL(item.url || 'https://www.getyourguide.com/'+item.path.replace(/^es-es\//, language === 'en' ? '' : 'es-es/'));
   if(item.path){url.searchParams.set('partner_id',PARTNER);url.searchParams.set('cmp','pb-turistiando-'+campaign);url.searchParams.set('currency','USD');}
-  return `<a class="travel-booking-button" href="${esc(url.href)}" rel="sponsored noopener noreferrer" target="_blank" data-pb-travel-provider="${esc(item.provider)}" data-pb-travel-offer="${esc(key)}" data-pb-travel-guide="${esc(campaign)}">${esc(item.label)} ↗</a>`;
+  return `<a class="travel-booking-button" href="${esc(url.href)}" rel="sponsored noopener noreferrer" target="_blank" data-pb-travel-provider="${esc(item.provider)}" data-pb-travel-offer="${esc(key)}" data-pb-travel-guide="${esc(campaign)}">${esc(language === 'en' ? affiliateLabelsEn[key] : item.label)} ↗</a>`;
 }
 const guides = [
   {slug:'excursiones-puerto-rico', title:'Puerto Rico: escoge una excursión que vaya contigo', summary:'Historia, naturaleza o mar: empieza por el tipo de día que quieres tener.', keys:['sanjuan','fajardo'], body:`<h2>Si prefieres historia y sabores</h2><p>Una caminata guiada por San Juan puede ayudarte a conocer el lugar con contexto. Compara el idioma, la duración, el punto de encuentro y si las degustaciones están incluidas. Un recorrido a pie puede tener cuestas y adoquines: pregunta por accesibilidad y pausas si alguien del grupo las necesita.</p><h2>Si quieres naturaleza con transporte</h2><p>Al buscar una excursión desde San Juan, distingue entre recogido en el hotel y encuentro en otro punto. Mira el tiempo total del paseo, cuánto se camina y si hay actividades de agua. No des por hecho que una excursión anunciada como El Yunque recorre los mismos lugares que otra.</p><h2>Si el plan es salir al mar</h2><p>En Fajardo encontrarás opciones de paseos, esnórquel y excursiones. Confirma desde qué marina salen, la edad mínima, si exigen saber nadar, el equipo incluido y qué pasa si el operador cancela por el tiempo. El nombre de una isla en la descripción no garantiza desembarco en cualquier condición.</p><h2>Antes de pagar</h2><p>Compara el total para todo el grupo y lee la política de cancelación de esa actividad. Un precio por persona puede dejar fuera transporte, comida o propinas. Guarda la confirmación y el contacto del operador.</p>`},

@@ -6,6 +6,7 @@ const {linkedTravelPosts}=require('./pb-travel-index');
 const renderEditorialIndex=require('../views/pb-blog/index');
 const renderEditorialPost=require('../views/pb-blog/post');
 const travelBooking=require('./pb-travel-booking');
+const english=require('./pb-viejeyers-english');
 const {categorySlug}=require('../utils/pb-editorial');
 const caribexMetrics=require('../../data/pb-caribex-metrics.json');
 const caribexPosts=require('../../data/pb-turistiando/archivo-caribex.json');
@@ -123,17 +124,42 @@ function editorialPost(post,coverSize=640){
 function publicEditorialPosts() {
    return all().filter(isPublic).map(post=>editorialPost(post));
 }
+function englishStories(editorial, {includeExpired = false} = {}) {
+  return publicEditorialPosts()
+    .concat(linkedTravelPosts({...editorial,includeExpired}))
+    .map(english.englishArticle)
+    .filter(Boolean)
+    .sort((a,b)=>Date.parse(b.dateISO)-Date.parse(a.dateISO));
+}
+function spanishTravelPage(html, path) {
+  return english.withSpanishLanguage(html, path, english.translatedPath(path));
+}
 function travelLayout(title,body){
   return layout(title,body).replace('</head>',`<style>
     .travel-report td,.travel-report th{padding:.6rem .8rem;border-bottom:1px solid #ddd;text-align:left}
   </style></head>`);
 }
 function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial=()=>({}),ads}){const r=express.Router();const safe=(req,res,next)=>{res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow'});next()};
- r.get('/turistiando/planifica',(_req,res)=>res.send(travelBooking.render()));
+ const enRoot=english.englishHome;
+ r.get(enRoot, (req,res)=>res.send(english.renderIndex(englishStories(loadEditorial()),req.query)));
+ r.get(enRoot + '/plan', (_req,res)=>res.send(english.renderPlanning(english.guides)));
+ r.get(enRoot + '/plan/:slug', (req,res,next)=>{
+   const guide=english.guides.find(item=>item.english===enRoot+'/plan/'+req.params.slug);
+   if(!guide)return next();
+   res.send(english.renderArticle(guide));
+ });
+ r.get(enRoot + '/:slug', (req,res,next)=>{
+   const path=enRoot+'/'+req.params.slug;
+   const story=englishStories(loadEditorial(),{includeExpired:true}).find(item=>item.english===path);
+   if(!story)return next();
+   if(req.params.slug==='st-maarten-from-orlando')res.locals.skipAdSense=true;
+   res.send(english.renderArticle(story));
+ });
+ r.get('/turistiando/planifica',(_req,res)=>res.send(spanishTravelPage(travelBooking.render(),'/turistiando/planifica')));
  r.get('/turistiando/planifica/:slug',(req,res,next)=>{
    const guide=travelBooking.guides.find(item=>item.slug===req.params.slug);
    if(!guide)return next();
-   res.send(travelBooking.render(guide));
+   res.send(spanishTravelPage(travelBooking.render(guide),'/turistiando/planifica/'+guide.slug));
  });
  r.get('/turistiando',(req,res)=>{
    const posts=publicEditorialPosts().concat(linkedTravelPosts(loadEditorial()))
@@ -153,7 +179,8 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
    const archive=page===1&&!search?filtered.slice(perPage):[];
    const archiveNote=`${views(caribexMetrics.blogViews)} vistas históricas de Turistiando según Blogger al ${dateLabel(caribexMetrics.capturedOn)}. Las publicaciones conservan sus fechas originales.`;
    const html=renderEditorialIndex(visible,page,totalPages,category,search,categories,filtered.length,archive,{travel:true,archiveNote});
-   res.send(html.replace('</head>','<link rel="stylesheet" href="/css/pb-travel-booking.css?v=1"></head>').replace('<div class="tools">',travelBooking.teaser()+'<div class="tools">'));
+   const pageWithBooking=html.replace('</head>','<link rel="stylesheet" href="/css/pb-travel-booking.css?v=1"></head>').replace('<div class="tools">',travelBooking.teaser()+'<div class="tools">');
+   res.send(english.withSpanishIndex(pageWithBooking,category,page,search));
  });
  r.get('/turistiando/:id',(req,res,next)=>{
    const post=publicPost(req.params.id);
@@ -175,9 +202,10 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
    const top=articleAds?.select({...context,placement:'turistiando.top'});
    const first=articleAds?.select({...context,placement:'turistiando.inline_1',excludeIds:[top?.id].filter(Boolean)});
    const second=articleAds?.select({...context,placement:'turistiando.inline_2',excludeIds:[top?.id,first?.id].filter(Boolean)});
-   res.send(renderEditorialPost(article,related,prev&&editorialPost(prev),nextPost&&editorialPost(nextPost),
+   const page=renderEditorialPost(article,related,prev&&editorialPost(prev),nextPost&&editorialPost(nextPost),
      loadComments(post.id),[],{top,first,second},{travel:true,stay22:!exclusiveOffer})
-     .replace('</head>','<link rel="stylesheet" href="/css/pb-travel-booking.css?v=1"></head>'));
+     .replace('</head>','<link rel="stylesheet" href="/css/pb-travel-booking.css?v=1"></head>');
+   res.send(spanishTravelPage(page,'/turistiando/'+post.id));
  });
  r.get('/pb-control/turismo/metricas',safe,requireAdmin,(_req,res)=>{
    const siteViews=siteAnalytics.summary().allTime.pages;
@@ -226,5 +254,5 @@ function router({requireAdmin,requireAdminCsrf,loadComments=()=>[],loadEditorial
  r.post('/pb-control/turismo/nuevo',safe,requireAdmin,requireAdminCsrf,(req,res)=>{const id='viaje-'+crypto.randomBytes(8).toString('hex');const now=new Date().toISOString();save({id,title:'Artículo nuevo',originalTitle:'Artículo nuevo',originalDate:now.slice(0,10),image:'',body:'',status:'draft',language:'es',sourceId:'',updatedAt:now});res.redirect('/pb-control/turismo/'+id);});
  r.get('/pb-control/turismo/:id',safe,requireAdmin,(req,res)=>{const p=get(req.params.id);if(!p)return res.sendStatus(404);res.send(layout('Editar artículo',`<a href="/pb-control/turismo">← Artículos</a><h1>Editar artículo</h1><p>Original: ${esc(p.originalTitle)} · ${esc(p.originalDate)}</p><form method="post"><input type="hidden" name="csrf" value="${esc(req.pbAdminSession.csrf)}"><label>Título<input name="title" required maxlength="180" value="${esc(p.title)}"></label><label>Fecha original<input type="date" name="originalDate" value="${esc(p.originalDate)}"></label><label>Imagen (enlace HTTPS)<input name="image" type="url" maxlength="2000" value="${esc(p.image)}"></label><label>Contenido<textarea name="body" required maxlength="30000">${esc(p.body)}</textarea></label><label>Idioma<select name="language"><option value="en" ${p.language==='en'?'selected':''}>Inglés original</option><option value="es" ${p.language==='es'?'selected':''}>Español revisado</option></select></label><label>Estado<select name="status"><option value="draft" ${p.status==='draft'?'selected':''}>Borrador</option><option value="published" ${p.status==='published'&&p.language==='es'?'selected':''}>Publicado</option></select></label><p>Para publicar, selecciona Español revisado. Comprueba los datos y la imagen.</p><button>Guardar</button></form>`));});
  r.post('/pb-control/turismo/:id',safe,requireAdmin,requireAdminCsrf,(req,res)=>{const p=get(req.params.id);if(!p)return res.sendStatus(404);const {title,body,language,status,originalDate,image}=req.body;if(typeof title!=='string'||!title.trim()||title.length>180||typeof body!=='string'||!body.trim()||body.length>30000||!['es','en'].includes(language)||!['draft','published'].includes(status)||!/^\d{4}-\d{2}-\d{2}$/.test(originalDate))return res.status(400).send('Datos inválidos.');if(typeof image!=='string'||image.length>2000||(image&&!/^https:\/\//i.test(image)))return res.status(400).send('Enlace de imagen inválido.');if(status==='published'&&language!=='es')return res.status(400).send('Revisa y traduce al español antes de publicar.');save({...p,title:title.trim(),body:body.trim(),image:image.trim(),language,status,originalDate,updatedAt:new Date().toISOString()});res.redirect('/pb-control/turismo/'+p.id);});return r;}
-function sitemap(){return '<url><loc>https://www.masboricuaqueunmofongo.com/turistiando</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/turistiando/planifica</loc></url>'+travelBooking.guides.map(g=>`<url><loc>https://www.masboricuaqueunmofongo.com/turistiando/planifica/${g.slug}</loc></url>`).join('')+all().filter(isPublic).map(p=>`<url><loc>https://www.masboricuaqueunmofongo.com/turistiando/${p.id}</loc></url>`).join('');}
-module.exports={router,all,get,save,sitemap,publicPost,publicEditorialPosts};
+function sitemap(editorial){return '<url><loc>https://www.masboricuaqueunmofongo.com/turistiando</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/turistiando/planifica</loc></url>'+travelBooking.guides.map(g=>`<url><loc>https://www.masboricuaqueunmofongo.com/turistiando/planifica/${g.slug}</loc></url>`).join('')+all().filter(isPublic).map(p=>`<url><loc>https://www.masboricuaqueunmofongo.com/turistiando/${p.id}</loc></url>`).join('')+english.sitemap(englishStories(editorial,{includeExpired:true}));}
+module.exports={router,all,get,save,sitemap,spanishTravelPage,publicPost,publicEditorialPosts};
