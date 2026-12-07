@@ -10,7 +10,7 @@ const english=require('./pb-viejeyers-english');
 const {categorySlug}=require('../utils/pb-editorial');
 const caribexMetrics=require('../../data/pb-caribex-metrics.json');
 const caribexPosts=require('../../data/pb-turistiando/archivo-caribex.json');
-const {covers:travelCovers,credits:travelCoverCredits}=require('../../data/pb-turistiando-portadas.json');
+const {covers:travelCovers,credits:travelCoverCredits,featuredCovers:featuredTravelCovers}=require('../../data/pb-turistiando-portadas.json');
 const caribexSpanish=require('../../data/pb-caribex-es.json');
 const caribexRoutes=new Map(caribexPosts.map(post=>[post.originalUrl,`/turistiando/${post.id}`]));
 const ROOT=process.env.PB_TOURISM_DATA_DIR||'/data/pb-turismo';const SEED_DIR=path.join(__dirname,'../../data/pb-turistiando');
@@ -111,7 +111,7 @@ function editorialPost(post,coverSize=640){
   const archiveNote=Number.isInteger(historicalViews)
     ? `Publicado originalmente en Blogger. ${views(historicalViews)} vistas históricas de Turistiando al ${dateLabel(caribexMetrics.capturedOn)}.`
     : '';
-  const selectedCover=post.image||travelCovers[post.id]||'';
+  const selectedCover=featuredTravelCovers?.[post.id]||post.image||travelCovers[post.id]||'';
   const credit=travelCoverCredits[selectedCover];
   const originalCover=selectedCover.replace(/\/(?:s\d+|w\d+-h\d+)\//,`/s${coverSize}/`);
   return {

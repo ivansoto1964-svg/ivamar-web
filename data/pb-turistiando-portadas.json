@@ -50,6 +50,14 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
       "alt": "Calle de Carretero en Getsemaní, Cartagena"
+    },
+    "/images/editorial/viejeyers-grand-canyon-railway.webp": {
+      "author": "Archivo personal de Iván Soto",
+      "license": "Fotografía personal editada",
+      "alt": "Iván y Tere en una foto de recuerdo del Grand Canyon Railway"
     }
+  },
+  "featuredCovers": {
+    "viaje-942f18a6bd3ce570": "/images/editorial/viejeyers-grand-canyon-railway.webp"
   }
 }
