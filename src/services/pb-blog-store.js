@@ -27,7 +27,16 @@ function initialize() {
 
   for (const file of fs.readdirSync(SEED_POSTS_DIR).filter(name => name.endsWith('.json'))) {
     const destination = path.join(POSTS_DIR, file);
-    if (!fs.existsSync(destination)) fs.copyFileSync(path.join(SEED_POSTS_DIR, file), destination);
+    const source = path.join(SEED_POSTS_DIR, file);
+    const importOnce = readJson(source)?.importOnce === true;
+    const marker = path.join(POSTS_DIR, `.${file}.imported`);
+    if (importOnce && fs.existsSync(marker)) continue;
+    if (!fs.existsSync(destination)) {
+      const temporary = `${destination}.${process.pid}.tmp`;
+      fs.copyFileSync(source, temporary);
+      fs.renameSync(temporary, destination);
+    }
+    if (importOnce) fs.writeFileSync(marker, '');
   }
 
   try {
