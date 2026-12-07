@@ -57,10 +57,8 @@ function renderSiteHeader(pathname, {english = false, newsletter = '#pb-boletin'
       <a href="/blog/buscar">${t('Buscar en El Balcón','Search El Balcón')}</a>
     </form>
   </details>`;
-  const quickLinks = [...editorialSections,['/#hero','Destacadas'],['/agenda-boricua','Agenda'],['/feria-artesanos','Artesanos']];
-  const edition = usesEditorialLayout(current) ? `<div class="pb-edition">${home ? '<p>Puerto Rico y nuestra comunidad en Florida Central.</p>' : ''}
-    <nav aria-label="Secciones de Planeta Boricua">${quickLinks.map(([href,label]) => `<a href="${href}"${active(href)?' aria-current="page"':''}>${label}</a>`).join('')}</nav>
-  </div>` : '';
+  const featured = usesEditorialLayout(current) ? render(['/#hero','Destacadas','Featured','news']) : '';
+  const edition = home ? '<div class="pb-edition"><p>Puerto Rico y nuestra comunidad en Florida Central.</p></div>' : '';
   return `<a class="pb-site-skip" href="#pb-page-content">${t('Saltar al contenido','Skip to content')}</a>
     <header class="pb-site-header pb-editorial-header">
       <div class="pb-site-header-inner">
@@ -70,7 +68,7 @@ function renderSiteHeader(pathname, {english = false, newsletter = '#pb-boletin'
         </nav>
         ${search}
         <a class="pb-header-newsletter" href="${newsletter}">${t('Boletín','Newsletter')}</a>
-        <details class="pb-site-menu pb-site-mobile"><summary>${navIcon('menu')}<span>${t('Menú','Menu')}</span></summary><nav class="pb-site-panel" aria-label="${t('Navegación móvil','Mobile navigation')}">${render(newsletterItem)}${render(homeLink)}${links.map(render).join('')}${more.map(render).join('')}</nav></details>
+        <details class="pb-site-menu pb-site-mobile"><summary>${navIcon('menu')}<span>${t('Menú','Menu')}</span></summary><nav class="pb-site-panel" aria-label="${t('Navegación móvil','Mobile navigation')}">${render(newsletterItem)}${render(homeLink)}${links.map(render).join('')}${featured}${more.map(render).join('')}</nav></details>
       </div>
     </header><div id="pb-page-content" tabindex="-1"></div>${edition}`;
 }
@@ -114,7 +112,7 @@ function withPBSiteShell(html, pathname) {
   if (editorial) {
     result = result.replace('data-pb-navigation', `data-pb-navigation data-pb-edition="${current === '/' ? 'home' : 'article'}"`);
   }
-  return result.replace('</head>', '<link rel="stylesheet" href="/css/pb-refresh.css?v=5"><link rel="stylesheet" href="/css/pb-editorial-layout.css?v=5"></head>')
+  return result.replace('</head>', '<link rel="stylesheet" href="/css/pb-refresh.css?v=5"><link rel="stylesheet" href="/css/pb-editorial-layout.css?v=6"></head>')
     .replace('</body>', '<script src="/js/pb-navigation.js?v=3" defer></script><script src="/js/pb-editorial-events.js?v=2" defer></script></body>');
 }
 module.exports = { withPBSiteShell, renderSiteHeader, isPublicShellPath };
