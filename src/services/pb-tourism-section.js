@@ -98,8 +98,12 @@ function editorialPost(post,coverSize=640){
   const sourceIndex=packageGuide ? paragraphs.findIndex(paragraph=>paragraph.startsWith('Fuentes para preparar el viaje\n')) : -1;
   const sources=sourceIndex>=0 ? paragraphs.splice(sourceIndex,1)[0] : '';
   const renderParagraph=paragraph=>`<p>${paragraph.replace(/\n/g,'<br>')}</p>`;
-  const storyHtml=typeof post.storyHtml==='string' && post.storyHtml
-    ? sanitizeHtml(post.storyHtml,{allowedTags:['h2','p','em','ul','li','a'],allowedAttributes:{a:['href','rel']},allowedSchemes:['https'],allowProtocolRelative:false})
+  // Persisted copies of this story may still contain its retired train links.
+  const storyBody=post.id==='viaje-942f18a6bd3ce570'
+    ? post.storyHtml?.replace(/<p><a (?:rel="sponsored" )?href="(?:https:\/\/gyg\.me\/xIWrn8X1|https:\/\/www\.thetrain\.com\/the-train\/schedule-route\/)">[^<]*<\/a><\/p>/g,'')
+    : post.storyHtml;
+  const storyHtml=typeof storyBody==='string' && storyBody
+    ? sanitizeHtml(storyBody,{allowedTags:['h2','p','em','ul','li','a'],allowedAttributes:{a:['href','rel']},allowedSchemes:['https'],allowProtocolRelative:false})
     : '';
   const article=storyHtml||caribexBodies.get(post.id)||paragraphs.map(renderParagraph).join('');
   const booking=typeof post.affiliateUrl==='string' && /^https:\/\/expedia\.com\/affiliate\/[a-z0-9]+$/i.test(post.affiliateUrl)
