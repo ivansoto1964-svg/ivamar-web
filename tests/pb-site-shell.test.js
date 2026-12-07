@@ -23,7 +23,11 @@ for (const route of ['/','/blog','/blog/prueba','/lo-mas-reciente','/agenda-bori
     const destinations = [...menu.matchAll(/href="([^"]+)"/g)].map(match=>match[1]);
     const start = destinations.indexOf('/blog');
     assert.deepEqual(destinations.slice(start,start+3),['/blog','/lo-mas-reciente','/turistiando']);
-    assert.equal(destinations.filter(href=>href==='/turistiando').length,1);
+    assert.equal(new Set(destinations).size,destinations.length);
+  }
+  assert.doesNotMatch(output,/aria-label="Secciones de Planeta Boricua"/);
+  if (route === '/' || route === '/blog/prueba') {
+    assert.equal((mobile.match(/href="\/#hero"/g) || []).length,1);
   }
   assert.match(desktop, /href="\/pueblos\/\?v=2"[^>]*>[\s\S]*?<span class="pb-nav-label">Nuestros pueblos<\/span><\/a>/);
   assert.match(mobile, /href="\/pueblos\/\?v=2"[^>]*>[\s\S]*?<span class="pb-nav-label">Nuestros pueblos<\/span><\/a>/);
