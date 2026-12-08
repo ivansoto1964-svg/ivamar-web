@@ -1120,6 +1120,18 @@ function requirePBCsrf(req, res, next) {
   next();
 }
 
+app.use(cookieParser());
+
+// Register before public HTML routes, including the Nuestros Pueblos directory.
+const pbBrowserAnalytics = createBrowserAnalytics({
+  isInternal:req => pbSessions.has(req.cookies?.pbAdminToken) ||
+    pbGroupRoutes.privatePath(req.path) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path)
+});
+try { pbBrowserAnalytics.initialize(); }
+catch (error) { console.error('[pb-browser-analytics] Initialization failed:',error.message); }
+app.use(pbBrowserAnalytics.middleware);
+app.post(PB_BROWSER_VIEW_ENDPOINT, pbBrowserAnalytics.confirm);
+
 const pbMunicipalities = require('./data/pb-municipalities');
 const pbTownDirectory = require('./views/planetaboricua/town-editorial').directoryData();
 const pueblosIndex = fs.readFileSync(path.join(__dirname,'../public/pueblos/index.html'),'utf8')
@@ -1149,18 +1161,6 @@ app.get('/media/pb-blog-optimized/:filename', async (req,res) => {
     return res.status(404).send('Not found');
   }
 });
-app.use(cookieParser());
-
-// Count visible browser loads in a new series. The old request counter is frozen.
-const pbBrowserAnalytics = createBrowserAnalytics({
-  isInternal:req => pbSessions.has(req.cookies?.pbAdminToken) ||
-    pbGroupRoutes.privatePath(req.path) || pbTalent.isPrivatePath(req.path) || pbBusinessRoutes.privatePath(req.path)
-});
-try { pbBrowserAnalytics.initialize(); }
-catch (error) { console.error('[pb-browser-analytics] Initialization failed:',error.message); }
-app.use(pbBrowserAnalytics.middleware);
-app.post(PB_BROWSER_VIEW_ENDPOINT, pbBrowserAnalytics.confirm);
-
 function postJson(urlStr, payload, options = {}) {
   return new Promise((resolve, reject) => {
     try {
