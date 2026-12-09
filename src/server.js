@@ -532,6 +532,10 @@ function writePBEvents(file, events) {
   fs.writeFileSync(path.join(PB_EVENTS_DIR, file), JSON.stringify(events, null, 2));
 }
 function publicPBEvent(event) {
+  // Editorial clarification for the existing public record; keep its identity and stored data intact.
+  if (pbEventTools.eventSlug(event) === 'desfile-navideno-de-lake-nona-20261212') {
+    event = { ...event, description:"Festival gratis en Crescent Park (8374 Upper Perse Circle), de 4 a 7 p. m. El desfile sale cerca de Sachs Avenue alrededor de las 5 p. m. y las primeras carrozas llegan a Town Center cerca de las 6:30 p. m. El recorrido termina junto a Boxi Park. La ciudad indica estacionamiento en Martinson, Pinter y tramos de Reymont donde esté permitido, y en Town Center y el garaje de Wave Hotel. Habrá cierres de 6 a 7 p. m., incluidos tramos de Walcott y Tavistock Lakes Boulevard; sigue los letreros. Pronóstico al 9 de diciembre: de 71 °F a 65 °F durante el festival, sin lluvia prevista en ese horario." };
+  }
   return { id:event.id,name:event.name,type:event.type,startDate:event.startDate,endDate:event.endDate,time:event.time,venue:event.venue,address:event.address,city:event.city,region:event.region,country:event.country,description:event.description,eventUrl:event.eventUrl,cost:event.cost,image:event.image,virtual:Boolean(event.virtual),artisanSlug:event.artisanSlug,artisanName:event.artisanName,artisanRole:event.artisanRole === 'contributor' ? 'contributor' : 'participant',organizerName:event.organizerName,sourceLabel:event.sourceLabel,approvedAt:event.approvedAt,url:pbEventTools.eventPath(event) };
 }
 
