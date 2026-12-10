@@ -10,11 +10,12 @@ module.exports = function renderPBLatestIndex(items, page = 1, totalPages = 1, s
     return '/lo-mas-reciente' + (params.length ? '?' + params.join('&') : '');
   };
   const cards = (items || []).map((item, index) => {
+    const href = (item.blogLink === true ? '/blog/' : '/lo-mas-reciente/') + encodeURIComponent(item.slug);
     const image = item.image && item.image !== '/img/og-planetaboricua.jpg'
       ? `<img class="pb-editorial-card-image" src="${esc(optimizedImageUrl(item.image))}" alt="${esc(item.title)}" width="640" height="420" loading="${index < 2 ? 'eager' : 'lazy'}" decoding="async">`
       : `<div class="card-brand"><span>🇵🇷</span><strong>Planeta Boricua</strong></div>`;
     const date = item.publishedAt ? new Date(item.publishedAt).toLocaleString('es-PR',{dateStyle:'medium',timeStyle:'short'}) : '';
-    return `<article class="latest-card"><a class="latest-media pb-editorial-card-media" href="/lo-mas-reciente/${encodeURIComponent(item.slug)}">${image}<span class="topic-badge">${esc(item.topic || 'Comunidad')}</span></a><div class="latest-copy"><div class="latest-label">Lo más reciente</div><h2><a href="/lo-mas-reciente/${encodeURIComponent(item.slug)}">${esc(item.title)}</a></h2><p>${esc(item.summary)}</p><div class="latest-meta"><time>${esc(date)}</time><a href="/lo-mas-reciente/${encodeURIComponent(item.slug)}">Leer y comentar →</a></div></div></article>`;
+    return `<article class="latest-card"><a class="latest-media pb-editorial-card-media" href="${href}">${image}<span class="topic-badge">${esc(item.topic || 'Comunidad')}</span></a><div class="latest-copy"><div class="latest-label">${item.blogLink === true ? 'El Balcón' : 'Lo más reciente'}</div><h2><a href="${href}">${esc(item.title)}</a></h2><p>${esc(item.summary)}</p><div class="latest-meta"><time>${esc(date)}</time><a href="${href}">Leer y comentar →</a></div></div></article>`;
   }).join('');
   const topicLinks = [`<a class="topic-pill${!topic ? ' active' : ''}" href="${qs(1,'')}">Todos</a>`].concat((topics || []).map(name => `<a class="topic-pill${topic === name ? ' active' : ''}" href="${qs(1,name)}">${esc(name)}</a>`)).join('');
   const pagination = totalPages > 1 ? `<nav class="pagination" aria-label="Paginación">${page > 1 ? `<a href="${qs(page-1)}">← Anterior</a>` : '<span></span>'}<strong>Página ${page} de ${totalPages}</strong>${page < totalPages ? `<a href="${qs(page+1)}">Siguiente →</a>` : '<span></span>'}</nav>` : '';

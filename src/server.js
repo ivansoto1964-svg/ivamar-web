@@ -3177,7 +3177,18 @@ app.get('/artesano-de-la-semana', (_req, res) => {
 app.get('/lo-mas-reciente', (req, res) => {
   const query = sanitize(req.query.q || '').trim().toLowerCase().slice(0,100);
   const selectedTopic = sanitize(req.query.tema || '').trim().slice(0,60);
-  const all = readPBLatest('approved.json').map(publicPBLatest).map(item => ({...item,topic:pbLatestTopic(item)})).sort((a,b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+  const all = readPBLatest('approved.json').map(publicPBLatest).map(item => ({...item,topic:pbLatestTopic(item)}));
+  const centennial = pbBlogStore.readPost('american-airlines-100-anos-san-juan-puente-al-caribe');
+  if (centennial) all.push({
+    slug:centennial.slug,
+    blogLink:true,
+    title:'American cumple 100 años: la historia de su gran operación en Puerto Rico',
+    summary:'El Balcón recuerda los vuelos de American Eagle y los años en que San Juan era un centro de conexiones hacia el Caribe.',
+    image:centennial.image,
+    publishedAt:centennial.createdISO || centennial.dateISO,
+    topic:'Comunidad'
+  });
+  all.sort((a,b) => new Date(b.publishedAt) - new Date(a.publishedAt));
   const topics = [...new Set(all.map(item => item.topic))];
   const normalizeSearch = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   const terms = normalizeSearch(query).split(/\s+/).filter(Boolean);
