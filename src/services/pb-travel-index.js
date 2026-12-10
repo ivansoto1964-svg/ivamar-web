@@ -7,6 +7,7 @@ const source = {
 };
 
 const curated = new Map([
+  ['/blog/american-airlines-100-anos-san-juan-puente-al-caribe', {category:'Historias y cultura', displayTitle:'Cuando para viajar por el Caribe hacías escala en San Juan'}],
   ['/blog/por-la-60-carreteras-largas-una-vaca-y-yeehaw-junction', {category:'Destinos y rutas'}],
   ['/blog/florida-central-mas-cerca-de-casa-primer-vuelo-avelo-lakeland-aguadilla', {category:'Destinos y rutas'}],
   ['/blog/arecibo-un-fin-de-semana-entre-el-faro-el-mar-y-el-autocine', {category:'Destinos y rutas'}],
@@ -84,7 +85,7 @@ function linkedTravelPosts({blog = [],latest = [], now = new Date(), includeExpi
       if (!selection || (!includeExpired && selection.until && selection.until<today)) continue;
       const {category,until}=selection;
       articles.set(href,{
-        href, sourceLabel:label, slug:item.slug, title:item.title, image:item.image,
+        href, sourceLabel:label, slug:item.slug, title:selection.displayTitle || item.title, image:item.image,
         excerpt:item.summary || item.excerpt || '', category, dateISO:published.toISOString(), date:displayDate.format(published),
         readTime:item.readTime || Math.max(1,Math.ceil(wordCount(item.body || item.content)/200)),
         travelUntil:until?displayDate.format(dateFor(until)):''
