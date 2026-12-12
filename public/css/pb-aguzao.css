@@ -14,11 +14,10 @@ body:has(.aguzao){margin:0;background:#fff9ef;color:#192d2e}
 .ba-nav{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;padding:.65rem 0}
 .ba-nav a{display:inline-flex;gap:.35rem;align-items:center;min-height:44px;font-weight:750;text-decoration:none}
 .ba-nav a:hover{text-decoration:underline}
-.ba-brand{font:700 1.28rem Georgia,serif!important;letter-spacing:-.02em}
-.ba-brand span,.ba-nav [data-list-count]{display:inline-grid;place-items:center;border-radius:1rem;background:var(--lime);width:1.7rem;height:1.7rem}
+.ba-nav [data-list-count]{display:inline-grid;place-items:center;border-radius:1rem;background:var(--lime);width:1.7rem;height:1.7rem}
 .ba-nav>div{display:flex;flex-wrap:wrap;gap:0 clamp(.65rem,3vw,1.6rem);font-size:.88rem}
 .ahorro-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:1.18fr .82fr;background:linear-gradient(120deg,#0b3038 14%,#075153 64%,#087c72);color:#fff;border:1px solid #085a56;border-radius:1.4rem;overflow:hidden;box-shadow:0 .75rem 1.8rem #073c3c24}
-.ba-hero-copy{z-index:1;align-self:center;padding:clamp(1.4rem,4vw,3.1rem)}
+.ba-hero-copy{z-index:1;align-self:center;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(.75rem,2.4vw,1.5rem);padding:clamp(1.4rem,4vw,3.1rem)}
 .ba-kicker{font-weight:800;font-size:.73rem;letter-spacing:.09em;text-transform:uppercase}
 .ahorro-hero h1{font:700 clamp(2.1rem,5vw,4.4rem)/.98 Georgia,serif;letter-spacing:-.05em;margin:0 0 .8rem}
 .ahorro-hero h1 span{display:block;color:var(--lime)}
@@ -147,7 +146,9 @@ body:has(.aguzao){margin:0;background:#fff9ef;color:#192d2e}
 }
 
 .aguzao>.ahorro-hero{margin-top:1rem}
-.ba-hero-copy>.ba-brand{display:inline-flex;align-items:center;min-height:32px;margin-bottom:.35rem;text-decoration:none}
+.ba-hero-copy>.ba-brand{display:block;border-radius:50%}
+.ba-brand img{display:block;width:clamp(72px,11vw,112px);height:auto;border-radius:50%}
+.ba-hero-copy .ba-brand:focus-visible{outline-color:var(--lime)}
 .ba-hero-copy h1{margin-bottom:0;font-size:clamp(2rem,4.7vw,3.9rem)}
 .aguzao>#zona{padding:.25rem .9rem}
 .ba-zone summary{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .65rem;min-height:44px;font-size:.9rem}

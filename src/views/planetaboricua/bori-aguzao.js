@@ -188,11 +188,14 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
     : 'Escoge tu municipio. Consulta la vigencia y las condiciones de cada especial en el shopper del supermercado.';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
-  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=8">
+  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=9">
   <script src="/js/pb-aguzao-list.js?v=4" defer></script><script src="/js/pb-aguzao.js?v=6" defer></script><script src="/js/pb-aguzao-compare.js?v=5" defer></script>
   </head><body><main class="aguzao" data-region="${isFlorida?'fl':'pr'}" data-zone="${selected}">
   <section class="ahorro-hero" aria-labelledby="ba-hero-title">
-    <div class="ba-hero-copy"><a class="ba-brand" href="${path}${areaQuery}">Bori-Aguza’o</a><h1 id="ba-hero-title">Haz la compra <span>con ventaja.</span></h1></div>
+    <div class="ba-hero-copy">
+      <a class="ba-brand" href="${path}${areaQuery}"><img src="/img/bori-aguzao-logo.webp" alt="Bori-Aguza’o" width="336" height="336"></a>
+      <h1 id="ba-hero-title">Haz la compra <span>con ventaja.</span></h1>
+    </div>
     <div class="ba-hero-photo" aria-hidden="true"></div>
   </section>
   <section id="zona" class="ba-zone" aria-labelledby="ba-zone-title">
