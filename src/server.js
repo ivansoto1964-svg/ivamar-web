@@ -304,7 +304,8 @@ const pbAds = createPBAds();
 const boriAguzaoCampaigns = require('../data/pb-ads/boriaguzao.json');
 try {
   const batch = pbAds.importCampaigns(boriAguzaoCampaigns,{
-    previousPlacements:['home.after_hero','home.middle','home.before_footer','blog.top','latest.top']
+    previousPlacements:['home.after_hero','home.middle','home.before_footer','blog.top','latest.top'],
+    previousCreatives:require('../data/pb-ads/boriaguzao-creativos-anteriores.json')
   });
   console.info(`[pb-ads] Bori-Aguza'o: ${batch.added.length} importadas, ${batch.skipped.length} existentes.`);
 } catch (error) {

@@ -112,6 +112,7 @@ function validateCampaign(input, current = null) {
   if (!PAYMENT_STATUSES.has(paymentStatus)) throw new Error('Selecciona un estado de pago válido.');
   return {
     ...(current?.placementsMigrated ? {placementsMigrated:true} : {}),
+    ...(current?.creativeMigrated ? {creativeMigrated:true} : {}),
     id:current?.id || `pbad-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
     internalName,
     headline,
@@ -196,7 +197,7 @@ function createPBAds(options = {}) {
     write(items);
     return saved;
   }
-  function importCampaigns(batch,{previousPlacements} = {}) {
+  function importCampaigns(batch,{previousPlacements,previousCreatives} = {}) {
     if (!Array.isArray(batch) || batch.length < 1 || batch.length > 100) {
       throw new Error('El archivo debe contener entre 1 y 100 campañas.');
     }
@@ -217,24 +218,40 @@ function createPBAds(options = {}) {
         }
         if (seen.has(id)) throw new Error('El identificador está repetido en el archivo.');
         seen.add(id);
+        const previousCreative = previousCreatives?.[id];
         if (existing.has(id)) {
           skipped.push(id);
           const index = existing.get(id);
           const current = items[index];
-          if (previousPlacements && !current.placementsMigrated) {
-            const usesDefault = current.placements?.length === previousPlacements.length &&
-              previousPlacements.every(placement => current.placements.includes(placement));
-            const updated = {...current,placementsMigrated:true};
-            if (usesDefault) {
-              updated.placements = input.placements.filter(placement => current.sections?.includes(placement.split('.')[0]));
-              updated.updatedAt = new Date().toISOString();
+          const movePlacements = previousPlacements && !current.placementsMigrated;
+          const refreshCreative = previousCreative && !current.creativeMigrated;
+          if (movePlacements || refreshCreative) {
+            const updated = {...current};
+            if (movePlacements) {
+              updated.placementsMigrated = true;
+              const usesDefault = current.placements?.length === previousPlacements.length &&
+                previousPlacements.every(placement => current.placements.includes(placement));
+              if (usesDefault) {
+                updated.placements = input.placements.filter(placement => current.sections?.includes(placement.split('.')[0]));
+                updated.updatedAt = new Date().toISOString();
+              }
+            }
+            if (refreshCreative) {
+              updated.creativeMigrated = true;
+              // Keep an administrator's chosen image, copy and alt text.
+              for (const field of ['image','imageAlt','headline','cta']) {
+                if (current[field] !== previousCreative[field] ||
+                    (field === 'imageAlt' && current.image !== previousCreative.image)) continue;
+                updated[field] = field === 'image' ? safeImage(input[field]) : input[field];
+                if (updated[field] !== current[field]) updated.updatedAt = new Date().toISOString();
+              }
             }
             items[index] = updated;
             migrated += 1;
           }
           continue;
         }
-        added.push(validateCampaign(input,{id,placementsMigrated:!!previousPlacements}));
+        added.push(validateCampaign(input,{id,placementsMigrated:!!previousPlacements,creativeMigrated:!!previousCreative}));
       } catch (error) {
         throw new Error(`Campaña ${index + 1}: ${error.message}`);
       }

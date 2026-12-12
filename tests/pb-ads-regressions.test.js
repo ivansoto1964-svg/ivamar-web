@@ -94,6 +94,28 @@ try {
   assert.match(nestedResult,/<\/blockquote>[\s\S]*3<\/p><aside[^>]*data-pb-placement="latest.inline_1"/);
   assert.doesNotMatch(nestedResult,/<blockquote>(?:(?!<\/blockquote>)[\s\S])*<aside/);
 
+  const previousCreatives = require('../data/pb-ads/boriaguzao-creativos-anteriores.json');
+  const beforeCreative = createPBAds({liveDir:path.join(tempRoot,'previous-creative'),seedFile});
+  beforeCreative.importCampaigns(batch.map(item => ({...item,...previousCreatives[item.id]})));
+  const paused = beforeCreative.setStatus(auto.id,'inactive');
+  beforeCreative.recordMetric(batch[0].id,'impression',{placement:'home.middle'});
+  const originalMetricBytes = fs.readFileSync(path.join(tempRoot,'previous-creative','metrics.json'));
+  const custom = batch.find(item => item.id.endsWith('-gorras'));
+  beforeCreative.save({...custom,image:'/img/shop/gorras-pr.webp',headline:'Titular propio'},custom.id);
+  beforeCreative.importCampaigns(batch,{previousCreatives});
+  const newAuto = beforeCreative.list().find(item => item.id===auto.id);
+  assert.deepStrictEqual(
+    {id:newAuto.id,status:newAuto.status,image:newAuto.image,destination:newAuto.destinationUrl,placements:newAuto.placements},
+    {id:auto.id,status:paused.status,image:auto.image,destination:paused.destinationUrl,placements:paused.placements}
+  );
+  const customAfterUpdate = beforeCreative.list().find(item => item.id===custom.id);
+  assert.strictEqual(customAfterUpdate.headline,'Titular propio');
+  assert.strictEqual(customAfterUpdate.image,'/img/shop/gorras-pr.webp');
+  assert.deepStrictEqual(fs.readFileSync(path.join(tempRoot,'previous-creative','metrics.json')),originalMetricBytes);
+  beforeCreative.save({...newAuto,image:previousCreatives[auto.id].image},auto.id);
+  beforeCreative.importCampaigns(batch,{previousCreatives});
+  assert.strictEqual(beforeCreative.list().find(item => item.id===auto.id).image,previousCreatives[auto.id].image);
+
   const duplicate = service.save({...auto,internalName:'Misma imagen',destinationUrl:'https://example.com/otro',priority:100});
   const selection = {section:'latest',placement:'latest.inline_1',excludeCampaigns:[auto],preferredIds:[duplicate.id]};
   for (let index = 0; index < 25; index += 1) {

@@ -53,3 +53,42 @@
   text-align: start;
   white-space: normal;
 }
+
+.pb-sponsor-card.pb-sponsor-card--photo {
+  border-color: #dce3ed;
+  border-left-width: 1px;
+  background: #fff;
+}
+.pb-sponsor-card--photo .pb-sponsor-link {
+  grid-template-columns: clamp(84px, 27vw, 116px) minmax(0, 1fr);
+  gap: clamp(.58rem, 3vw, 1rem);
+  padding: .48rem;
+}
+.pb-sponsor-card--photo .pb-sponsor-media {
+  aspect-ratio: 1;
+  background: #f0f3f7;
+}
+.pb-sponsor-card--photo .pb-sponsor-copy {
+  gap: .24rem;
+  padding: .15rem .18rem .15rem 0;
+}
+.pb-sponsor-card--photo .pb-sponsor-label {
+  color: #526174;
+  font-size: .64rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pb-sponsor-card--photo .pb-sponsor-label b {
+  color: #a51b30;
+  letter-spacing: 0;
+}
+.pb-sponsor-card--photo .pb-sponsor-copy strong {
+  color: #102d4d;
+  font-size: clamp(.95rem, 3.9vw, 1.22rem);
+}
+.pb-sponsor-card--photo .pb-sponsor-cta {
+  color: #9a1930;
+  font-size: .8rem;
+  text-underline-offset: .18em;
+  text-decoration: underline;
+}

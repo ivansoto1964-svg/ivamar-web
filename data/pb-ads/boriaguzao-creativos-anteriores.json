@@ -1,0 +1,32 @@
+{
+  "pbad-boriaguzao-general": {
+    "image": "/img/pb-ads/boriaguzao-general.jpg",
+    "imageAlt": "Banner de Bori-Aguza’o sobre compras inteligentes en Puerto Rico",
+    "headline": "Compras con Bori-Aguza'o",
+    "cta": "Ver selección"
+  },
+  "pbad-boriaguzao-gorras": {
+    "image": "/img/pb-ads/boriaguzao-gorras.jpg",
+    "imageAlt": "Gorras con diseños de Puerto Rico",
+    "headline": "Gorras de Puerto Rico",
+    "cta": "Ver gorras"
+  },
+  "pbad-boriaguzao-herramientas": {
+    "image": "/img/pb-ads/boriaguzao-herramientas.jpg",
+    "imageAlt": "Selección de herramientas para el taller",
+    "headline": "Herramientas para tu taller",
+    "cta": "Ver herramientas"
+  },
+  "pbad-boriaguzao-auto": {
+    "image": "/img/pb-ads/boriaguzao-auto.jpg",
+    "imageAlt": "Selección de accesorios para el auto",
+    "headline": "Accesorios para tu auto",
+    "cta": "Ver accesorios"
+  },
+  "pbad-boriaguzao-hogar": {
+    "image": "/img/pb-ads/boriaguzao-hogar.jpg",
+    "imageAlt": "Selección de productos para el hogar",
+    "headline": "Soluciones para el hogar",
+    "cta": "Ver selección"
+  }
+}

@@ -187,7 +187,7 @@ try {
   assert.deepStrictEqual(pagePlacements(latest),['latest.inline_1','latest.inline_2']);
   assert.match(latest,/Palabra 3 contenido adicional del artículo.<\/p><aside[^>]*data-pb-placement="latest.inline_1"/);
   assert.match(latest,/Palabra 199 contenido adicional del artículo.<\/p><aside[^>]*data-pb-placement="latest.inline_2"/);
-  assert.ok(latest.includes('/css/pb-ads.css?v=5'),'latest posts must bypass stale mobile ad styles');
+  assert.ok(latest.includes('/css/pb-ads.css?v=6'),'latest posts must bypass stale mobile ad styles');
   const repairedLatest = renderLatest({slug:'fuentes',title:'Fuentes',summary:'Resumen',body:'<p>Texto dañado �.</p>',sources:[{label:'Fuentes pegadas',url:'https://uno.example/fuente  https://dos.example/otra'}],publishedAt:now});
   assert.ok(!repairedLatest.includes('�'),'replacement characters must not leak into published articles');
   assert.ok(repairedLatest.includes('href="https://uno.example/fuente"'));
