@@ -325,3 +325,23 @@ test('web search understands category queries and keeps branch-specific addresse
   assert.match(florida,/Shopper de Kissimmee · Fortune Rd/);
   assert.doesNotMatch(florida,/id="ofertas"|Shopper de Winter Garden · S Dillard St/);
 });
+
+test('Bori-Aguza’o muestra las cuatro listas de Amazon y el escaparate junto a las herramientas locales', () => {
+  const page = require('../src/views/planetaboricua/bori-aguzao');
+  const campaigns = require('../data/pb-ads/boriaguzao.json');
+  for (const region of ['pr','fl']) {
+    const html = page('',region);
+    assert.match(html,/<a href="#amazon">Selecciones en Amazon<\/a>/);
+    const section = html.match(/<section id="amazon"[\s\S]+?<\/section>/)?.[0];
+    assert.ok(section);
+    assert.match(section,/Como afiliados de Amazon, generamos ingresos por compras elegibles/);
+    assert.equal((section.match(/class="ba-amazon-card"/g) || []).length,4);
+    for (const campaign of campaigns) {
+      assert.ok(section.includes(campaign.destinationUrl.replace(/&/g,'&amp;')),campaign.id);
+      if (!campaign.id.endsWith('-general')) assert.ok(section.includes(campaign.image),campaign.id);
+    }
+    assert.equal((section.match(/rel="sponsored noopener noreferrer"/g) || []).length,5);
+    assert.match(html,/id="shoppers"/);
+  }
+  assert.doesNotMatch(page('hatillo','pr','','','econo'),/id="amazon"/);
+});

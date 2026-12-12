@@ -193,3 +193,79 @@ body:has(.ba-shopper-dialog[open]){overflow:hidden}
 [data-list-offers-results] h3{margin:1rem 0 .35rem}
 [data-list-offers-results] h4{margin:0 0 .3rem}
 [data-list-items] h3{margin:1rem 0 .3rem}
+
+.ba-task-nav a[href="#amazon"] {
+  background: var(--peach);
+  border-color: #efd1bc;
+  color: #78271c;
+}
+.ba-amazon {
+  padding: clamp(.85rem, 3vw, 1.65rem);
+  border: 1px solid #e9d7c5;
+  border-radius: 1.15rem;
+  background: var(--light);
+}
+.ba-amazon-disclosure {
+  color: #4a5855 !important;
+  font-size: .86rem;
+}
+.ba-amazon-grid {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: clamp(.62rem, 2.4vw, 1.15rem);
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.ba-amazon-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border: 1px solid #e1d9ce;
+  border-radius: .82rem;
+  background: #fff;
+  text-decoration: none;
+}
+.ba-amazon-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: .76rem .76rem 0 0;
+  object-fit: contain;
+  background: #f4eee4;
+}
+.ba-amazon-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: clamp(.62rem, 1.9vw, .92rem);
+}
+.ba-amazon-copy h3 {
+  font: 700 clamp(1rem, 2.45vw, 1.36rem)/1.18 Georgia,serif;
+  overflow-wrap: anywhere;
+}
+.ba-amazon-copy > span {
+  color: #8a2c20;
+  font-size: .85rem;
+  font-weight: 780;
+  text-decoration: underline;
+}
+.ba-amazon-card:hover {
+  border-color: #9b5540;
+}
+.ba-amazon-store {
+  gap: .45rem;
+}
+@media (max-width: 760px) {
+  .ba-amazon-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media (max-width: 620px) {
+  .ba-task-nav a[href="#amazon"]:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

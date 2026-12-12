@@ -2,6 +2,7 @@ const towns = new Map(require('../../data/pb-municipalities'));
 const {stores,localStores} = require('../../data/pb-shoppers');
 const florida = require('../../data/pb-shoppers-fl');
 const {notebook, compare, business} = require('./aguzao-tools');
+const amazonCampaigns = require('../../../data/pb-ads/boriaguzao.json');
 const {searchOfferQuery, indexedStores, shopperOffers} = require('../../services/nayeli-shopper-search');
 
 const escape = value => value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -19,6 +20,35 @@ const offerDate = new Intl.DateTimeFormat('es-PR',{day:'numeric',month:'long',ti
 // These publisher pages allow cross-origin display. Other stores use our verified
 // prices when available and keep the original as an explicit, optional link.
 const embeddedStores = new Set(['amigo','econo','mr-special','presidente','key-food']);
+
+const amazonById = new Map(amazonCampaigns.map(campaign => [campaign.id,campaign]));
+const amazonCollections = [
+  ['hogar','Soluciones para el hogar'],
+  ['auto','Accesorios para tu auto'],
+  ['herramientas','Herramientas para tu taller'],
+  ['gorras','Gorras y sombreros de Puerto Rico']
+];
+
+function amazonSelections() {
+  const storefront = amazonById.get('pbad-boriaguzao-general');
+  return `<section id="amazon" class="ba-section ba-amazon" aria-labelledby="ba-amazon-title">
+    <div class="ba-section-head"><div>
+      <h2 id="ba-amazon-title">Selecciones en Amazon</h2>
+      <p>Explora las listas de Bori-Aguza’o por categoría.</p>
+    </div></div>
+    <p class="ba-amazon-disclosure"><strong>Enlaces afiliados.</strong> Como afiliados de Amazon, generamos ingresos por compras elegibles.</p>
+    <ul class="ba-amazon-grid">
+      ${amazonCollections.map(([id,title])=>{
+        const {image,destinationUrl} = amazonById.get('pbad-boriaguzao-'+id);
+        return `<li><a class="ba-amazon-card" href="${escape(destinationUrl)}" target="_blank" rel="sponsored noopener noreferrer" data-pb-event="bori_aguzao_amazon_open" data-pb-method="${id}">
+          <img src="${escape(image)}" alt="" width="384" height="384" loading="lazy" decoding="async">
+          <div class="ba-amazon-copy"><h3>${escape(title)}</h3><span>Ver lista <span aria-hidden="true">→</span><span class="ba-sr-only"> en Amazon (abre en otra pestaña)</span></span></div>
+        </a></li>`;
+      }).join('')}
+    </ul>
+    <a class="ba-secondary ba-amazon-store" href="${escape(storefront.destinationUrl)}" target="_blank" rel="sponsored noopener noreferrer" data-pb-event="bori_aguzao_amazon_open" data-pb-method="tienda">Ver la tienda completa en Amazon <span aria-hidden="true">→</span><span class="ba-sr-only"> (abre en otra pestaña)</span></a>
+  </section>`;
+}
 
 function option(id, label, selected) {
   return `<option value="${id}"${id===selected?' selected':''}>${escape(label)}</option>`;
@@ -158,7 +188,7 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
     : 'Escoge tu municipio. Consulta la vigencia y las condiciones de cada especial en el shopper del supermercado.';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
-  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=7">
+  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=8">
   <script src="/js/pb-aguzao-list.js?v=4" defer></script><script src="/js/pb-aguzao.js?v=6" defer></script><script src="/js/pb-aguzao-compare.js?v=5" defer></script>
   </head><body><main class="aguzao" data-region="${isFlorida?'fl':'pr'}" data-zone="${selected}">
   <section class="ahorro-hero" aria-labelledby="ba-hero-title">
@@ -182,6 +212,7 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
     <a href="#shoppers" data-ba-tab>Ver shoppers</a>
     <a href="#mi-libreta" data-ba-tab>Mi libreta <span data-list-count hidden></span></a>
     ${showCompare ? '<a href="#compara-mi-compra" data-ba-tab>Comparar mi compra</a>' : ''}
+    <a href="#amazon">Selecciones en Amazon</a>
   </nav>
   ${productSearch}
   ${notebook({offersAvailable:!isFlorida,selected})}
@@ -192,6 +223,7 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
   ${cards?`<div class="shoppers-grid">${cards}</div>`:'<p class="ba-empty">Todavía no tenemos un enlace oficial a un shopper para este municipio.</p>'}
   ${directoryCards?`<section class="ba-section"><h2>Comercios locales</h2><p>Consulta sus especiales directamente con el comercio.</p><div class="shoppers-grid">${directoryCards}</div></section>`:''}
   <p class="ba-shopper-business"><a href="#comercios">¿Tienes un comercio? Publica tus ofertas</a></p></section>
+  ${amazonSelections()}
   ${business}
   <dialog class="ba-shopper-dialog" aria-labelledby="ba-dialog-title" data-shopper-dialog>
     <div class="ba-dialog-head"><h2 id="ba-dialog-title">Shopper</h2><form method="dialog"><button type="submit" class="ba-secondary" autofocus>Cerrar</button></form></div>
