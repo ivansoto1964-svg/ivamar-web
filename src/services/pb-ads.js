@@ -195,6 +195,39 @@ function createPBAds(options = {}) {
     write(items);
     return saved;
   }
+  function importCampaigns(batch) {
+    if (!Array.isArray(batch) || batch.length < 1 || batch.length > 100) {
+      throw new Error('El archivo debe contener entre 1 y 100 campañas.');
+    }
+    // Read from disk without the public serving fallback. An unreadable store
+    // must never be replaced by a fresh batch.
+    const items = JSON.parse(fs.readFileSync(sourceFile(),'utf8'));
+    if (!Array.isArray(items)) throw new Error('El archivo de campañas no es válido.');
+    const existing = new Set(items.map(item => item.id));
+    const seen = new Set();
+    const added = [];
+    const skipped = [];
+    for (const [index,input] of batch.entries()) {
+      try {
+        const id = input?.id;
+        if (typeof id !== 'string' || !/^pbad-[a-z0-9-]{1,75}$/.test(id)) {
+          throw new Error('Usa un identificador pbad- seguido de letras minúsculas, números o guiones.');
+        }
+        if (seen.has(id)) throw new Error('El identificador está repetido en el archivo.');
+        seen.add(id);
+        if (existing.has(id)) {
+          skipped.push(id);
+          continue;
+        }
+        const campaign = validateCampaign(input,{id});
+        added.push(campaign);
+      } catch (error) {
+        throw new Error(`Campaña ${index + 1}: ${error.message}`);
+      }
+    }
+    if (added.length) write([...items,...added]);
+    return {added:added.map(item => item.id),skipped};
+  }
   function setStatus(id,status) {
     if (!['active','inactive'].includes(status)) throw new Error('Estado no válido.');
     const items = read().slice();
@@ -381,7 +414,7 @@ function createPBAds(options = {}) {
     fs.renameSync(temp,metricsFile);
     return true;
   }
-  return {list,save,setStatus,remove,select,findActive,saveImageData,recordMetric,resetMetrics,summary,commercialSummary,commercialCsv,inventory,wordCount,mediaDir,placements:[...PLACEMENTS],sections:[...SECTIONS]};
+  return {list,save,importCampaigns,setStatus,remove,select,findActive,saveImageData,recordMetric,resetMetrics,summary,commercialSummary,commercialCsv,inventory,wordCount,mediaDir,placements:[...PLACEMENTS],sections:[...SECTIONS]};
 }
 
 module.exports = {createPBAds,validateCampaign,wordCount,disclosure,artisanEligible,TYPES,STATUSES,VERTICALS,BILLING_MODELS,PAYMENT_STATUSES,PLACEMENTS,PLACEMENT_CATALOG,SECTIONS};

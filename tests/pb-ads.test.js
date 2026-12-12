@@ -95,6 +95,33 @@ try {
   service.recordMetric('pbad-direct','click',{placement:'blog.inline_1'});
   const metrics = service.summary().find(item => item.id === 'pbad-direct');
   assert.deepStrictEqual({impressions:metrics.impressions,clicks:metrics.clicks,ctr:metrics.ctr},{impressions:1,clicks:1,ctr:100});
+  const batch = require('../data/pb-ads/boriaguzao.json');
+  const previous = service.list();
+  const liveDir = path.join(tempRoot,'live');
+  const metricsFile = path.join(liveDir,'metrics.json');
+  const historicalMetrics = fs.readFileSync(metricsFile);
+  assert.throws(() => service.importCampaigns([batch[0],{...batch[1],destinationUrl:'http://example.com'}]),/Campaña 2.*HTTPS/);
+  assert.throws(() => service.importCampaigns([batch[0],batch[0]]),/identificador está repetido/);
+  assert.deepStrictEqual(service.list(),previous);
+  const ids = batch.map(item => item.id);
+  assert.deepStrictEqual(service.importCampaigns(batch),{added:ids,skipped:[]});
+  assert.deepStrictEqual(service.list().slice(0,previous.length),previous);
+  assert.deepStrictEqual(fs.readFileSync(metricsFile),historicalMetrics);
+  for (const item of batch) {
+    assert.strictEqual(service.findActive(item.id).destinationUrl,item.destinationUrl);
+    assert.strictEqual(new URL(item.destinationUrl).searchParams.get('tag'),'boriaguzao-20');
+    assert.ok(fs.statSync(path.join(__dirname,'../public',item.image)).size < 750*1024);
+  }
+  assert.strictEqual(service.setStatus(batch[0].id,'inactive').status,'inactive');
+  const restarted = createPBAds({liveDir,seedFile});
+  assert.deepStrictEqual(restarted.importCampaigns(batch),{added:[],skipped:ids});
+  assert.strictEqual(restarted.findActive(batch[0].id),null);
+  const invalidDir = path.join(tempRoot,'invalid');
+  fs.mkdirSync(invalidDir);
+  const invalidFile = path.join(invalidDir,'campaigns.json');
+  fs.writeFileSync(invalidFile,'{}');
+  assert.throws(() => createPBAds({liveDir:invalidDir,seedFile}).importCampaigns(batch),/archivo de campañas/);
+  assert.strictEqual(fs.readFileSync(invalidFile,'utf8'),'{}');
   assert.strictEqual(service.resetMetrics('pbad-direct'),true);
   const resetMetrics = service.summary().find(item => item.id === 'pbad-direct');
   assert.deepStrictEqual({impressions:resetMetrics.impressions,clicks:resetMetrics.clicks,ctr:resetMetrics.ctr},{impressions:0,clicks:0,ctr:0});

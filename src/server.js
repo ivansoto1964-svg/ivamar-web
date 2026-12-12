@@ -301,6 +301,12 @@ const pbTalentStore = pbTalent.createStore({directory:'/data/pb-talento'});
 const cookieParser = require("cookie-parser");
 const crypto = require("crypto");
 const pbAds = createPBAds();
+try {
+  const batch = pbAds.importCampaigns(require('../data/pb-ads/boriaguzao.json'));
+  console.info(`[pb-ads] Bori-Aguza'o: ${batch.added.length} importadas, ${batch.skipped.length} existentes.`);
+} catch (error) {
+  console.error("[pb-ads] No se pudo importar el lote de Bori-Aguza'o:",error.message);
+}
 const pbExternalMetrics = createExternalMetrics();
 const pbWebVitals = createWebVitals();
 const { runtimeHealth: pbRuntimeHealth } = require('./services/pb-runtime-health');
@@ -2017,6 +2023,34 @@ app.get('/pb-control/ads/informe.csv', requirePBAdmin, (_req,res) => {
 app.post('/pb-control/ads/upload', requirePBAdmin, express.json({limit:'1mb'}), requirePBCsrf, (req,res) => {
   try { return res.json({ok:true,image:pbAds.saveImageData(req.body?.imageData)}); }
   catch (error) { return res.status(400).json({ok:false,error:error.message || 'No se pudo guardar el banner.'}); }
+});
+
+app.get('/pb-control/ads/ejemplo.json', requirePBAdmin, (_req,res) => {
+  res.attachment('pb-ads-ejemplo.json').json([
+    {
+      id:'pbad-mi-campana',
+      internalName:'Mi campaña',
+      headline:'Feria Digital de Artesanos',
+      cta:'Explorar la feria',
+      image:'/img/pb-ads/boriaguzao-general.jpg',
+      imageAlt:'Banner de ejemplo',
+      destinationUrl:'/feria-artesanos',
+      type:'internal',
+      status:'draft',
+      sections:['home'],
+      placements:['home.middle'],
+      priority:50
+    }
+  ]);
+});
+
+app.post('/pb-control/ads/import', requirePBAdmin, requirePBCsrf, express.json({limit:'512kb'}), (req,res) => {
+  try {
+    const {added,skipped} = pbAds.importCampaigns(req.body);
+    return res.json({ok:true,added,skipped,message:`Importadas: ${added.length}. Ya existentes: ${skipped.length}.`});
+  } catch (error) {
+    return res.status(400).json({ok:false,error:error.message || 'No se pudo importar el lote.'});
+  }
 });
 
 app.post('/pb-control/ads/action', requirePBAdmin, requirePBCsrf, express.json({limit:'50kb'}), (req,res) => {

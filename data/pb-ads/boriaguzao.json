@@ -1,0 +1,147 @@
+[
+  {
+    "id": "pbad-boriaguzao-general",
+    "internalName": "Bori-Aguza'o general",
+    "headline": "Compras con Bori-Aguza'o",
+    "description": "¡Estamos aguza'os por ti!",
+    "cta": "Ver selección",
+    "image": "/img/pb-ads/boriaguzao-general.jpg",
+    "imageAlt": "Banner de Bori-Aguza’o sobre compras inteligentes en Puerto Rico",
+    "destinationUrl": "https://www.amazon.com/shop/planetaboricua?tag=boriaguzao-20",
+    "type": "affiliate",
+    "vertical": "retail",
+    "status": "active",
+    "priority": 50,
+    "sections": [
+      "home",
+      "blog",
+      "latest"
+    ],
+    "placements": [
+      "home.after_hero",
+      "home.middle",
+      "home.before_footer",
+      "blog.top",
+      "latest.top"
+    ],
+    "advertiser": "Amazon",
+    "affiliateNetwork": "Amazon Associates",
+    "billingModel": "affiliate"
+  },
+  {
+    "id": "pbad-boriaguzao-gorras",
+    "internalName": "Bori-Aguza'o — Gorras de Puerto Rico",
+    "headline": "Gorras de Puerto Rico",
+    "description": "¡Estamos aguza'os por ti!",
+    "cta": "Ver gorras",
+    "image": "/img/pb-ads/boriaguzao-gorras.jpg",
+    "imageAlt": "Gorras con diseños de Puerto Rico",
+    "destinationUrl": "https://www.amazon.com/shop/planetaboricua/list/2CXBDURUV9G46?tag=boriaguzao-20",
+    "type": "affiliate",
+    "vertical": "retail",
+    "status": "active",
+    "priority": 50,
+    "sections": [
+      "home",
+      "blog",
+      "latest"
+    ],
+    "placements": [
+      "home.after_hero",
+      "home.middle",
+      "home.before_footer",
+      "blog.top",
+      "latest.top"
+    ],
+    "advertiser": "Amazon",
+    "affiliateNetwork": "Amazon Associates",
+    "billingModel": "affiliate"
+  },
+  {
+    "id": "pbad-boriaguzao-herramientas",
+    "internalName": "Bori-Aguza'o — Herramientas",
+    "headline": "Herramientas para tu taller",
+    "description": "¡Estamos aguza'os por ti!",
+    "cta": "Ver herramientas",
+    "image": "/img/pb-ads/boriaguzao-herramientas.jpg",
+    "imageAlt": "Selección de herramientas para el taller",
+    "destinationUrl": "https://www.amazon.com/shop/planetaboricua/list/157PMJDGOLT2A?tag=boriaguzao-20&linkCode=spc&domainId=influencer&asc_contentid=amzn1.ideas.157PMJDGOLT2A",
+    "type": "affiliate",
+    "vertical": "retail",
+    "status": "active",
+    "priority": 50,
+    "sections": [
+      "home",
+      "blog",
+      "latest"
+    ],
+    "placements": [
+      "home.after_hero",
+      "home.middle",
+      "home.before_footer",
+      "blog.top",
+      "latest.top"
+    ],
+    "advertiser": "Amazon",
+    "affiliateNetwork": "Amazon Associates",
+    "billingModel": "affiliate"
+  },
+  {
+    "id": "pbad-boriaguzao-auto",
+    "internalName": "Bori-Aguza'o — Accesorios para autos",
+    "headline": "Accesorios para tu auto",
+    "description": "¡Estamos aguza'os por ti!",
+    "cta": "Ver accesorios",
+    "image": "/img/pb-ads/boriaguzao-auto.jpg",
+    "imageAlt": "Selección de accesorios para el auto",
+    "destinationUrl": "https://www.amazon.com/shop/planetaboricua/list/2PMTXXDK6UDVH?tag=boriaguzao-20&linkCode=spc&domainId=influencer&asc_contentid=amzn1.ideas.2PMTXXDK6UDVH",
+    "type": "affiliate",
+    "vertical": "retail",
+    "status": "active",
+    "priority": 50,
+    "sections": [
+      "home",
+      "blog",
+      "latest"
+    ],
+    "placements": [
+      "home.after_hero",
+      "home.middle",
+      "home.before_footer",
+      "blog.top",
+      "latest.top"
+    ],
+    "advertiser": "Amazon",
+    "affiliateNetwork": "Amazon Associates",
+    "billingModel": "affiliate"
+  },
+  {
+    "id": "pbad-boriaguzao-hogar",
+    "internalName": "Bori-Aguza'o — Soluciones para el hogar",
+    "headline": "Soluciones para el hogar",
+    "description": "¡Estamos aguza'os por ti!",
+    "cta": "Ver selección",
+    "image": "/img/pb-ads/boriaguzao-hogar.jpg",
+    "imageAlt": "Selección de productos para el hogar",
+    "destinationUrl": "https://www.amazon.com/shop/planetaboricua/list/3HS4NHG8D5G6R?tag=boriaguzao-20&linkCode=spc&domainId=influencer&asc_contentid=amzn1.ideas.3HS4NHG8D5G6R",
+    "type": "affiliate",
+    "vertical": "retail",
+    "status": "active",
+    "priority": 50,
+    "sections": [
+      "home",
+      "blog",
+      "latest"
+    ],
+    "placements": [
+      "home.after_hero",
+      "home.middle",
+      "home.before_footer",
+      "blog.top",
+      "latest.top"
+    ],
+    "advertiser": "Amazon",
+    "affiliateNetwork": "Amazon Associates",
+    "billingModel": "affiliate"
+  }
+]
