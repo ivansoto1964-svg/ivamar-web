@@ -301,8 +301,11 @@ const pbTalentStore = pbTalent.createStore({directory:'/data/pb-talento'});
 const cookieParser = require("cookie-parser");
 const crypto = require("crypto");
 const pbAds = createPBAds();
+const boriAguzaoCampaigns = require('../data/pb-ads/boriaguzao.json');
 try {
-  const batch = pbAds.importCampaigns(require('../data/pb-ads/boriaguzao.json'));
+  const batch = pbAds.importCampaigns(boriAguzaoCampaigns,{
+    previousPlacements:['home.after_hero','home.middle','home.before_footer','blog.top','latest.top']
+  });
   console.info(`[pb-ads] Bori-Aguza'o: ${batch.added.length} importadas, ${batch.skipped.length} existentes.`);
 } catch (error) {
   console.error("[pb-ads] No se pudo importar el lote de Bori-Aguza'o:",error.message);
@@ -311,13 +314,14 @@ const pbExternalMetrics = createExternalMetrics();
 const pbWebVitals = createWebVitals();
 const { runtimeHealth: pbRuntimeHealth } = require('./services/pb-runtime-health');
 
-function selectHomeAd(placement, excludeIds = []) {
-  const direct = pbAds.select({section:'home',placement,pageSlug:'portada',excludeIds});
+function selectHomeAd(placement, excludeCampaigns = []) {
+  const direct = pbAds.select({section:'home',placement,pageSlug:'portada',excludeCampaigns});
   if (direct) return direct;
   // Keep the existing active inventory useful until each campaign is explicitly
   // assigned to the new homepage positions in PB Control.
-  return pbAds.select({section:'blog',placement:'blog.inline_1',pageSlug:`portada-${placement}`,excludeIds})
-    || pbAds.select({section:'latest',placement:'latest.inline_1',pageSlug:`portada-${placement}`,excludeIds});
+  const excludeIds = boriAguzaoCampaigns.map(campaign => campaign.id);
+  return pbAds.select({section:'blog',placement:'blog.inline_1',pageSlug:`portada-${placement}`,excludeIds,excludeCampaigns})
+    || pbAds.select({section:'latest',placement:'latest.inline_1',pageSlug:`portada-${placement}`,excludeIds,excludeCampaigns});
 }
 
 const { newsImage: homeNewsImage, renderHomeLead, renderHomeNewsRows } = require('./views/planetaboricua/home-news');
@@ -329,8 +333,8 @@ function renderPBHome() {
   const escapedHeroImage = heroImage.replace(/[&<>"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
   const heroPreload = escapedHeroImage ? `<link rel="preload" as="image" href="${escapedHeroImage}" fetchpriority="high">` : '';
   const top = selectHomeAd('home.after_hero');
-  const middle = selectHomeAd('home.middle',[top?.id].filter(Boolean));
-  const bottom = selectHomeAd('home.before_footer',[top?.id,middle?.id].filter(Boolean));
+  const middle = selectHomeAd('home.middle',[top].filter(Boolean));
+  const bottom = selectHomeAd('home.before_footer',[top,middle].filter(Boolean));
   const { renderHomeCreations } = require('./views/planetaboricua/home-creations');
   const creations = loadApprovedPBListings().filter(item => !item.status || item.status === 'approved').map(item => ({
     slug:pbArtisanSlug(item),name:item.name,city:item.city,location:item.location,
@@ -348,9 +352,9 @@ function renderPBHome() {
       }));
       return renderHomeNewsRows(trips, {section:'turistiando', method:'portada_turistiando'});
     })
-    .replace('<!--PB_AD_HOME_AFTER_HERO-->',renderPBAd(top,{placement:'home.after_hero',pageSlug:'portada'}))
-    .replace('<!--PB_AD_HOME_MIDDLE-->',renderPBAd(middle,{placement:'home.middle',pageSlug:'portada'}))
-    .replace('<!--PB_AD_HOME_BEFORE_FOOTER-->',renderPBAd(bottom,{placement:'home.before_footer',pageSlug:'portada'}));
+    .replace('<!--PB_AD_HOME_AFTER_HERO-->',renderPBAd(top,{placement:'home.after_hero',pageSlug:'portada',compact:true}))
+    .replace('<!--PB_AD_HOME_MIDDLE-->',renderPBAd(middle,{placement:'home.middle',pageSlug:'portada',compact:true}))
+    .replace('<!--PB_AD_HOME_BEFORE_FOOTER-->',renderPBAd(bottom,{placement:'home.before_footer',pageSlug:'portada',compact:true}));
 }
 
 // Feria de Artesanías launches at midnight in Puerto Rico (UTC-4).
@@ -3250,12 +3254,7 @@ app.get('/lo-mas-reciente/:slug', (req, res) => {
     currentSlug:item.slug,
     matchesLatest: candidate => pbLatestTopic(candidate) === topic
   });
-  const topAd = pbAds.select({section:'latest',placement:'latest.top',category:topic,pageSlug:item.slug})
-    || pbAds.select({section:'latest',placement:'latest.inline_1',category:topic,pageSlug:`${item.slug}-top`});
-  const firstAd = pbAds.select({section:'latest',placement:'latest.inline_1',category:topic,pageSlug:item.slug,excludeIds:topAd ? [topAd.id] : []});
-  const excluded = [topAd?.id,firstAd?.id].filter(Boolean);
-  const secondAd = pbAds.select({section:'latest',placement:'latest.inline_2',category:topic,pageSlug:item.slug,excludeIds:excluded});
-  res.send(loMasRecientePB({...publicPBLatest(item),body:blogContentHtml(item.body)}, comments, recommendations, {top:topAd,first:firstAd,second:secondAd}));
+  res.send(loMasRecientePB({...publicPBLatest(item),body:blogContentHtml(item.body),topic}, comments, recommendations, pbAds));
 });
 
 const PB_COMMENT_PATHS={blog:'/blog/',latest:'/lo-mas-reciente/',turistiando:'/turistiando/'};

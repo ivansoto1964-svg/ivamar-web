@@ -82,13 +82,7 @@ router.get("/:slug", (req, res) => {
     const related = allPosts.filter(p => p.slug !== post.slug && p.category === post.category).slice(0,3);
     const prevPost = currentIndex < allPosts.length - 1 ? allPosts[currentIndex + 1] : null;
     const nextPost = currentIndex > 0 ? allPosts[currentIndex - 1] : null;
-    const ads = res.locals.pbAds;
-    const topAd = ads?.select({section:'blog',category:post.category,placement:'blog.top',pageSlug:post.slug})
-      || ads?.select({section:'blog',category:post.category,placement:'blog.inline_1',pageSlug:`${post.slug}-top`}) || null;
-    const firstAd = ads?.select({section:'blog',category:post.category,placement:'blog.inline_1',pageSlug:post.slug,excludeIds:topAd ? [topAd.id] : []}) || null;
-    const excluded = [topAd?.id,firstAd?.id].filter(Boolean);
-    const secondAd = ads?.select({section:'blog',category:post.category,placement:'blog.inline_2',pageSlug:post.slug,excludeIds:excluded}) || null;
-    res.send(pbBlogPost(post, related, prevPost, nextPost, loadCommentsForPost(post.slug), res.locals.pbExploreRecommendations || [], {top:topAd,first:firstAd,second:secondAd}));
+    res.send(pbBlogPost(post, related, prevPost, nextPost, loadCommentsForPost(post.slug), res.locals.pbExploreRecommendations || [], res.locals.pbAds));
   } catch(e) {
     res.status(500).send("Error cargando el artículo");
   }

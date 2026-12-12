@@ -111,6 +111,7 @@ function validateCampaign(input, current = null) {
   if (!BILLING_MODELS.has(billingModel)) throw new Error('Selecciona un modelo de cobro válido.');
   if (!PAYMENT_STATUSES.has(paymentStatus)) throw new Error('Selecciona un estado de pago válido.');
   return {
+    ...(current?.placementsMigrated ? {placementsMigrated:true} : {}),
     id:current?.id || `pbad-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
     internalName,
     headline,
@@ -195,7 +196,7 @@ function createPBAds(options = {}) {
     write(items);
     return saved;
   }
-  function importCampaigns(batch) {
+  function importCampaigns(batch,{previousPlacements} = {}) {
     if (!Array.isArray(batch) || batch.length < 1 || batch.length > 100) {
       throw new Error('El archivo debe contener entre 1 y 100 campañas.');
     }
@@ -203,10 +204,11 @@ function createPBAds(options = {}) {
     // must never be replaced by a fresh batch.
     const items = JSON.parse(fs.readFileSync(sourceFile(),'utf8'));
     if (!Array.isArray(items)) throw new Error('El archivo de campañas no es válido.');
-    const existing = new Set(items.map(item => item.id));
+    const existing = new Map(items.map((item,index) => [item.id,index]));
     const seen = new Set();
     const added = [];
     const skipped = [];
+    let migrated = 0;
     for (const [index,input] of batch.entries()) {
       try {
         const id = input?.id;
@@ -217,15 +219,27 @@ function createPBAds(options = {}) {
         seen.add(id);
         if (existing.has(id)) {
           skipped.push(id);
+          const index = existing.get(id);
+          const current = items[index];
+          if (previousPlacements && !current.placementsMigrated) {
+            const usesDefault = current.placements?.length === previousPlacements.length &&
+              previousPlacements.every(placement => current.placements.includes(placement));
+            const updated = {...current,placementsMigrated:true};
+            if (usesDefault) {
+              updated.placements = input.placements.filter(placement => current.sections?.includes(placement.split('.')[0]));
+              updated.updatedAt = new Date().toISOString();
+            }
+            items[index] = updated;
+            migrated += 1;
+          }
           continue;
         }
-        const campaign = validateCampaign(input,{id});
-        added.push(campaign);
+        added.push(validateCampaign(input,{id,placementsMigrated:!!previousPlacements}));
       } catch (error) {
         throw new Error(`Campaña ${index + 1}: ${error.message}`);
       }
     }
-    if (added.length) write([...items,...added]);
+    if (added.length || migrated) write([...items,...added]);
     return {added:added.map(item => item.id),skipped};
   }
   function setStatus(id,status) {
@@ -253,8 +267,11 @@ function createPBAds(options = {}) {
     const category = cleanText(context.category,80).toLowerCase();
     const artisanCategory = cleanText(context.artisanCategory,80).toLowerCase();
     const excluded = new Set(context.excludeIds || []);
+    const excludeCampaigns = context.excludeCampaigns || [];
+    const preferred = new Set(context.preferredIds || []);
     const eligible = read().filter(item => {
       if (excluded.has(item.id) || item.status !== 'active') return false;
+      if (excludeCampaigns.some(previous => previous.id === item.id || previous.image === item.image || previous.destinationUrl === item.destinationUrl)) return false;
       if (item.startsAt && now < new Date(item.startsAt)) return false;
       if (item.endsAt && now >= new Date(item.endsAt)) return false;
       if (!item.sections?.includes(section) || !item.placements?.includes(placement)) return false;
@@ -273,7 +290,10 @@ function createPBAds(options = {}) {
     const pool = eligible.filter(item => TYPE_RANK[item.type] === topRank);
     const key = `${context.pageSlug || ''}|${placement}|${now.toISOString().slice(0,13)}`;
     const hash = crypto.createHash('sha256').update(key).digest().readUInt32BE(0);
-    const weighted = pool.map(item => ({item,weight:Math.max(1,(Number(item.priority)||0) + 1)}));
+    const weighted = pool.map(item => {
+      const relevant = preferred.has(item.id) || (context.preferTravel && item.vertical === 'travel');
+      return {item,weight:Math.max(1,(Number(item.priority)||0) + 1) * (relevant ? 5 : 1)};
+    });
     const totalWeight = weighted.reduce((sum,entry) => sum + entry.weight,0);
     let ticket = hash % totalWeight;
     const chosen = weighted.find(entry => {

@@ -45,7 +45,7 @@ module.exports = `<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!--PB_HOME_HERO_PRELOAD-->
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/pb-ads.css?v=4">
+<link rel="stylesheet" href="/css/pb-ads.css?v=5">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
@@ -110,7 +110,7 @@ nav{background:var(--white);border-bottom:3px solid var(--red);padding:0;positio
 .fair-promo-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.85rem 1.35rem;border-radius:25px;font-size:.86rem;font-weight:800;text-decoration:none;text-align:center;}
 .fair-promo-btn.primary{background:#fff;color:#002D62;}
 .fair-promo-btn.secondary{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);}
-.pb-home-ad{max-width:1200px;margin:0 auto;padding:0 2rem}.pb-home-ad:empty{display:none}.pb-home-ad .pb-sponsor-card{margin:1.5rem 0}
+.pb-home-ad{max-width:1200px;margin:0 auto;padding:0 2rem}.pb-home-ad:empty{display:none}
 
 /* SECTION DIVIDER */
 .sec-divider{max-width:1200px;margin:0 auto;padding:0 2rem;}

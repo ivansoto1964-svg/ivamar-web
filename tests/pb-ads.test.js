@@ -153,12 +153,22 @@ try {
 
   const repeated = count => Array.from({length:count},(_,index) => `<p>Palabra ${index} contenido adicional del artículo.</p>`).join('');
   const blogBase = {slug:'articulo',title:'Artículo',excerpt:'Resumen',date:'22 de septiembre de 2026',dateISO:'2026-09-22',content:'',tags:[]};
-  const shortBlog = renderBlogPost({...blogBase,content:repeated(20)},[],null,null,[],[],{top:affiliateAd,first:directAd,second:campaigns[0]});
-  assert.strictEqual((shortBlog.match(/class="pb-sponsor-card"/g)||[]).length,1,'short blog posts may show one top ad');
-  const mediumBlog = renderBlogPost({...blogBase,content:repeated(100)},[],null,null,[],[],{top:affiliateAd,first:directAd,second:campaigns[0]});
-  assert.strictEqual((mediumBlog.match(/class="pb-sponsor-card"/g)||[]).length,2,'medium blog posts may show two ads');
-  const longBlog = renderBlogPost({...blogBase,content:repeated(200)},[],null,null,[],[],{top:affiliateAd,first:directAd,second:campaigns[0]});
-  assert.strictEqual((longBlog.match(/class="pb-sponsor-card"/g)||[]).length,3,'long blog posts may show three ads');
+  const placements = {top:affiliateAd,inline_1:directAd,inline_2:campaigns[0]};
+  const editorialInventory = {
+    select({placement,excludeCampaigns}) {
+      const campaign = placements[placement.split('.')[1]];
+      return excludeCampaigns.some(item => item.id === campaign.id) ? null : campaign;
+    }
+  };
+  const pagePlacements = html => [...html.matchAll(/data-pb-placement="([^"]+)"/g)].map(match => match[1]);
+  const shortBlog = renderBlogPost({...blogBase,content:repeated(10)},[],null,null,[],[],editorialInventory);
+  assert.deepStrictEqual(pagePlacements(shortBlog),['blog.top']);
+  const mediumBlog = renderBlogPost({...blogBase,content:repeated(100)},[],null,null,[],[],editorialInventory);
+  assert.deepStrictEqual(pagePlacements(mediumBlog),['blog.inline_1']);
+  assert.match(mediumBlog,/Palabra 3 contenido adicional del artículo.<\/p><aside class="pb-sponsor-card pb-sponsor-card--compact"/);
+  const longBlog = renderBlogPost({...blogBase,content:repeated(200)},[],null,null,[],[],editorialInventory);
+  assert.deepStrictEqual(pagePlacements(longBlog),['blog.inline_1','blog.inline_2']);
+  assert.match(longBlog,/Palabra 199 contenido adicional del artículo.<\/p><aside[^>]*data-pb-placement="blog.inline_2"/);
   assert.ok(!longBlog.includes('class="post-affiliate"'));
   assert.ok(!longBlog.includes('class="post-amazon"'));
   const travelPost = renderBlogPost({...blogBase,content:repeated(200)},[],null,null,[],[],{top:affiliateAd,first:directAd,second:campaigns[0]},{travel:true});
@@ -173,9 +183,11 @@ try {
   assert.strictEqual(travelInventory.impressions,1);
   assert.strictEqual(travelInventory.clicks,1);
 
-  const latest = renderLatest({slug:'noticia',title:'Noticia',summary:'Resumen',body:'<p>Contenido corto.</p>',sources:[],publishedAt:now},[],[],{top:affiliateAd,first:directAd,second:campaigns[0]});
-  assert.strictEqual((latest.match(/class="pb-sponsor-card"/g)||[]).length,1,'short latest posts may show one ad after the content');
-  assert.ok(latest.includes('/css/pb-ads.css?v=3'),'latest posts must bypass stale mobile ad styles');
+  const latest = renderLatest({slug:'noticia',title:'Noticia',summary:'Resumen',body:repeated(200),sources:[],publishedAt:now},[],[],editorialInventory);
+  assert.deepStrictEqual(pagePlacements(latest),['latest.inline_1','latest.inline_2']);
+  assert.match(latest,/Palabra 3 contenido adicional del artículo.<\/p><aside[^>]*data-pb-placement="latest.inline_1"/);
+  assert.match(latest,/Palabra 199 contenido adicional del artículo.<\/p><aside[^>]*data-pb-placement="latest.inline_2"/);
+  assert.ok(latest.includes('/css/pb-ads.css?v=5'),'latest posts must bypass stale mobile ad styles');
   const repairedLatest = renderLatest({slug:'fuentes',title:'Fuentes',summary:'Resumen',body:'<p>Texto dañado �.</p>',sources:[{label:'Fuentes pegadas',url:'https://uno.example/fuente  https://dos.example/otra'}],publishedAt:now});
   assert.ok(!repairedLatest.includes('�'),'replacement characters must not leak into published articles');
   assert.ok(repairedLatest.includes('href="https://uno.example/fuente"'));
