@@ -1,0 +1,42 @@
+[
+  {
+    "id": "storefront",
+    "url": "https://www.amazon.com/shop/planetaboricua?tag=boriaguzao-20"
+  },
+  {
+    "id": "home",
+    "title_es": "Soluciones para el hogar",
+    "title_en": "Home essentials",
+    "description_es": "Organiza tu espacio, de la cocina al clóset.",
+    "description_en": "Make room for what matters, from the kitchen to the closet.",
+    "image": "/images/home.webp",
+    "url": "https://www.amazon.com/shop/planetaboricua/list/3HS4NHG8D5G6R?tag=boriaguzao-20&linkCode=spc&domainId=influencer&asc_contentid=amzn1.ideas.3HS4NHG8D5G6R"
+  },
+  {
+    "id": "car",
+    "title_es": "Accesorios para tu auto",
+    "title_en": "Car accessories",
+    "description_es": "Ideas útiles para tu carro de todos los días.",
+    "description_en": "Practical extras for your everyday drive.",
+    "image": "/images/car.webp",
+    "url": "https://www.amazon.com/shop/planetaboricua/list/2PMTXXDK6UDVH?tag=boriaguzao-20&linkCode=spc&domainId=influencer&asc_contentid=amzn1.ideas.2PMTXXDK6UDVH"
+  },
+  {
+    "id": "tools",
+    "title_es": "Herramientas para tu taller",
+    "title_en": "Tools for your workshop",
+    "description_es": "Equipa tu espacio para el próximo arreglo.",
+    "description_en": "Get your workspace ready for your next project.",
+    "image": "/images/tools.webp",
+    "url": "https://www.amazon.com/shop/planetaboricua/list/157PMJDGOLT2A?tag=boriaguzao-20&linkCode=spc&domainId=influencer&asc_contentid=amzn1.ideas.157PMJDGOLT2A"
+  },
+  {
+    "id": "style",
+    "title_es": "Gorras de Puerto Rico",
+    "title_en": "Puerto Rico caps",
+    "description_es": "Gorras y sombreros con identidad boricua.",
+    "description_en": "Caps and hats with Puerto Rican pride.",
+    "image": "/images/style.webp",
+    "url": "https://www.amazon.com/shop/planetaboricua/list/2CXBDURUV9G46?tag=boriaguzao-20"
+  }
+]

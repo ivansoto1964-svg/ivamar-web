@@ -64,6 +64,14 @@ app.use(compression());
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.set('trust proxy', 1);
 
+// Savvo is mounted before PB's public shell, content and analytics middleware.
+app.use('/savvo', require('./services/savvo-host').mountSavvo({
+  isPBAdmin(req) {
+    const session = pbSessions.get(req.cookies?.pbAdminToken);
+    return Boolean(session && session.expiresAt >= Date.now());
+  }
+}));
+
 // Password-encrypted partner review. Keep outside analytics, ads and public shell.
 const pbLakelandPreview = require('./services/pb-lakeland-preview');
 app.get(pbLakelandPreview.PREVIEW_PATH, pbLakelandPreview.servePreview);

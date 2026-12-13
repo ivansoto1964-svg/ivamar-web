@@ -1,0 +1,22 @@
+{
+  "name": "ask-savvo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bilingual platform for curated products, local offers and QR coupons",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test",
+    "admin": "node src/admin-cli.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.0.0",
+    "helmet": "^8.1.0",
+    "pg": "^8.16.0",
+    "qrcode": "^1.5.4"
+  }
+}

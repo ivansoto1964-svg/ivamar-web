@@ -13,3 +13,4 @@ src/views/layout.js.bak
 # Data sensible (clientes y agreements)
 data/clients.json
 data/agreements/
+.savvo-host-data/
