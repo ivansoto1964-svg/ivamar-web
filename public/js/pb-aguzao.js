@@ -52,7 +52,7 @@
         message.textContent = 'No pudimos cargar el visor.';
         const retry = document.createElement('a');
         retry.href = link.href;
-        retry.textContent = 'Abrir en Bori-Aguza’o';
+        retry.textContent = 'Abrir en Ahorro local';
         content.append(retry);
       }
     });
@@ -424,6 +424,6 @@
       'Vence: '+fields.get('expires'),
       'Enlace al shopper: '+(fields.get('url') || ''),
     ].join('\n');
-    location.href = 'mailto:masboricuaqueunmofongo@gmail.com?subject='+encodeURIComponent('Oferta para Bori-Aguza’o')+'&body='+encodeURIComponent(message);
+    location.href = 'mailto:masboricuaqueunmofongo@gmail.com?subject='+encodeURIComponent('Shopper para Planeta Boricua')+'&body='+encodeURIComponent(message);
   });
 })();

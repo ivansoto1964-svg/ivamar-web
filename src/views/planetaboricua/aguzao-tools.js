@@ -87,9 +87,9 @@ function compare(selected) {
 
 const business = `<section id="comercios" class="ba-business" aria-labelledby="ba-business-title" data-ba-panel>
   <div><p class="ba-kicker">Para comercios</p><h2 id="ba-business-title">Publica tus ofertas locales</h2>
-  <p>Envía tu shopper, cupón o especial vigente. Tu oferta aparece en Bori-Aguza’o en las zonas de las sucursales donde aplica.</p>
-  <p>La ficha básica es gratis. La publicación de ofertas cuesta <strong>$10 al mes por cada sucursal que incluyas.</strong></p></div>
-  <details><summary>Enviar una oferta</summary>
+  <p>Para registrar tu negocio y preparar una oferta, visita Savvo.</p>
+  <a class="ba-primary" href="https://asksavvo.com/business">Savvo para comercios →</a></div>
+  <details><summary>Compartir un especial con Planeta Boricua</summary>
     <form data-business-form>
       <label>Negocio<input name="business" required maxlength="100"></label>
       <label>Oferta o especial<input name="offer" required maxlength="180" placeholder="Ej. Corte y barba por $25"></label>
@@ -99,7 +99,7 @@ const business = `<section id="comercios" class="ba-business" aria-labelledby="b
       <button type="submit" class="ba-primary">Preparar correo</button>
       <small>Se abre tu correo con la propuesta. Puedes adjuntar el shopper en PDF antes de enviarlo.</small>
     </form>
-    <noscript><a href="mailto:masboricuaqueunmofongo@gmail.com?subject=Oferta%20para%20Bori-Aguza%27o">Enviar por correo</a></noscript>
+    <noscript><a href="mailto:masboricuaqueunmofongo@gmail.com?subject=Shopper%20para%20Planeta%20Boricua">Enviar por correo</a></noscript>
   </details>
 </section>`;
 

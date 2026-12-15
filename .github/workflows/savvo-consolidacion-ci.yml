@@ -23,5 +23,10 @@ jobs:
       - name: Probar destino público
         run: |
           curl --fail-with-body --silent --show-error --location --max-time 25 https://asksavvo.com/healthz | jq -e '.status == "ok"'
+      - name: Preparar logo de Amazon y comprobar el destino comercial
+        run: |
+          node -e "require('sharp')('public/img/savvo-marca.svg').png().toBuffer().then(buf=>console.log('SAVVO_LOGO_PNG_BASE64='+buf.toString('base64')))"
+          curl --fail-with-body --silent --show-error --location --max-time 25 https://asksavvo.com/business > /tmp/savvo-business.html
+          grep -qi 'Savvo' /tmp/savvo-business.html
       - name: Ejecutar pruebas de Planeta Boricua
         run: npm test
