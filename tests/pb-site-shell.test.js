@@ -50,7 +50,7 @@ assert.doesNotMatch(renderPBSiteFooter(), /href="\/tu-negocio(?:[/?"]|$)/);
 const header=renderSiteHeader('/blog');
 const iconLinks=[...header.matchAll(/<a href="([^"]+)"([^>]*)>([\s\S]*?)<\/a>/g)].filter(m=>m[3].includes('pb-nav-label'));
 assert.equal(iconLinks.length,26);
-assert.equal(iconLinks.filter(link=>link.includes('/bori-aguzao')).length,2);
+assert.equal(iconLinks.filter(link=>link[1]==='https://asksavvo.com/' && link[3].includes('>Savvo<')).length,2);
 for(const link of iconLinks){
  assert.match(link[3],/<svg[^>]*aria-hidden="true"[^>]*focusable="false"/);
  assert.match(link[3],/<span class="pb-nav-label">[^<]+<\/span>/);

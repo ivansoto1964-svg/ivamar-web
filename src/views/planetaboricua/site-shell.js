@@ -38,7 +38,6 @@ function renderSiteHeader(pathname, {english = false, newsletter = '#pb-boletin'
   const homeLink = ['/','Inicio','Home','home'];
   const more = [
     [commercialUrl,'Savvo','Savvo','business'],
-    ['/ahorro-local','Ahorro local','Local savings','business'],
     ['/quienes-somos','Quiénes somos','About us','about'],
     ['/anunciate-en-pb','Anúnciate en PB','Advertise','ads'],
     ['/contacto','Contacto','Contact','contact'],
