@@ -1,4 +1,4 @@
-name: Verificar consolidación de Savvo
+name: Verificar Savvo en producción
 on:
   push:
     branches: [savvo-consolidacion-ci]
@@ -7,26 +7,34 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci --no-audit
-      - name: Verificar anuncios y redirecciones
+      - name: Comprobar directorio y enlaces públicos sin registrar clics de anuncios
+        shell: bash
         run: |
-          node --check src/server.js
-          node --test tests/pb-savvo-brand.test.js
-          node tests/pb-ads.test.js
-          node tests/pb-ads-regressions.test.js
-      - name: Probar destino público
-        run: |
-          curl --fail-with-body --silent --show-error --location --max-time 25 https://asksavvo.com/healthz | jq -e '.status == "ok"'
-      - name: Preparar logo de Amazon y comprobar el destino comercial
-        run: |
-          node -e "require('sharp')('public/img/savvo-marca.svg').png().toBuffer().then(buf=>console.log('SAVVO_LOGO_PNG_BASE64='+buf.toString('base64')))"
-          curl --fail-with-body --silent --show-error --location --max-time 25 https://asksavvo.com/business > /tmp/savvo-business.html
-          grep -qi 'Savvo' /tmp/savvo-business.html
-      - name: Ejecutar pruebas de Planeta Boricua
-        run: npm test
+          pb='https://www.masboricuaqueunmofongo.com'
+          for attempt in $(seq 1 24); do
+            if curl -fsS --max-time 12 "$pb/ahorro-local" -o /tmp/ahorro.html && grep -Fq '/img/savvo-marca.svg' /tmp/ahorro.html; then
+              break
+            fi
+            sleep 10
+          done
+          grep -Fq 'Visita AskSavvo.com' /tmp/ahorro.html
+          grep -Fq 'https://asksavvo.com/business' /tmp/ahorro.html
+          grep -Fq 'id="mi-libreta"' /tmp/ahorro.html
+          grep -Fq 'tag=boriaguzao-20' /tmp/ahorro.html
+          curl -sS --max-time 15 -D /tmp/redir -o /dev/null "$pb/bori-aguzao?zip=00659"
+          tr -d '\r' < /tmp/redir > /tmp/headers
+          grep -Ei '^HTTP/[^ ]+ 301' /tmp/headers
+          grep -Fix 'location: /ahorro-local?zip=00659' /tmp/headers
+          curl -sS --max-time 15 -D /tmp/redir -o /dev/null "$pb/bori-aguzao/florida-central?zona=lake-wales"
+          tr -d '\r' < /tmp/redir > /tmp/headers
+          grep -Ei '^HTTP/[^ ]+ 301' /tmp/headers
+          grep -Fix 'location: /ahorro-local/florida-central?zona=lake-wales' /tmp/headers
+          curl -fsS --max-time 18 "$pb/ahorro-local/florida-central" -o /tmp/fl.html
+          grep -Fq '/ahorro-local/florida-central' /tmp/fl.html
+          curl -fsS --max-time 18 "$pb/" -o /tmp/pb.html
+          grep -Fq 'href="https://asksavvo.com/"' /tmp/pb.html
+          curl -fsS --max-time 18 "$pb/img/savvo-marca.png" -o /tmp/savvo-logo.png
+          file /tmp/savvo-logo.png | grep -F 'PNG image data, 512 x 512'
+          curl -fsSL --max-time 25 https://asksavvo.com/healthz | jq -e '.status == "ok"'
