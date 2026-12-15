@@ -113,6 +113,7 @@ function validateCampaign(input, current = null) {
   return {
     ...(current?.placementsMigrated ? {placementsMigrated:true} : {}),
     ...(current?.creativeMigrated ? {creativeMigrated:true} : {}),
+    ...(current?.brandMigrated ? {brandMigrated:true} : {}),
     id:current?.id || `pbad-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
     internalName,
     headline,
@@ -197,7 +198,7 @@ function createPBAds(options = {}) {
     write(items);
     return saved;
   }
-  function importCampaigns(batch,{previousPlacements,previousCreatives} = {}) {
+  function importCampaigns(batch,{previousPlacements,previousCreatives,previousBrands} = {}) {
     if (!Array.isArray(batch) || batch.length < 1 || batch.length > 100) {
       throw new Error('El archivo debe contener entre 1 y 100 campañas.');
     }
@@ -219,13 +220,15 @@ function createPBAds(options = {}) {
         if (seen.has(id)) throw new Error('El identificador está repetido en el archivo.');
         seen.add(id);
         const previousCreative = previousCreatives?.[id];
+        const previousBrand = previousBrands?.[id];
         if (existing.has(id)) {
           skipped.push(id);
           const index = existing.get(id);
           const current = items[index];
           const movePlacements = previousPlacements && !current.placementsMigrated;
           const refreshCreative = previousCreative && !current.creativeMigrated;
-          if (movePlacements || refreshCreative) {
+          const refreshBrand = previousBrand && !current.brandMigrated;
+          if (movePlacements || refreshCreative || refreshBrand) {
             const updated = {...current};
             if (movePlacements) {
               updated.placementsMigrated = true;
@@ -246,12 +249,20 @@ function createPBAds(options = {}) {
                 if (updated[field] !== current[field]) updated.updatedAt = new Date().toISOString();
               }
             }
+            if (refreshBrand) {
+              updated.brandMigrated = true;
+              for (const [field,length] of [['internalName',120],['description',240]]) {
+                if (current[field] !== previousBrand[field]) continue;
+                updated[field] = cleanText(input[field],length);
+                if (updated[field] !== current[field]) updated.updatedAt = new Date().toISOString();
+              }
+            }
             items[index] = updated;
             migrated += 1;
           }
           continue;
         }
-        added.push(validateCampaign(input,{id,placementsMigrated:!!previousPlacements,creativeMigrated:!!previousCreative}));
+        added.push(validateCampaign(input,{id,placementsMigrated:!!previousPlacements,creativeMigrated:!!previousCreative,brandMigrated:!!previousBrand}));
       } catch (error) {
         throw new Error(`Campaña ${index + 1}: ${error.message}`);
       }

@@ -165,7 +165,7 @@ app.use((req, res, next) => {
         if (res.statusCode === 200) body = withBusinessPromo(body, publicPath, pbBusinessPages?.publicCheckoutTerms());
         body = withPBSiteFooter(body, { social: renderPBSocialFollow() });
         body = withPBSiteShell(body, publicPath);
-        if (res.statusCode===200 && (publicPath === '/bori-aguzao/buscar' || !/noindex/i.test(res.get('X-Robots-Tag') || '')) &&
+        if (res.statusCode===200 && (['/ahorro-local/buscar','/bori-aguzao/buscar'].includes(publicPath) || !/noindex/i.test(res.get('X-Robots-Tag') || '')) &&
             ['www.masboricuaqueunmofongo.com','masboricuaqueunmofongo.com'].includes(host) && nayeliPublic.enabled()) {
           body = withNayeli(body,publicPath);
         }
@@ -313,11 +313,12 @@ const boriAguzaoCampaigns = require('../data/pb-ads/boriaguzao.json');
 try {
   const batch = pbAds.importCampaigns(boriAguzaoCampaigns,{
     previousPlacements:['home.after_hero','home.middle','home.before_footer','blog.top','latest.top'],
-    previousCreatives:require('../data/pb-ads/boriaguzao-creativos-anteriores.json')
+    previousCreatives:require('../data/pb-ads/boriaguzao-creativos-anteriores.json'),
+    previousBrands:require('../data/pb-ads/boriaguzao-marca-anterior.json')
   });
-  console.info(`[pb-ads] Bori-Aguza'o: ${batch.added.length} importadas, ${batch.skipped.length} existentes.`);
+  console.info(`[pb-ads] Savvo: ${batch.added.length} importadas, ${batch.skipped.length} existentes.`);
 } catch (error) {
-  console.error("[pb-ads] No se pudo importar el lote de Bori-Aguza'o:",error.message);
+  console.error("[pb-ads] No se pudo importar el lote de Savvo:",error.message);
 }
 const pbExternalMetrics = createExternalMetrics();
 const pbWebVitals = createWebVitals();
@@ -1951,7 +1952,7 @@ async function answerNayeli({message,history,mode = 'general',trip,publicBeta = 
     artisans
   });
   const result = await nayeliOpenAI.reply({message,history,mode,context,publicBeta});
-  const allowedPaths = context.match(/ — \/(?:pueblos|artesanos|blog|lo-mas-reciente|turistiando|agenda-boricua|feria-artesanos|para-artesanos|pb\/add-negocio|recursos|quienes-somos|anunciate-en-pb|bori-aguzao)[a-z0-9\/-]*(?=\n|$)/g)?.map(entry=>entry.slice(3)) || [];
+  const allowedPaths = context.match(/ — \/(?:pueblos|artesanos|blog|lo-mas-reciente|turistiando|agenda-boricua|feria-artesanos|para-artesanos|pb\/add-negocio|recursos|quienes-somos|anunciate-en-pb|bori-aguzao|ahorro-local)[a-z0-9\/-]*(?=\n|$)/g)?.map(entry=>entry.slice(3)) || [];
   const mapPaths = context.match(/ — https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=[A-Za-z0-9%+.*_-]+(?=\n|$)/g)?.map(entry=>entry.slice(3)) || [];
   allowedPaths.push(...mapPaths);
   const links = mode==='general' ? nayeliAffiliateLinks(message) : [];
@@ -2967,6 +2968,7 @@ app.get("/api/blog-feed", async (req, res) => {
 // SEO — SITEMAP & ROBOTS
 // ==========================================
 const renderBoriAguzao = require('./views/planetaboricua/bori-aguzao');
+const {savingsPath,legacySavings} = require('./services/pb-savvo-brand');
 const aguzaoTools = require('./services/pb-aguzao-tools');
 const {comparePurchase} = require('./services/pb-aguzao-compare');
 const {searchPublishedShoppers} = require('./services/nayeli-shopper-search');
@@ -2980,11 +2982,13 @@ function sendBoriAguzao(req,res,region,product='') {
   if (typeof shopper==='string' && shopper) res.set('X-Robots-Tag','noindex');
   res.send(renderBoriAguzao(area, region, product, zip, shopper, req.query.sucursal));
 }
-app.get('/bori-aguzao', (req,res)=>sendBoriAguzao(req,res,'pr'));
-app.get('/bori-aguzao/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));
-app.post('/bori-aguzao/buscar', pbArtisanMetricsLimiter, (req,res)=>{
+app.get(savingsPath, (req,res)=>sendBoriAguzao(req,res,'pr'));
+app.get(savingsPath+'/florida-central', (req,res)=>sendBoriAguzao(req,res,'fl'));
+app.get(['/bori-aguzao','/boriaguzao'], (req,res)=>res.redirect(301,legacySavings('',req.originalUrl)));
+app.get(['/bori-aguzao/florida-central','/boriaguzao/florida-central'], (req,res)=>res.redirect(301,legacySavings('/florida-central',req.originalUrl)));
+app.post([savingsPath+'/buscar','/bori-aguzao/buscar'], pbArtisanMetricsLimiter, (req,res)=>{
   const product = typeof req.body?.producto === 'string' ? req.body.producto.trim() : '';
-  if (!product || product.length>100) return res.redirect(303,'/bori-aguzao#ofertas');
+  if (!product || product.length>100) return res.redirect(303,savingsPath+'#ofertas');
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex'});
   sendBoriAguzao(req,res,'pr',product);
 });
@@ -3000,7 +3004,7 @@ app.post('/api/bori-aguzao/ofertas', pbArtisanMetricsLimiter, (req,res)=>{
   }
   res.json(searchPublishedShoppers({items,town,linkLimit:400}));
 });
-app.post('/bori-aguzao/libreta.pdf', pbArtisanMetricsLimiter, aguzaoTools.downloadList);
+app.post([savingsPath+'/libreta.pdf','/bori-aguzao/libreta.pdf'], pbArtisanMetricsLimiter, aguzaoTools.downloadList);
 app.post('/api/bori-aguzao/comparar', aiLimiter, async (req,res)=>{
   res.set('Cache-Control','no-store');
   if (!req.is('application/json')) return res.sendStatus(415);
@@ -3452,7 +3456,7 @@ app.get("/sitemap.xml", async (req, res) => {
   const townUrls = ['', ...Object.keys(pbTownDirectory)]
     .map(slug => `<url><loc>https://www.masboricuaqueunmofongo.com/pueblos/${slug ? slug + '/' : ''}</loc></url>`).join('');
   res.set('Content-Type','application/xml');
-  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/bori-aguzao/florida-central</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap({blog:pbBlogStore.loadPosts(),latest:readPBLatest('approved.json')})}</urlset>`);
+  res.send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticUrls}<url><loc>https://www.masboricuaqueunmofongo.com/ahorro-local</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/ahorro-local/florida-central</loc></url><url><loc>https://www.masboricuaqueunmofongo.com/contacto</loc></url>${floridaArtisansUrl}${agendaUrl}${eventUrls}${latestUrls}${postUrls}${artisanUrls}${talentUrls}${businessUrls}${townUrls}${pbTourismSection.sitemap({blog:pbBlogStore.loadPosts(),latest:readPBLatest('approved.json')})}</urlset>`);
 });
 
 app.get('/sala-de-prensa', (_req, res) => res.send(salaPrensaPB()));

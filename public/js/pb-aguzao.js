@@ -110,7 +110,7 @@
       if (shopperId && /^[a-z0-9-]+$/.test(shopperId)) {
         const params = new URLSearchParams({shopper:shopperId});
         if (page.dataset.region==='pr' && page.dataset.zone) params.set('pueblo',page.dataset.zone);
-        link.href = '/bori-aguzao?'+params+'#visor-shopper';
+        link.href = '/ahorro-local?'+params+'#visor-shopper';
         link.dataset.shopperView = '';
       } else {
         link.href = url.href;
@@ -351,7 +351,7 @@
     pdf.disabled = true;
     status.textContent = 'Preparando el PDF…';
     try {
-      const response = await fetch('/bori-aguzao/libreta.pdf',{
+      const response = await fetch('/ahorro-local/libreta.pdf',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({items:list.read().map(item=>({
           ...item,note:[list.offerText(item.offer),item.note].filter(Boolean).join(' · '),
@@ -361,7 +361,7 @@
       const url = URL.createObjectURL(await response.blob());
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'mi-libreta-bori-aguzao.pdf';
+      a.download = 'mi-libreta-savvo.pdf';
       document.body.append(a);
       a.click();
       a.remove();

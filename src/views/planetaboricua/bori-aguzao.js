@@ -12,7 +12,7 @@ const zipTowns = new Map(Object.entries(require('../../data/pb-towns'))
 const shopperTowns = new Set(stores.flatMap(store=>store.towns));
 const verifiedTowns = new Set([...shopperTowns,...localStores.map(store=>store.town)]);
 
-const root = '/bori-aguzao';
+const {commercialUrl,savingsPath:root} = require('../../services/pb-savvo-brand');
 const floridaPath = root + '/florida-central';
 const counties = new Map(florida.counties.map(([id, label, areas]) => [id, {label, areas}]));
 const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
@@ -34,7 +34,7 @@ function amazonSelections() {
   return `<section id="amazon" class="ba-section ba-amazon" aria-labelledby="ba-amazon-title">
     <div class="ba-section-head"><div>
       <h2 id="ba-amazon-title">Selecciones en Amazon</h2>
-      <p>Explora las listas de Bori-Aguza’o por categoría.</p>
+      <p>Explora las listas de Savvo por categoría.</p>
     </div></div>
     <p class="ba-amazon-disclosure"><strong>Enlaces afiliados.</strong> Como afiliados de Amazon, generamos ingresos por compras elegibles.</p>
     <ul class="ba-amazon-grid">
@@ -92,14 +92,14 @@ function renderViewer(stores, selected, path, storeId, branch, isFlorida, areaNa
   const canEmbed = Boolean(source && embeddedStores.has(store.id));
   const back = path+(selected ? '?'+new URLSearchParams({[isFlorida?'zona':'pueblo']:selected}) : '')+'#shoppers';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>${escape(title)} | Bori-Aguza’o</title><link rel="stylesheet" href="/css/pb-aguzao.css?v=7"></head><body><main class="aguzao">
+    <title>${escape(title)} | Savvo</title><link rel="stylesheet" href="/css/pb-aguzao.css?v=7"></head><body><main class="aguzao">
     <a class="ba-secondary ba-viewer-back" href="${escape(back)}">Volver a shoppers</a>
     <section id="visor-shopper" aria-labelledby="ba-viewer-title">
       <h2 id="ba-viewer-title">${escape(title)}</h2>
       ${outlet || areaName && store?.towns.some(includesCity) ? `<p>${escape(outlet ? florida.cities.get(outlet.city) : areaName)}</p>` : ''}
       ${canEmbed ? `<iframe class="ba-flyer-frame" src="${escape(source)}" title="Circular oficial de ${escape(store.name)}"
         sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>` : ''}
-      ${offers.length ? `<h3>Ofertas verificadas en Bori-Aguza’o</h3><ul class="ba-flyer-offers">${offers.map(offer=>`<li>
+      ${offers.length ? `<h3>Ofertas verificadas en Savvo</h3><ul class="ba-flyer-offers">${offers.map(offer=>`<li>
         <strong>${escape(offer.name)}</strong><span>${money.format(offer.price/100)} por ${escape(offer.unit)}</span>
         <small>Hasta el ${offerDate.format(new Date(offer.end+'T12:00:00Z'))}.${offer.terms?' '+escape(offer.terms):''}${offer.general?' Confirma que aplique en tu sucursal.':''}</small>
       </li>`).join('')}</ul>` : canEmbed ? '' : '<p>Todavía no hay una circular disponible para mostrar aquí ni precios vigentes verificados para esta tienda y zona.</p>'}
@@ -180,21 +180,22 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
   const title = name ? `Shoppers en ${name}` : isFlorida ? 'Shoppers de Florida Central y Tampa Bay' : 'Shoppers de Puerto Rico';
   const description = isFlorida
     ? 'Encuentra los circulares oficiales de supermercados por condado o ciudad en Florida Central y Tampa Bay.'
-    : 'Busca los shoppers de supermercados por municipio en Bori-Aguza’o. Directorio gratuito de Planeta Boricua.';
+    : 'Busca los shoppers de supermercados por municipio en Savvo. Directorio gratuito de Planeta Boricua.';
   const filterLabel = isFlorida ? 'Condado o ciudad' : 'Municipio';
   const filterName = isFlorida ? 'zona' : 'pueblo';
   const instructions = isFlorida
     ? 'Escoge tu condado o ciudad. Si el supermercado te pide un ZIP o una sucursal, confirma que sea la tuya para ver los especiales de tu área.'
     : 'Escoge tu municipio. Consulta la vigencia y las condiciones de cada especial en el shopper del supermercado.';
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Bori-Aguza’o | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
-  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=9">
-  <script src="/js/pb-aguzao-list.js?v=4" defer></script><script src="/js/pb-aguzao.js?v=6" defer></script><script src="/js/pb-aguzao-compare.js?v=5" defer></script>
+  <title>Savvo | Ahorro local · Planeta Boricua</title><meta name="description" content="${description}">
+  <link rel="canonical" href="https://www.masboricuaqueunmofongo.com${path}"><link rel="stylesheet" href="/css/pb-aguzao.css?v=10">
+  <script src="/js/pb-aguzao-list.js?v=4" defer></script><script src="/js/pb-aguzao.js?v=7" defer></script><script src="/js/pb-aguzao-compare.js?v=5" defer></script>
   </head><body><main class="aguzao" data-region="${isFlorida?'fl':'pr'}" data-zone="${selected}">
   <section class="ahorro-hero" aria-labelledby="ba-hero-title">
     <div class="ba-hero-copy">
-      <a class="ba-brand" href="${path}${areaQuery}"><img src="/img/bori-aguzao-logo.webp" alt="Bori-Aguza’o" width="336" height="336"></a>
+      <a class="ba-brand" href="${commercialUrl}"><img src="/img/savvo-marca.svg" alt="" width="60" height="60"><span>Savvo<span class="ba-brand-dot">.</span></span></a>
       <h1 id="ba-hero-title">Haz la compra <span>con ventaja.</span></h1>
+      <a class="ba-savvo-cta" href="${commercialUrl}">Visita AskSavvo.com <span aria-hidden="true">→</span></a>
     </div>
     <div class="ba-hero-photo" aria-hidden="true"></div>
   </section>
@@ -210,7 +211,7 @@ module.exports = function renderBoriAguzao(requestedArea, region = 'pr', product
     <p class="ba-zone-coverage">${zipTown?'ZIP '+escape(zip)+' · ':''}${isFlorida ? 'Shoppers oficiales por ciudad o sucursal.' : coverage.length ? `Precios vigentes de ${escape(coverage.join(', '))}.` : 'Aún no hay precios vigentes cargados para esta selección. Consulta los shoppers oficiales.'}</p>
     </details>
   </section>
-  <nav class="ba-nav ba-task-nav" aria-label="Herramientas de Bori-Aguza’o">
+  <nav class="ba-nav ba-task-nav" aria-label="Herramientas de Savvo">
     ${isFlorida ? '' : '<a href="#ofertas" data-ba-tab>Buscar ofertas</a>'}
     <a href="#shoppers" data-ba-tab>Ver shoppers</a>
     <a href="#mi-libreta" data-ba-tab>Mi libreta <span data-list-count hidden></span></a>

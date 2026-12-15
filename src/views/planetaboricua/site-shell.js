@@ -1,3 +1,4 @@
+const {commercialUrl} = require('../../services/pb-savvo-brand');
 const { editorialSections, travelBrandName } = require('./editorial-sections');
 const { navIcon } = require('./nav-icons');
 const { withGetYourGuide } = require('./getyourguide');
@@ -12,7 +13,7 @@ function isPublicShellPath(pathname) {
   return current === '/' || /^\/(?:blog|lo-mas-reciente|agenda-boricua|pueblos)(?:\/|$)/.test(current)
     || /^\/turistiando(?:\/viaje-[a-f0-9]{16})?$/.test(current)
     || /^\/(?:tu-negocio|crea-tu-menu)(?:\/en)?$/.test(current)
-    || ['/bori-aguzao','/bori-aguzao/florida-central','/feria-artesanos','/feria-artesanos/florida','/feria-artesanos/joyeria-artesanal','/recursos','/mudarse-de-pr','/regresar-a-pr','/quienes-somos','/anunciate-en-pb','/privacidad-boricua','/terminos-boricua','/afiliados-boricua','/sala-de-prensa','/contacto','/grupos-boricuas','/compartir-evento-boricua'].includes(current)
+    || ['/ahorro-local','/ahorro-local/florida-central','/feria-artesanos','/feria-artesanos/florida','/feria-artesanos/joyeria-artesanal','/recursos','/mudarse-de-pr','/regresar-a-pr','/quienes-somos','/anunciate-en-pb','/privacidad-boricua','/terminos-boricua','/afiliados-boricua','/sala-de-prensa','/contacto','/grupos-boricuas','/compartir-evento-boricua'].includes(current)
     || /^\/artesanos\/(?!mi-perfil(?:\/|$)|comunicaciones(?:\/|$))[^/]+$/.test(current);
 }
 
@@ -36,7 +37,8 @@ function renderSiteHeader(pathname, {english = false, newsletter = '#pb-boletin'
   const newsletterItem = [newsletter,'Boletín','Newsletter','newsletter'];
   const homeLink = ['/','Inicio','Home','home'];
   const more = [
-    ['/bori-aguzao','Bori-Aguza’o','Bori-Aguza’o','business'],
+    [commercialUrl,'Savvo','Savvo','business'],
+    ['/ahorro-local','Ahorro local','Local savings','business'],
     ['/quienes-somos','Quiénes somos','About us','about'],
     ['/anunciate-en-pb','Anúnciate en PB','Advertise','ads'],
     ['/contacto','Contacto','Contact','contact'],

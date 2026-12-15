@@ -11,9 +11,11 @@ function renderPBAd(campaign, context = {}) {
     : 'noopener';
   const compact = context.compact === true;
   const photo = compact && /^\/img\/pb-ads\/boriaguzao-[a-z]+-foto\.webp$/.test(campaign.image);
-  const brand = photo ? "Bori-Aguza'o" : 'PB ADS';
+  const branded = /^pbad-boriaguzao-(?:general|gorras|herramientas|auto|hogar)$/.test(campaign.id);
+  const brand = branded ? 'Savvo' : 'PB ADS';
+  const mark = branded ? '<img src="/img/savvo-marca.svg" width="15" height="15" alt="" style="display:inline-block;vertical-align:middle;margin-right:.25rem">' : '';
   const cta = `<span class="pb-sponsor-cta">${esc(campaign.cta || 'Conocer más')} →</span>`;
-  return `<aside class="pb-sponsor-card${compact ? ' pb-sponsor-card--compact' : ''}${photo ? ' pb-sponsor-card--photo' : ''}" data-pb-campaign="${esc(campaign.id)}" data-pb-placement="${esc(placement)}" aria-label="${esc(campaign.disclosure || 'Publicidad')}"><a class="pb-sponsor-link" href="/pb-ads/click/${encodeURIComponent(campaign.id)}?${esc(query)}"${external ? ' target="_blank"' : ''} rel="${rel}"><span class="pb-sponsor-media"><img src="${esc(campaign.image)}" alt="${esc(campaign.imageAlt)}" width="${photo ? 384 : 320}" height="${photo ? 384 : 180}" loading="lazy" decoding="async"></span><span class="pb-sponsor-copy"><span class="pb-sponsor-label"><b>${esc(brand)}</b> · ${esc(campaign.disclosure)}</span><strong>${esc(campaign.headline)}</strong>${campaign.description ? `<small>${esc(campaign.description)}</small>` : ''}${compact ? cta : ''}</span>${compact ? '' : cta}</a></aside>`;
+  return `<aside class="pb-sponsor-card${compact ? ' pb-sponsor-card--compact' : ''}${photo ? ' pb-sponsor-card--photo' : ''}" data-pb-campaign="${esc(campaign.id)}" data-pb-placement="${esc(placement)}" aria-label="${esc(campaign.disclosure || 'Publicidad')}"><a class="pb-sponsor-link" href="/pb-ads/click/${encodeURIComponent(campaign.id)}?${esc(query)}"${external ? ' target="_blank"' : ''} rel="${rel}"><span class="pb-sponsor-media"><img src="${esc(campaign.image)}" alt="${esc(campaign.imageAlt)}" width="${photo ? 384 : 320}" height="${photo ? 384 : 180}" loading="lazy" decoding="async"></span><span class="pb-sponsor-copy"><span class="pb-sponsor-label"><b>${mark}${esc(brand)}</b> · ${esc(campaign.disclosure)}</span><strong>${esc(campaign.headline)}</strong>${campaign.description ? `<small>${esc(campaign.description)}</small>` : ''}${compact ? cta : ''}</span>${compact ? '' : cta}</a></aside>`;
 }
 
 function insertAfterBlocks(html, insertion, target = 3) {
