@@ -1,0 +1,27 @@
+name: Verificar consolidación de Savvo
+on:
+  push:
+    branches: [savvo-consolidacion-ci]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit
+      - name: Verificar anuncios y redirecciones
+        run: |
+          node --check src/server.js
+          node --test tests/pb-savvo-brand.test.js
+          node tests/pb-ads.test.js
+          node tests/pb-ads-regressions.test.js
+      - name: Probar destino público
+        run: |
+          curl --fail-with-body --silent --show-error --location --max-time 25 https://asksavvo.com/healthz | jq -e '.status == "ok"'
+      - name: Ejecutar pruebas de Planeta Boricua
+        run: npm test
