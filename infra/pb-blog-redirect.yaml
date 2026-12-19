@@ -1,0 +1,22 @@
+services:
+  - type: web
+    runtime: static
+    name: planeta-boricua-blog-redirect
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      mkdir -p pb-blog-redirect-dist &&
+      printf '%s\n' '<!doctype html><html lang="es"><meta charset="utf-8"><title>Planeta Boricua</title><a href="https://www.masboricuaqueunmofongo.com/blog">Archivo de El Balcón</a></html>' > pb-blog-redirect-dist/404.html
+    staticPublishPath: ./pb-blog-redirect-dist
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+    routes:
+      - type: redirect
+        source: "/"
+        destination: "https://www.masboricuaqueunmofongo.com/blog"
+      - type: redirect
+        source: "/inicio"
+        destination: "https://www.masboricuaqueunmofongo.com/blog"
+      - type: redirect
+        source: "/*"
+        destination: "https://www.masboricuaqueunmofongo.com/*"
