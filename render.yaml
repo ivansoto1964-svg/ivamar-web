@@ -1,0 +1,220 @@
+services:
+  - type: web
+    runtime: static
+    name: planeta-boricua-archivo
+    branch: pb-archivo-2026-12-19
+    autoDeployTrigger: "off"
+    buildCommand: bash scripts/build-archive.sh
+    staticPublishPath: ./pb-archive-dist
+    headers:
+      - path: "/*"
+        name: X-Robots-Tag
+        value: "noindex, nofollow"
+    routes:
+      - type: redirect
+        source: "/planeta-boricua-blog"
+        destination: "/blog"
+      - type: redirect
+        source: "/inicio"
+        destination: "/blog"
+      - type: redirect
+        source: "/el-balcon"
+        destination: "/blog"
+      - type: redirect
+        source: "/viejeyers-travels"
+        destination: "/turistiando"
+      - type: redirect
+        source: "/feeds/posts/default"
+        destination: "/blog/feed.xml"
+      - type: redirect
+        source: "/blog/buscar"
+        destination: "/blog#archivo-publicaciones"
+      - type: redirect
+        source: "/artesano-de-la-semana"
+        destination: "/feria-artesanos"
+      - type: redirect
+        source: "/artesanos/ivette-vargas-893766"
+        destination: "/artesanos/ivette-vargas-893533"
+      - type: redirect
+        source: "/artesanos/ivette-vargas-893766/qr"
+        destination: "/artesanos/ivette-vargas-893533/qr"
+      - type: redirect
+        source: "/artesanos/ivette-vargas-893766/qr.png"
+        destination: "/artesanos/ivette-vargas-893533/qr.png"
+      - type: redirect
+        source: "/a/ivette-vargas-893766"
+        destination: "/artesanos/ivette-vargas-893533"
+      - type: redirect
+        source: "/artesanos/normari-lopez-laboy-112088"
+        destination: "/artesanos/normari-lopez-laboy-430040"
+      - type: redirect
+        source: "/artesanos/normari-lopez-laboy-112088/qr"
+        destination: "/artesanos/normari-lopez-laboy-430040/qr"
+      - type: redirect
+        source: "/artesanos/normari-lopez-laboy-112088/qr.png"
+        destination: "/artesanos/normari-lopez-laboy-430040/qr.png"
+      - type: redirect
+        source: "/a/normari-lopez-laboy-112088"
+        destination: "/artesanos/normari-lopez-laboy-430040"
+      - type: redirect
+        source: "/artesanos/kenneth-a-melendez-padilla-mascaras-cabezudos-y-ritmos-370699"
+        destination: "/artesanos/mascaras-cabezudos-y-ritmos-992425"
+      - type: redirect
+        source: "/artesanos/kenneth-a-melendez-padilla-mascaras-cabezudos-y-ritmos-370699/qr"
+        destination: "/artesanos/mascaras-cabezudos-y-ritmos-992425/qr"
+      - type: redirect
+        source: "/artesanos/kenneth-a-melendez-padilla-mascaras-cabezudos-y-ritmos-370699/qr.png"
+        destination: "/artesanos/mascaras-cabezudos-y-ritmos-992425/qr.png"
+      - type: redirect
+        source: "/a/kenneth-a-melendez-padilla-mascaras-cabezudos-y-ritmos-370699"
+        destination: "/artesanos/mascaras-cabezudos-y-ritmos-992425"
+      - type: redirect
+        source: "/artesanos/griselle-abraham-tejidos-gris-151143"
+        destination: "/artesanos/griselle-abraham-cancel-717023"
+      - type: redirect
+        source: "/artesanos/griselle-abraham-tejidos-gris-151143/qr"
+        destination: "/artesanos/griselle-abraham-cancel-717023/qr"
+      - type: redirect
+        source: "/artesanos/griselle-abraham-tejidos-gris-151143/qr.png"
+        destination: "/artesanos/griselle-abraham-cancel-717023/qr.png"
+      - type: redirect
+        source: "/a/griselle-abraham-tejidos-gris-151143"
+        destination: "/artesanos/griselle-abraham-cancel-717023"
+      - type: redirect
+        source: "/artesanos/tejidos-a-crochet-974074"
+        destination: "/artesanos/griselle-abraham-cancel-717023"
+      - type: redirect
+        source: "/artesanos/tejidos-a-crochet-974074/qr"
+        destination: "/artesanos/griselle-abraham-cancel-717023/qr"
+      - type: redirect
+        source: "/artesanos/tejidos-a-crochet-974074/qr.png"
+        destination: "/artesanos/griselle-abraham-cancel-717023/qr.png"
+      - type: redirect
+        source: "/a/tejidos-a-crochet-974074"
+        destination: "/artesanos/griselle-abraham-cancel-717023"
+      - type: redirect
+        source: "/2026/02/el-corazon-boricua-cabe-en-una-carry-on.html"
+        destination: "/blog/el-corazon-boricua-cabe-en-una-carry-on-vivir-la-cultura-lejos-de-casa"
+      - type: redirect
+        source: "/2026/01/del-caldero-al-corazon-5-platos.html"
+        destination: "/blog/del-caldero-al-corazon-5-platos-boricuas-que-los-que-vivimos-lejos-nunca-olvidamos"
+      - type: redirect
+        source: "/2026/06/cuando-dos-boricuas-se-encuentran-lejos-de-puerto-rico.html"
+        destination: "/blog/de-que-pueblo-tu-eres-la-pregunta-que-convierte-desconocidos-en-familia"
+      - type: redirect
+        source: "/2026/04/lares-el-pueblo-donde-puerto-rico-se.html"
+        destination: "/blog/lares-el-pueblo-donde-puerto-rico-se-atrevio-a-imaginarse-libre"
+      - type: redirect
+        source: "/2026/07/como-establecer-credito-florida-boricuas.html"
+        destination: "/blog/como-establecer-credito-en-florida-siendo-boricua"
+      - type: redirect
+        source: "/2026/01/los-5-destinos-favoritos-de-los.html"
+        destination: "/blog/los-5-destinos-favoritos-de-los-boricuas-y-por-que-cada-uno-se-siente-diferente"
+      - type: redirect
+        source: "/2026/02/que-significa-ser-boricua-cuando-estas.html"
+        destination: "/blog/que-significa-ser-boricua-cuando-estas-lejos-de-la-isla"
+      - type: redirect
+        source: "/2026/07/como-enviar-carro-pr-florida.html"
+        destination: "/blog/guia-paso-a-paso-como-enviar-tu-carro-por-barco-desde-pr-a-florida"
+      - type: redirect
+        source: "/2026/02/ser-boricua-no-es-una-sola-historia.html"
+        destination: "/blog/ser-boricua-no-es-una-sola-historia-es-muchas-y-todas-son-validas"
+      - type: redirect
+        source: "/2026/07/licencia-conducir-florida-guia-boricuas.html"
+        destination: "/blog/licencia-de-conducir-en-florida-guia-para-no-morir-en-el-intento"
+      - type: redirect
+        source: "/2026/03/cuando-la-isla-vive-en-la-sangre.html"
+        destination: "/blog/cuando-la-isla-vive-en-la-sangre-nostalgia-memoria-y-orgullo-boricua"
+      - type: redirect
+        source: "/2026/07/sistema-salud-florida-guia-boricuas.html"
+        destination: "/blog/por-que-mi-plan-no-funciona-aqui-navegando-el-sistema-de-salud-en-florida-siendo-boricua"
+      - type: redirect
+        source: "/2026/02/bad-bunny-y-la-verdad-que-no-cabe-en-un.html"
+        destination: "/blog/bad-bunny-y-la-verdad-que-no-cabe-en-un-mapa-planeta-boricua"
+      - type: redirect
+        source: "/2026/06/y-si-puerto-rico-celebrara-el-23-de.html"
+        destination: "/blog/el-23-de-septiembre-el-dia-que-pudo-ser-la-fiesta-mas-grande-de-puerto-rico"
+      - type: redirect
+        source: "/2026/03/la-patria-emocional-lo-que-heredamos.html"
+        destination: "/blog/la-patria-emocional-lo-que-heredamos-aunque-nadie-nos-lo-explique"
+      - type: redirect
+        source: "/2026/01/el-mofongo-historia-raices-identidad-y.html"
+        destination: "/blog/que-es-el-mofongo-historia-origen-y-por-que-es-un-simbolo-boricua"
+      - type: redirect
+        source: "/2026/01/la-palabra-boricua-y-por-que-la.html"
+        destination: "/blog/boricua-por-que-esta-palabra-carga-una-historia-entera"
+      - type: redirect
+        source: "/2026/07/pina-colada-nacio-en-puerto-rico-historia.html"
+        destination: "/blog/la-pina-colada-nacio-en-puerto-rico-la-historia-que-el-mundo-bebe-sin-saber"
+      - type: redirect
+        source: "/2026/03/de-la-isla-al-mundo-como-la-cultura.html"
+        destination: "/blog/de-la-isla-al-mundo-como-la-cultura-boricua-se-volvio-global-sin-pedir-permiso"
+      - type: redirect
+        source: "/2026/07/%20amar-a-puerto-rico-tambien-significa-querer-verlo-mejor.html"
+        destination: "/blog/amar-a-puerto-rico-tambien-significa-querer-verlo-mejor-planeta-boricua"
+      - type: redirect
+        source: "/2026/08/como-puerto-rico-puede-crecer-sin-perder-su-esencia.html"
+        destination: "/blog/como-puede-puerto-rico-crecer-sin-perder-lo-que-lo-hace-unico"
+      - type: redirect
+        source: "/2026/03/la-almojabana-boricua-y-sus-primas-del.html"
+        destination: "/blog/la-almojabana-boricua-y-sus-primas-del-mundo-hispano-una-misma-raiz-muchos-sabores"
+      - type: redirect
+        source: "/2026/07/Mudarse%20de%20Puerto%20Rico%20a%20Florida.html"
+        destination: "/blog/guia-completa-para-mudarse-de-puerto-rico-a-florida-licencia-credito-y-primeros-pasos"
+      - type: redirect
+        source: "/2026/06/las-aves-que-siempre-estuvieron-ahi.html"
+        destination: "/blog/las-aves-que-siempre-estuvieron-ahi"
+      - type: redirect
+        source: "/2026/07/traer-carro-pr-a-florida-registro.html"
+        destination: "/blog/trajiste-tu-carro-de-puerto-rico-guia-definitiva-para-registrarlo-en-florida-sin-estres"
+      - type: redirect
+        source: "/2026/03/la-almojabana-puertorriquena-tradicion.html"
+        destination: "/blog/la-almojabana-puertorriquena-tradicion-sabor-y-orgullo-de-pueblo-en-lares"
+      - type: redirect
+        source: "/2026/07/que-es-un-pastel-boricua-historia-navidad-puerto-rico.html"
+        destination: "/blog/que-es-un-pastel-boricua-historia-proceso-y-por-que-solo-se-hace-con-amor"
+      - type: redirect
+        source: "/2026/06/por-que-los-boricuas-seguimos-diciendo.html"
+        destination: "/blog/por-que-los-boricuas-nunca-decimos-voy-a-puerto-rico-y-siempre-decimos-cuando-baje"
+      - type: redirect
+        source: "/2026/01/y-si-me-voy-pa-la-isla.html"
+        destination: "/blog/y-si-me-voy-pa-la-isla-el-sueno-del-regreso-y-la-realidad-que-nadie-te-cuenta"
+      - type: redirect
+        source: "/search/label/boricuas-por-el-mundo"
+        destination: "/blog/categoria/boricuas-por-el-mundo"
+      - type: redirect
+        source: "/search/label/cultura-e-identidad"
+        destination: "/blog/categoria/cultura-e-identidad"
+      - type: redirect
+        source: "/search/label/de-pueblo-en-pueblo"
+        destination: "/blog/categoria/de-pueblo-en-pueblo"
+      - type: redirect
+        source: "/search/label/guias-utiles"
+        destination: "/blog/categoria/guias-utiles"
+      - type: redirect
+        source: "/search/label/historia-y-memoria"
+        destination: "/blog/categoria/historia-y-memoria"
+      - type: redirect
+        source: "/search/label/manos-boricuas"
+        destination: "/blog/categoria/manos-boricuas"
+      - type: redirect
+        source: "/search/label/musica-y-arte"
+        destination: "/blog/categoria/musica-y-arte"
+      - type: redirect
+        source: "/search/label/sabor-boricua"
+        destination: "/blog/categoria/sabor-boricua"
+      - type: redirect
+        source: "/search/label/*"
+        destination: "/blog"
+      - type: redirect
+        source: "/search"
+        destination: "/blog"
+      - type: redirect
+        source: "/planeta-boricua-blog/*"
+        destination: "/blog"
+      - type: redirect
+        source: "/a/:slug"
+        destination: "/artesanos/:slug"
+      - type: redirect
+        source: "/artesanos/:slug/qr"
+        destination: "/artesanos/:slug/qr.png"
