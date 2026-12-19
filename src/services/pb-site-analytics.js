@@ -35,10 +35,12 @@ function writeData(file, value) {
   fs.renameSync(temp, file);
 }
 
+const puertoRicoDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone:'America/Puerto_Rico', year:'numeric', month:'2-digit', day:'2-digit'
+});
+
 function puertoRicoDateKey(date = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone:'America/Puerto_Rico', year:'numeric', month:'2-digit', day:'2-digit'
-  }).format(date);
+  return puertoRicoDayFormatter.format(date);
 }
 
 function shiftDay(dateKey, amount) {
