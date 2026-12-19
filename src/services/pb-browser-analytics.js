@@ -8,6 +8,9 @@ const ENDPOINT = '/api/pb-browser-view';
 const FILE = path.join(path.dirname(analytics.DEFAULT_FILE), 'pb-browser-analytics.json');
 const TOKEN_TTL = 30 * 60 * 1000;
 const RELOAD_WINDOW = 30 * 1000;
+const puertoRicoHourFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone:'America/Puerto_Rico', hour:'2-digit', hourCycle:'h23'
+});
 const BOT = /bot|crawl|spider|preview|headless|playwright|selenium|curl|wget|python|httpclient|axios|monitor|scanner/i;
 
 function sourceHost(value) {
@@ -124,7 +127,7 @@ function createBrowserAnalytics({file = FILE, isInternal = () => false, now = ()
       day.pageViews += 1;
       day.pages[record.pagePath] = (day.pages[record.pagePath] || 0) + 1;
       day.sources[record.source] = (day.sources[record.source] || 0) + 1;
-      const hour = new Intl.DateTimeFormat('en-GB', {timeZone:'America/Puerto_Rico', hour:'2-digit',hourCycle:'h23'}).format(date);
+      const hour = puertoRicoHourFormatter.format(date);
       day.hours[hour] = (day.hours[hour] || 0) + 1;
       data.days[dayKey] = day;
       data.startedAt ||= date.toISOString();
