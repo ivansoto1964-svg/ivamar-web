@@ -25,5 +25,28 @@ for rule in rules:
         raise ValueError(f"Expected a redirect stub: {stub}")
     stub.unlink()
 PYTHON
+
+if [[ "${PB_ARCHIVE_INDEXABLE:-false}" == "true" ]]; then
+    python3 - <<'PYTHON'
+from pathlib import Path
+
+site = Path("sitio")
+preview_tag = '<meta name="robots" content="noindex,nofollow">'
+for page in site.rglob("*.html"):
+    if page == site / "404.html":
+        continue
+    original = page.read_bytes()
+    published = original.replace(preview_tag.encode(), b"")
+    if published != original:
+        page.write_bytes(published)
+
+(site / "robots.txt").write_text(
+    "User-agent: *\nAllow: /\n\n"
+    "Sitemap: https://www.masboricuaqueunmofongo.com/sitemap.xml\n",
+    encoding="utf-8",
+)
+PYTHON
+fi
+
 cd "$OLDPWD"
 mv "$package_dir/Planeta-Boricua-Archivo/sitio" pb-archive-dist
