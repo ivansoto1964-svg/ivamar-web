@@ -6,10 +6,15 @@ services:
     autoDeployTrigger: "off"
     buildCommand: bash scripts/build-archive.sh
     staticPublishPath: ./pb-archive-dist
-    headers:
-      - path: "/*"
-        name: X-Robots-Tag
-        value: "noindex, nofollow"
+    domains:
+      - www.masboricuaqueunmofongo.com
+      - masboricuaqueunmofongo.com
+    envVars:
+      - key: PB_ARCHIVE_INDEXABLE
+        value: "true"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+    headers: []
     routes:
       - type: redirect
         source: "/planeta-boricua-blog"
